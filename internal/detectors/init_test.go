@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ByronGary/kubesentry/internal/model"
+	"github.com/ByronGary/kunion/internal/model"
 )
 
 // Ordinary init containers arrive in Pod.Containers with Init set; native

@@ -2,8 +2,8 @@
 # Builds the release binaries and archives, as .github/workflows/release.yml
 # does for a tag:
 #
-#   kubesentry        darwin/arm64 darwin/amd64 linux/amd64 linux/arm64 windows/amd64
-#   kubesentry-agent  linux/amd64 linux/arm64
+#   kunion        darwin/arm64 darwin/amd64 linux/amd64 linux/arm64 windows/amd64
+#   kunion-agent  linux/amd64 linux/arm64
 #
 #   hack/release-binaries.sh v0.1.0            writes dist/
 #   hack/release-binaries.sh v0.1.0 out/       another directory (emptied first)
@@ -70,10 +70,10 @@ build() {
 }
 
 for target in darwin/arm64 darwin/amd64 linux/amd64 linux/arm64 windows/amd64; do
-  build server kubesentry "${target%/*}" "${target#*/}"
+  build server kunion "${target%/*}" "${target#*/}"
 done
 for target in linux/amd64 linux/arm64; do
-  build agent kubesentry-agent "${target%/*}" "${target#*/}"
+  build agent kunion-agent "${target%/*}" "${target#*/}"
 done
 
 (cd "$out" && sha256sum -- *.tar.gz *.zip >SHA256SUMS)

@@ -10,8 +10,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/ByronGary/kubesentry/internal/alerts"
-	"github.com/ByronGary/kubesentry/internal/audit"
+	"github.com/ByronGary/kunion/internal/alerts"
+	"github.com/ByronGary/kunion/internal/audit"
 )
 
 // AlertStore is alerts.Store on Postgres (tables alert_findings and

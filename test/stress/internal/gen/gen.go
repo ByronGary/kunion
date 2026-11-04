@@ -18,9 +18,9 @@ import (
 	"k8s.io/apimachinery/pkg/util/wait"
 	"k8s.io/client-go/kubernetes"
 
-	"github.com/ByronGary/kubesentry/test/stress/internal/kc"
-	"github.com/ByronGary/kubesentry/test/stress/internal/out"
-	"github.com/ByronGary/kubesentry/test/stress/internal/plan"
+	"github.com/ByronGary/kunion/test/stress/internal/kc"
+	"github.com/ByronGary/kunion/test/stress/internal/out"
+	"github.com/ByronGary/kunion/test/stress/internal/plan"
 )
 
 // Result summarises a gen run (written to gen.json).

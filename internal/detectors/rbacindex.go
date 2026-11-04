@@ -5,8 +5,8 @@ import (
 	"sort"
 	"sync"
 
-	"github.com/ByronGary/kubesentry/internal/auth"
-	"github.com/ByronGary/kubesentry/internal/model"
+	"github.com/ByronGary/kunion/internal/auth"
+	"github.com/ByronGary/kunion/internal/model"
 )
 
 // RBACIndex proposes where an identity may hold a capability, from the

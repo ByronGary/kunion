@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ByronGary/kubesentry/internal/prom"
+	"github.com/ByronGary/kunion/internal/prom"
 )
 
 // A Prometheus that stops answering is reported (for /info's unavailable

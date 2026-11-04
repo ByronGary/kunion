@@ -19,7 +19,7 @@ import (
 	k8stesting "k8s.io/client-go/testing"
 	"k8s.io/client-go/tools/cache"
 
-	"github.com/ByronGary/kubesentry/internal/model"
+	"github.com/ByronGary/kunion/internal/model"
 )
 
 func kevent(name, typ, reason, rv string, count int32) *corev1.Event {

@@ -8,7 +8,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/ByronGary/kubesentry/internal/incidents"
+	"github.com/ByronGary/kunion/internal/incidents"
 )
 
 // Errors the API maps to statuses: ErrNotFound 404, ErrForbidden 403,

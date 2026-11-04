@@ -8,18 +8,18 @@ import (
 	"strings"
 	"time"
 
-	"github.com/ByronGary/kubesentry/test/stress/internal/chaos"
-	"github.com/ByronGary/kubesentry/test/stress/internal/kc"
-	"github.com/ByronGary/kubesentry/test/stress/internal/out"
-	"github.com/ByronGary/kubesentry/test/stress/internal/report"
-	"github.com/ByronGary/kubesentry/test/stress/internal/users"
+	"github.com/ByronGary/kunion/test/stress/internal/chaos"
+	"github.com/ByronGary/kunion/test/stress/internal/kc"
+	"github.com/ByronGary/kunion/test/stress/internal/out"
+	"github.com/ByronGary/kunion/test/stress/internal/report"
+	"github.com/ByronGary/kunion/test/stress/internal/users"
 )
 
 func prom(cl *kc.Clients) *report.Prom {
 	return &report.Prom{CS: cl.CS, Namespace: "monitoring", Service: "kps-kube-prometheus-stack-prometheus", Port: "9090"}
 }
 
-// cmdServerMetrics records what kubesentry, Postgres and oauth2-proxy did
+// cmdServerMetrics records what kunion, Postgres and oauth2-proxy did
 // during windows of a run (users stages, steps, chaos scenarios) while
 // Prometheus still has the data (6h retention; the Prometheus chaos scenario
 // wipes it): server-<name>.json and .md in the run directory.
@@ -103,7 +103,7 @@ func cmdServerMetrics(ctx context.Context, args []string) error {
 	return out.WriteText(*dir, "server-"+*name+".md", "# Server-side metrics: "+*name+"\n\n"+report.ServerMarkdown(ms))
 }
 
-// cmdSoakReport writes soak.json and soak.md: kubesentry's memory,
+// cmdSoakReport writes soak.json and soak.md: KUnion's memory,
 // goroutines, snapshot age, Postgres size and partitions, and the users'
 // errors over the soak, with upward trends flagged.
 func cmdSoakReport(ctx context.Context, args []string) error {
@@ -114,7 +114,7 @@ func cmdSoakReport(ctx context.Context, args []string) error {
 	usersFile := fs.String("users", "users-soak.json", "the soak's users result")
 	pgFile := fs.String("pg", "pg-soak.csv", "the Postgres sampler's CSV")
 	warmup := fs.Duration("warmup", 15*time.Minute, "ignored for trends")
-	restarts := fs.String("restarts", "", "kubesentry restarts during the soak (from hack/stress-run.sh)")
+	restarts := fs.String("restarts", "", "KUnion restarts during the soak (from hack/stress-run.sh)")
 	_ = fs.Parse(args)
 	if *dir == "" {
 		return fmt.Errorf("--dir is required")

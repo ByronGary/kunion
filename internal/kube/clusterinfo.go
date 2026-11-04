@@ -3,7 +3,7 @@ package kube
 import (
 	"strings"
 
-	"github.com/ByronGary/kubesentry/internal/model"
+	"github.com/ByronGary/kunion/internal/model"
 )
 
 // clusterInfo identifies the cluster from the API server version and the

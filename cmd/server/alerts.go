@@ -16,16 +16,16 @@ import (
 	"time"
 	_ "time/tzdata" // -alerts-digest-tz works wherever the binary runs (Windows has no zone database)
 
-	"github.com/ByronGary/kubesentry/internal/alerts"
-	"github.com/ByronGary/kubesentry/internal/api"
-	"github.com/ByronGary/kubesentry/internal/audit"
-	"github.com/ByronGary/kubesentry/internal/awsauth"
-	"github.com/ByronGary/kubesentry/internal/detectors"
-	"github.com/ByronGary/kubesentry/internal/incidents"
-	"github.com/ByronGary/kubesentry/internal/metrics"
-	"github.com/ByronGary/kubesentry/internal/pgstore"
-	"github.com/ByronGary/kubesentry/internal/procmon"
-	"github.com/ByronGary/kubesentry/internal/snapshot"
+	"github.com/ByronGary/kunion/internal/alerts"
+	"github.com/ByronGary/kunion/internal/api"
+	"github.com/ByronGary/kunion/internal/audit"
+	"github.com/ByronGary/kunion/internal/awsauth"
+	"github.com/ByronGary/kunion/internal/detectors"
+	"github.com/ByronGary/kunion/internal/incidents"
+	"github.com/ByronGary/kunion/internal/metrics"
+	"github.com/ByronGary/kunion/internal/pgstore"
+	"github.com/ByronGary/kunion/internal/procmon"
+	"github.com/ByronGary/kunion/internal/snapshot"
 )
 
 // Secrets for the Alertmanager sink come from the environment (the chart
@@ -82,14 +82,14 @@ func (a *alertsConfig) register(fs *flag.FlagSet, dur durFlag) {
 	dur(&a.interval, "alerts-interval", 30*time.Second, "alerts are evaluated after view rebuilds, at most this often, and at least this often in a quiet cluster")
 	dur(&a.resend, "alerts-resend", time.Minute, "open alerts are posted again this often, with endsAt 4x this ahead")
 	dur(&a.resolveGrace, "alerts-resolve-grace", 5*time.Minute, "a finding gone this long resolves (and Alertmanager gets endsAt=now)")
-	fs.IntVar(&a.maxNew, "alerts-max-new", 50, "more new alerts than this in one evaluation go out as one digest per owner (kubesentry_digest=\"true\")")
+	fs.IntVar(&a.maxNew, "alerts-max-new", 50, "more new alerts than this in one evaluation go out as one digest per owner (kunion_digest=\"true\")")
 	fs.IntVar(&a.ownerMaxNew, "alerts-owner-max-new", 20, "one owner gets at most this many new alerts on their own per -alerts-owner-window; more join that owner's digest")
 	dur(&a.ownerWindow, "alerts-owner-window", 15*time.Minute, "the sliding window of -alerts-owner-max-new")
 	dur(&a.maxSilence, "alerts-max-silence", alerts.DefaultMaxSilence, "the longest silence a user may set on a finding (at most 30d)")
 	fs.StringVar(&a.defaultOwner, "alerts-default-owner", "platform", "owner of findings whose namespace has no owner annotation, and of cluster-scoped findings")
 	fs.Float64Var(&a.leakCritHours, "alerts-leak-crit-hours", 0, "a memory leak alert is critical when the limit is closer than this many hours (0: -leak-crit-hours)")
 	fs.StringVar(&a.runbookURL, "alerts-runbook-url", alerts.DefaultRunbookURL, "each alert's runbook_url is this plus #<alert name in lower case>")
-	fs.StringVar(&a.externalURL, "external-url", "", "kubesentry's URL as users reach it (e.g. https://kubesentry.example.com); alerts link to their finding there (kubesentry_url), and with -incidents to their incident (incident_url); browsers may send write requests from its origin")
+	fs.StringVar(&a.externalURL, "external-url", "", "KUnion's URL as users reach it (e.g. https://kunion.example.com); alerts link to their finding there (kunion_url), and with -incidents to their incident (incident_url); browsers may send write requests from its origin")
 
 	fs.StringVar(&a.disableChecks, "alerts-disable-checks", "", "checks that never alert, comma-separated (e.g. nodeport,ingress-no-tls); their open findings resolve")
 	fs.StringVar(&a.auditChecks, "alerts-audit", "all", "audit checks to run when an audit store exists, comma-separated: "+strings.Join(alerts.AuditChecks(), ",")+"; all, or none")
@@ -526,7 +526,7 @@ func (s alertsSetup) sink(ctx context.Context) (alerts.Sink, error) {
 	am, err := alerts.NewAlertmanager(alerts.AlertmanagerOptions{
 		URLs: urls, Client: &http.Client{Transport: tr, Timeout: 10 * time.Second},
 		BearerToken: token, BasicUser: a.basicUser, BasicPassword: password,
-		UserAgent: "kubesentry/" + version,
+		UserAgent: "kunion/" + version,
 		OnResult:  func(result string, n int) { metrics.AlertsSent.With(result).Add(float64(n)) },
 	})
 	if err != nil {
@@ -552,9 +552,9 @@ func (l pgLease) Store() alerts.Store { return l.Alerts() }
 
 var _ alerts.Lease = pgLease{}
 
-// observeEvaluation feeds kubesentry_alerts_evaluation_seconds,
-// kubesentry_findings{check,severity} and
-// kubesentry_alerts_digested_total{reason}.
+// observeEvaluation feeds kunion_alerts_evaluation_seconds,
+// kunion_findings{check,severity} and
+// kunion_alerts_digested_total{reason}.
 func observeEvaluation(res alerts.Result, took time.Duration, err error) {
 	metrics.AlertsEvaluation.Observe(took.Seconds())
 	if err != nil {
@@ -573,7 +573,7 @@ func observeEvaluation(res alerts.Result, took time.Duration, err error) {
 	}
 }
 
-// observeLeader feeds kubesentry_alerts_leader; a replica that does not
+// observeLeader feeds kunion_alerts_leader; a replica that does not
 // evaluate reports no findings, so sums across replicas stay right.
 func observeLeader(on bool) {
 	if on {

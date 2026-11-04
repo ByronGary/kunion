@@ -18,7 +18,7 @@ import (
 	"k8s.io/apimachinery/pkg/runtime"
 	"k8s.io/apimachinery/pkg/types"
 
-	"github.com/ByronGary/kubesentry/internal/model"
+	"github.com/ByronGary/kunion/internal/model"
 )
 
 // convertAny converts a fixture with the conversion the Cache and Source use.

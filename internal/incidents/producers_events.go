@@ -7,8 +7,8 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/ByronGary/kubesentry/internal/model"
-	"github.com/ByronGary/kubesentry/internal/snapshot"
+	"github.com/ByronGary/kunion/internal/model"
+	"github.com/ByronGary/kunion/internal/snapshot"
 )
 
 // Event reasons that become triggers: the first set once they occur

@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ByronGary/kubesentry/internal/model"
+	"github.com/ByronGary/kunion/internal/model"
 )
 
 func edgeMap(g Graph) map[string]GraphEdge {
@@ -88,7 +88,7 @@ func TestBuildTopologyWithOwnersAndEndpoints(t *testing.T) {
 		"Service/shop/empty":       "warn ClusterIP, no endpoints.",
 		"Service/shop/dead":        "crit ClusterIP, 0 ready, 1 not ready.",
 		"ReplicaSet/shop/legacy-9": "warn No Deployment owns it. 1 of 2 ready.",
-		"Controller/shop/checkout": "ok Managed by Rollout checkout, which kubesentry does not track; 1 of 1 pods ready.",
+		"Controller/shop/checkout": "ok Managed by Rollout checkout, which KUnion does not track; 1 of 1 pods ready.",
 		"Deployment/shop/ghost":    "unknown Deployment ghost was not found; it may have just been deleted or not yet been seen.",
 		"Pod/shop/db-1":            "crit db: CrashLoopBackOff.",
 		"Pod/shop/web-111-y":       "ok Terminating.",
@@ -232,7 +232,7 @@ func TestPlacementOf(t *testing.T) {
 			Placement{Pool: "default", PoolKind: PoolKarpenter, CapacityType: "spot"}},
 		{"on demand", model.Node{Labels: map[string]string{"eks.amazonaws.com/nodegroup": "ng", "eks.amazonaws.com/capacityType": "ON_DEMAND"}},
 			Placement{Pool: "ng", PoolKind: PoolNodegroup, CapacityType: "on-demand"}},
-		{"kind", model.Node{ProviderID: "kind://docker/kubesentry/kubesentry-worker"}, Placement{ProviderID: "kind://docker/kubesentry/kubesentry-worker"}},
+		{"kind", model.Node{ProviderID: "kind://docker/kunion/kunion-worker"}, Placement{ProviderID: "kind://docker/kunion/kunion-worker"}},
 		{"local zone keeps no region guess", model.Node{Labels: map[string]string{"topology.kubernetes.io/zone": "us-east-1-bos-1a"}}, Placement{Zone: "us-east-1-bos-1a"}},
 	}
 	for _, c := range cases {

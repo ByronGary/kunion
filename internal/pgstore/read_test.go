@@ -11,8 +11,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/ByronGary/kubesentry/internal/audit"
-	"github.com/ByronGary/kubesentry/internal/audit/audittest"
+	"github.com/ByronGary/kunion/internal/audit"
+	"github.com/ByronGary/kunion/internal/audit/audittest"
 )
 
 // Reads fail fast with audit.ErrOverloaded instead of hanging: a query past

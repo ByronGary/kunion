@@ -9,8 +9,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/ByronGary/kubesentry/internal/audit"
-	"github.com/ByronGary/kubesentry/internal/uilink"
+	"github.com/ByronGary/kunion/internal/audit"
+	"github.com/ByronGary/kunion/internal/uilink"
 )
 
 // AuditQuerier reads audit events, newest first: audit.Store's Query.

@@ -13,7 +13,7 @@ import (
 	"context"
 	"time"
 
-	"github.com/ByronGary/kubesentry/internal/model"
+	"github.com/ByronGary/kunion/internal/model"
 )
 
 // Severity uses the alerts' words; "caution" in the UI is Warning.
@@ -182,7 +182,7 @@ type Query struct {
 	Namespaces    map[string]bool
 	ClusterScoped bool
 	Owner         string
-	// App matches the reserved tag TagApp ("kubesentry.io/app"), the display
+	// App matches the reserved tag TagApp ("kunion.io/app"), the display
 	// app chosen from the custom key, app.kubernetes.io/name, app, or the
 	// workload name. Service matches the comma-separated "service" tag.
 	App     string

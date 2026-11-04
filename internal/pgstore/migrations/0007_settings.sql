@@ -1,4 +1,4 @@
--- Settings admins change at run time (docs/contracts.md "Settings (M7b)"):
+-- Settings admins change at run time (docs/contracts.md "Settings"):
 -- one row per setting (today "investigator"), its JSON value and a version
 -- that rises with every write (optimistic concurrency; every replica polls
 -- it and applies a new version). Written through the pool by any replica.

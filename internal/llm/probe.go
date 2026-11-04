@@ -15,7 +15,7 @@ import (
 	"github.com/aws/aws-sdk-go-v2/service/sts"
 	"github.com/aws/smithy-go"
 
-	"github.com/ByronGary/kubesentry/internal/investigate"
+	"github.com/ByronGary/kunion/internal/investigate"
 )
 
 // ProbeTimeout bounds a connection test.
@@ -53,7 +53,7 @@ type ProbeResult struct {
 	// Endpoint is the base URL the model request went to.
 	Endpoint string `json:"endpoint"`
 	Model    string `json:"model"`
-	// IdentityARN is who kubesentry is to AWS (STS GetCallerIdentity).
+	// IdentityARN is who KUnion is to AWS (STS GetCallerIdentity).
 	IdentityARN string      `json:"identityArn,omitempty"`
 	Account     string      `json:"account,omitempty"`
 	LatencyMs   int64       `json:"latencyMs"`
@@ -115,7 +115,7 @@ func Probe(ctx context.Context, pc ProbeConfig) ProbeResult {
 	case ProviderAnthropic:
 		if strings.TrimSpace(cfg.APIKey) == "" {
 			return fail(&ProbeError{Kind: ProbeAuth, Message: "no Anthropic API key: ANTHROPIC_API_KEY is not set",
-				Hint: "Create a Secret with the key and set incidents.investigator.existingSecret, then restart kubesentry."})
+				Hint: "Create a Secret with the key and set incidents.investigator.existingSecret, then restart kunion."})
 		}
 		c, err := NewAnthropic(cfg)
 		if err != nil {
@@ -149,7 +149,7 @@ func Probe(ctx context.Context, pc ProbeConfig) ProbeResult {
 	return res
 }
 
-const credentialsHint = "In EKS: annotate kubesentry's service account for IRSA, or create an EKS Pod Identity association, then restart kubesentry. " +
+const credentialsHint = "In EKS: annotate KUnion's service account for IRSA, or create an EKS Pod Identity association, then restart kunion. " +
 	"From a laptop: aws sso login --profile <profile> and AWS_PROFILE. Elsewhere: AWS_ACCESS_KEY_ID from a Kubernetes Secret."
 
 // callerIdentity asks STS who the credentials are.
@@ -242,7 +242,7 @@ func modelError(provider string, cfg Config, err error) *ProbeError {
 	case ae.Status == 401 || ae.Type == "authentication_error":
 		e.Kind = ProbeAuth
 		if provider == ProviderAnthropic {
-			e.Hint = "The Anthropic API key is missing or invalid: check the Secret behind incidents.investigator.existingSecret, then restart kubesentry."
+			e.Hint = "The Anthropic API key is missing or invalid: check the Secret behind incidents.investigator.existingSecret, then restart kunion."
 		} else {
 			e.Kind, e.Hint = ProbeNoCredentials, credentialsHint
 		}
@@ -261,7 +261,7 @@ func modelError(provider string, cfg Config, err error) *ProbeError {
 			}
 		}
 		if provider == ProviderBedrock {
-			e.Hint = "Allow " + e.Action + " for kubesentry's role (the role policy, and the VPC endpoint policy if it has one)."
+			e.Hint = "Allow " + e.Action + " for KUnion's role (the role policy, and the VPC endpoint policy if it has one)."
 		} else {
 			e.Hint = "The API key's workspace may not use this model."
 		}

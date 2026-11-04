@@ -60,8 +60,8 @@ interface SilenceRequest {
 }
 
 /**
- * The findings kubesentry alerts on, by state, with who acknowledged or
- * silenced them. Acting on them changes kubesentry's notifications only;
+ * The findings KUnion alerts on, by state, with who acknowledged or
+ * silenced them. Acting on them changes KUnion's notifications only;
  * nothing is written to the cluster or to Alertmanager's silences. Every
  * filter lives in the address.
  */
@@ -136,7 +136,7 @@ export function Alerts({ route, info }: { route: Route; info: Info }) {
     <>
       <PageHead
         title="Alerts"
-        lede="What kubesentry notifies about, and who is handling it. Acknowledging and silencing change only kubesentry's own notifications; nothing is written to the cluster or to Alertmanager."
+        lede="What KUnion notifies about, and who is handling it. Acknowledging and silencing change only KUnion's own notifications; nothing is written to the cluster or to Alertmanager."
       />
       {a?.sink === 'none' && (
         <p className="muted small al-note">This server sends no notifications (no Alertmanager is configured); the list shows what it would send.</p>
@@ -236,12 +236,12 @@ export function Alerts({ route, info }: { route: Route; info: Info }) {
         </div>
       )}
 
-      <Async state={list} what="alerts" busy="kubesentry is busy">
+      <Async state={list} what="alerts" busy="KUnion is busy">
         {() =>
           shown.length === 0 ? (
             <Empty title={emptyTitle(f, rows.length)}>
               {rows.length === 0
-                ? 'kubesentry alerts on unhealthy workloads, memory leaks, certificates, RBAC and exposure changes, privileged workloads, sensitive audit activity and silent agents.'
+                ? 'KUnion alerts on unhealthy workloads, memory leaks, certificates, RBAC and exposure changes, privileged workloads, sensitive audit activity and silent agents.'
                 : 'Try another tab, or clear the filters.'}
             </Empty>
           ) : (
@@ -686,7 +686,7 @@ function SilenceDialog({
         </h2>
         <div id="silence-what">
           <p className="muted small">
-            kubesentry stops notifying about {n === 1 ? 'it' : 'them'} until the silence ends or is lifted, also if {n === 1 ? 'it resolves and fires' : 'they resolve and fire'} again. Alertmanager's own silences are not touched.
+            KUnion stops notifying about {n === 1 ? 'it' : 'them'} until the silence ends or is lifted, also if {n === 1 ? 'it resolves and fires' : 'they resolve and fire'} again. Alertmanager's own silences are not touched.
           </p>
           <ul className="plain al-dialog-list">
             {rows.slice(0, 5).map((r) => (

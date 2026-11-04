@@ -7,8 +7,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/ByronGary/kubesentry/internal/detectors"
-	"github.com/ByronGary/kubesentry/internal/model"
+	"github.com/ByronGary/kunion/internal/detectors"
+	"github.com/ByronGary/kunion/internal/model"
 )
 
 // link fills in what a real cluster derives from the objects above, so the

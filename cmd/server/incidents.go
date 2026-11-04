@@ -12,20 +12,20 @@ import (
 	"sync"
 	"time"
 
-	"github.com/ByronGary/kubesentry/internal/alerts"
-	"github.com/ByronGary/kubesentry/internal/api"
-	"github.com/ByronGary/kubesentry/internal/audit"
-	"github.com/ByronGary/kubesentry/internal/aws/cloudtrail"
-	"github.com/ByronGary/kubesentry/internal/aws/cwmetrics"
-	"github.com/ByronGary/kubesentry/internal/cloudwatch"
-	"github.com/ByronGary/kubesentry/internal/detectors"
-	"github.com/ByronGary/kubesentry/internal/incidents"
-	"github.com/ByronGary/kubesentry/internal/kube"
-	"github.com/ByronGary/kubesentry/internal/metrics"
-	"github.com/ByronGary/kubesentry/internal/model"
-	"github.com/ByronGary/kubesentry/internal/pgstore"
-	"github.com/ByronGary/kubesentry/internal/prom"
-	"github.com/ByronGary/kubesentry/internal/snapshot"
+	"github.com/ByronGary/kunion/internal/alerts"
+	"github.com/ByronGary/kunion/internal/api"
+	"github.com/ByronGary/kunion/internal/audit"
+	"github.com/ByronGary/kunion/internal/aws/cloudtrail"
+	"github.com/ByronGary/kunion/internal/aws/cwmetrics"
+	"github.com/ByronGary/kunion/internal/cloudwatch"
+	"github.com/ByronGary/kunion/internal/detectors"
+	"github.com/ByronGary/kunion/internal/incidents"
+	"github.com/ByronGary/kunion/internal/kube"
+	"github.com/ByronGary/kunion/internal/metrics"
+	"github.com/ByronGary/kunion/internal/model"
+	"github.com/ByronGary/kunion/internal/pgstore"
+	"github.com/ByronGary/kunion/internal/prom"
+	"github.com/ByronGary/kunion/internal/snapshot"
 )
 
 // incidentsConfig is the incidents flags (-incidents, -incident-*,
@@ -453,9 +453,9 @@ func incidentLookup(r *incidents.Runner) func(*alerts.Finding) string {
 	}
 }
 
-// incidentMetrics exports kubesentry_incident_source_up for each source the
+// incidentMetrics exports kunion_incident_source_up for each source the
 // runner reports (the set is fixed when it is made), and
-// kubesentry_incidents_leader.
+// kunion_incidents_leader.
 func incidentMetrics(r *incidents.Runner) {
 	for k := range r.Sources() {
 		metrics.IncidentSourceUp.With(k).SetOptionalFunc(func() (float64, bool) { return sourceUp(r.Source(k)) })
@@ -468,7 +468,7 @@ func incidentMetrics(r *incidents.Runner) {
 	})
 }
 
-// sourceUp is a source state as kubesentry_incident_source_up: 1 while ok,
+// sourceUp is a source state as kunion_incident_source_up: 1 while ok,
 // 0 while failing, no sample while absent.
 func sourceUp(state string) (float64, bool) {
 	switch state {
@@ -480,7 +480,7 @@ func sourceUp(state string) (float64, bool) {
 	return 0, true
 }
 
-// observeIncidentsLeader zeroes kubesentry_incidents on a replica that does
+// observeIncidentsLeader zeroes kunion_incidents on a replica that does
 // not run the engine, so sums across replicas stay right.
 func observeIncidentsLeader(on bool) {
 	if on {

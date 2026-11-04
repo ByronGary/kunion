@@ -18,8 +18,8 @@ import (
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/client-go/kubernetes"
 
-	"github.com/ByronGary/kubesentry/internal/incidents"
-	"github.com/ByronGary/kubesentry/internal/model"
+	"github.com/ByronGary/kunion/internal/incidents"
+	"github.com/ByronGary/kunion/internal/model"
 )
 
 // Defaults for PodLogsOptions.
@@ -52,7 +52,7 @@ type PodGetter interface {
 }
 
 // PodLogs reads container logs from the API server (pods/log), as
-// kubesentry's service account. It implements incidents.LogSource. It
+// KUnion's service account. It implements incidents.LogSource. It
 // neither stores nor redacts: callers authorize the user (ViewPodLogs) and
 // redact what they return.
 type PodLogs struct {
@@ -91,7 +91,7 @@ func NewPodLogs(c *Clients, pods PodGetter, o PodLogsOptions) *PodLogs {
 // Name implements incidents.LogSource.
 func (p *PodLogs) Name() string { return LogSourceKubernetes }
 
-// Probe reports whether kubesentry may read pod logs: "ok", or why not.
+// Probe reports whether KUnion may read pod logs: "ok", or why not.
 func (p *PodLogs) Probe(ctx context.Context) string {
 	if ok, reason := permitted(ctx, p.cs, access{resource: "pods", subresource: "log"}, "get"); !ok {
 		return reason

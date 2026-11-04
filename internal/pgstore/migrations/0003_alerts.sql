@@ -1,4 +1,4 @@
--- Alerting (phase B): the findings kubesentry alerts on, with their
+-- Alerting (phase B): the findings KUnion alerts on, with their
 -- lifecycle, and the baselines of the change-based checks (RBAC drift).
 -- Only the replica holding the "alerts" advisory lock writes them, on the
 -- lock's own connection after checking it is still held; every replica

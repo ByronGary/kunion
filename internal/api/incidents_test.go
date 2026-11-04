@@ -7,9 +7,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ByronGary/kubesentry/internal/auth"
-	"github.com/ByronGary/kubesentry/internal/incidents"
-	"github.com/ByronGary/kubesentry/internal/model"
+	"github.com/ByronGary/kunion/internal/auth"
+	"github.com/ByronGary/kunion/internal/incidents"
+	"github.com/ByronGary/kunion/internal/model"
 )
 
 // fakeLogs is a log source that writes one line per pod, carrying a secret

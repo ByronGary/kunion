@@ -1,10 +1,10 @@
 package kube
 
 import (
-	"github.com/ByronGary/kubesentry/internal/api"
-	"github.com/ByronGary/kubesentry/internal/auth"
-	"github.com/ByronGary/kubesentry/internal/incidents"
-	"github.com/ByronGary/kubesentry/internal/snapshot"
+	"github.com/ByronGary/kunion/internal/api"
+	"github.com/ByronGary/kunion/internal/auth"
+	"github.com/ByronGary/kunion/internal/incidents"
+	"github.com/ByronGary/kunion/internal/snapshot"
 )
 
 // The Cache and Source satisfy the interfaces the server wires them into.

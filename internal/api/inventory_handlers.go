@@ -6,9 +6,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/ByronGary/kubesentry/internal/auth"
-	"github.com/ByronGary/kubesentry/internal/detectors"
-	"github.com/ByronGary/kubesentry/internal/snapshot"
+	"github.com/ByronGary/kunion/internal/auth"
+	"github.com/ByronGary/kunion/internal/detectors"
+	"github.com/ByronGary/kunion/internal/snapshot"
 )
 
 // namespaceParam reads the optional ?namespace= filter. ok is false after it

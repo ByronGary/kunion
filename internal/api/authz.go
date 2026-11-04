@@ -15,7 +15,7 @@ import (
 	"strconv"
 	"sync"
 
-	"github.com/ByronGary/kubesentry/internal/auth"
+	"github.com/ByronGary/kunion/internal/auth"
 )
 
 var (

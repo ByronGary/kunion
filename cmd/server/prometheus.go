@@ -14,12 +14,12 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/ByronGary/kubesentry/internal/api"
-	"github.com/ByronGary/kubesentry/internal/awsauth"
-	"github.com/ByronGary/kubesentry/internal/detectors"
-	"github.com/ByronGary/kubesentry/internal/metrics"
-	"github.com/ByronGary/kubesentry/internal/model"
-	"github.com/ByronGary/kubesentry/internal/prom"
+	"github.com/ByronGary/kunion/internal/api"
+	"github.com/ByronGary/kunion/internal/awsauth"
+	"github.com/ByronGary/kunion/internal/detectors"
+	"github.com/ByronGary/kunion/internal/metrics"
+	"github.com/ByronGary/kunion/internal/model"
+	"github.com/ByronGary/kunion/internal/prom"
 )
 
 // errNoPrometheus is returned while no Prometheus has been found.

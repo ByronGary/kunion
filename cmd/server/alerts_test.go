@@ -14,12 +14,12 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ByronGary/kubesentry/internal/alerts"
-	"github.com/ByronGary/kubesentry/internal/api"
-	"github.com/ByronGary/kubesentry/internal/detectors"
-	"github.com/ByronGary/kubesentry/internal/metrics"
-	"github.com/ByronGary/kubesentry/internal/model"
-	"github.com/ByronGary/kubesentry/internal/snapshot"
+	"github.com/ByronGary/kunion/internal/alerts"
+	"github.com/ByronGary/kunion/internal/api"
+	"github.com/ByronGary/kunion/internal/detectors"
+	"github.com/ByronGary/kunion/internal/metrics"
+	"github.com/ByronGary/kunion/internal/model"
+	"github.com/ByronGary/kunion/internal/snapshot"
 )
 
 func TestAlertsFlags(t *testing.T) {
@@ -48,7 +48,7 @@ func TestAlertsFlags(t *testing.T) {
 		{"-alerts", "-alerts-max-new=0"},
 		{"-alerts", "-alerts-default-owner= "},
 		{"-alerts", "-alerts-leak-crit-hours=-1"},
-		{"-alerts", "-external-url=kubesentry.example.com"},
+		{"-alerts", "-external-url=kunion.example.com"},
 		{"-alerts", "-external-url=https://ks.example.com/#/x"},
 		{"-external-url=ks.example.com"}, // checked without -alerts too: it is a trusted origin
 		{"-alerts", "-alerts-runbook-url=docs/alerts.md"},
@@ -80,7 +80,7 @@ func TestAlertsFlags(t *testing.T) {
 			t.Errorf("%v: %v", args, err)
 		}
 	}
-	c, err = parseFlags([]string{"-external-url=https://ks.example.com/kubesentry/", "-allowed-origins=https://portal.example.com, http://localhost:5173"}, io.Discard)
+	c, err = parseFlags([]string{"-external-url=https://ks.example.com/kunion/", "-allowed-origins=https://portal.example.com, http://localhost:5173"}, io.Discard)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -132,7 +132,7 @@ func sinkFor(t *testing.T, args ...string) (alerts.Sink, error) {
 	return alertsSetup{cfg: cfg}.sink(ctx)
 }
 
-var oneAlert = []alerts.Alert{{Labels: map[string]string{"alertname": "KubesentryTest"}, StartsAt: time.Now(), EndsAt: time.Now().Add(time.Minute)}}
+var oneAlert = []alerts.Alert{{Labels: map[string]string{"alertname": "KUnionTest"}, StartsAt: time.Now(), EndsAt: time.Now().Add(time.Minute)}}
 
 func TestAlertmanagerAuth(t *testing.T) {
 	t.Run("bearer", func(t *testing.T) {
@@ -146,7 +146,7 @@ func TestAlertmanagerAuth(t *testing.T) {
 		}
 		s.Send(oneAlert)
 		r, _ := am.wait(t)
-		if r.Header.Get("Authorization") != "Bearer am-token" || r.URL.Path != "/api/v2/alerts" || !strings.HasPrefix(r.UserAgent(), "kubesentry/") {
+		if r.Header.Get("Authorization") != "Bearer am-token" || r.URL.Path != "/api/v2/alerts" || !strings.HasPrefix(r.UserAgent(), "kunion/") {
 			t.Errorf("request %s %v", r.URL.Path, r.Header)
 		}
 	})
@@ -155,13 +155,13 @@ func TestAlertmanagerAuth(t *testing.T) {
 		srv := httptest.NewServer(am)
 		defer srv.Close()
 		t.Setenv(alertmanagerPasswordEnv, "pw")
-		s, err := sinkFor(t, "-alertmanager-url="+srv.URL, "-alertmanager-basic-auth-user=kubesentry")
+		s, err := sinkFor(t, "-alertmanager-url="+srv.URL, "-alertmanager-basic-auth-user=kunion")
 		if err != nil {
 			t.Fatal(err)
 		}
 		s.Send(oneAlert)
 		r, _ := am.wait(t)
-		if u, p, ok := r.BasicAuth(); !ok || u != "kubesentry" || p != "pw" {
+		if u, p, ok := r.BasicAuth(); !ok || u != "kunion" || p != "pw" {
 			t.Errorf("basic auth %q %q %v", u, p, ok)
 		}
 	})
@@ -250,7 +250,7 @@ func TestAlertsEndToEnd(t *testing.T) {
 	}
 	now := time.Now()
 	inv := model.Inventory{
-		Namespaces: []model.Namespace{{Name: "payments", Annotations: map[string]string{"kubesentry.io/owner": "payments"}}},
+		Namespaces: []model.Namespace{{Name: "payments", Annotations: map[string]string{"kunion.io/owner": "payments"}}},
 		Certs: model.CertManager{Installed: true, Issuers: []model.Issuer{{Kind: "ClusterIssuer", Name: "le", Ready: "True"}},
 			Certificates: []model.Certificate{{Namespace: "payments", Name: "api-tls", IssuerKind: "ClusterIssuer", IssuerName: "le", Ready: "True",
 				NotBefore: now.Add(-89 * 24 * time.Hour), NotAfter: now.Add(24 * time.Hour)}}},
@@ -271,7 +271,7 @@ func TestAlertsEndToEnd(t *testing.T) {
 	}
 	a := posted[0]
 	if a.Labels["alertname"] != alerts.AlertCertificateExpiring || a.Labels["owner"] != "payments" || a.Labels["cluster"] != "prod-eks" ||
-		a.Labels["severity"] != "critical" || a.Annotations["kubesentry_url"] != "https://ks.example.com/#/certificates?q=payments%2Fapi-tls" {
+		a.Labels["severity"] != "critical" || a.Annotations["kunion_url"] != "https://ks.example.com/#/certificates?q=payments%2Fapi-tls" {
 		t.Errorf("alert %+v", a)
 	}
 	h := srv.Handler()

@@ -13,9 +13,9 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/ByronGary/kubesentry/test/stress/internal/hist"
-	"github.com/ByronGary/kubesentry/test/stress/internal/ks"
-	"github.com/ByronGary/kubesentry/test/stress/internal/out"
+	"github.com/ByronGary/kunion/test/stress/internal/hist"
+	"github.com/ByronGary/kunion/test/stress/internal/ks"
+	"github.com/ByronGary/kunion/test/stress/internal/out"
 )
 
 // Options configure a run.

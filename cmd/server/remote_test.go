@@ -16,9 +16,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ByronGary/kubesentry/internal/kube"
-	"github.com/ByronGary/kubesentry/internal/model"
-	"github.com/ByronGary/kubesentry/internal/prom"
+	"github.com/ByronGary/kunion/internal/kube"
+	"github.com/ByronGary/kunion/internal/model"
+	"github.com/ByronGary/kunion/internal/prom"
 )
 
 func TestRemoteFlags(t *testing.T) {
@@ -254,7 +254,7 @@ func staticAWS(t *testing.T) {
 }
 
 // TestEKSTokenEndToEnd: -eks-cluster with -kube-context signs every request
-// with kubesentry's own token for that cluster, whatever the context's user.
+// with KUnion's own token for that cluster, whatever the context's user.
 func TestEKSTokenEndToEnd(t *testing.T) {
 	staticAWS(t)
 	api := newRemoteAPI(t)
@@ -280,7 +280,7 @@ func TestEKSTokenEndToEnd(t *testing.T) {
 }
 
 // TestExecPluginFallback: the kubeconfig's `aws eks get-token` is not
-// installed (the container image), so kubesentry mints the same token for the
+// installed (the container image), so KUnion mints the same token for the
 // cluster and region the plugin names.
 func TestExecPluginFallback(t *testing.T) {
 	staticAWS(t)

@@ -10,12 +10,12 @@ import (
 	"strings"
 	"time"
 
-	"github.com/ByronGary/kubesentry/internal/audit"
-	"github.com/ByronGary/kubesentry/internal/incidents"
+	"github.com/ByronGary/kunion/internal/audit"
+	"github.com/ByronGary/kunion/internal/incidents"
 )
 
 // DigestSchema names the digest format.
-const DigestSchema = "kubesentry.io/incident-digest/v1"
+const DigestSchema = "kunion.io/incident-digest/v1"
 
 // DefaultDigestBytes is the digest budget (-investigator-digest-bytes).
 const DefaultDigestBytes = 64 << 10

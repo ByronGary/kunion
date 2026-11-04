@@ -19,13 +19,13 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ByronGary/kubesentry/internal/audit"
-	"github.com/ByronGary/kubesentry/internal/auth"
-	"github.com/ByronGary/kubesentry/internal/detectors"
-	"github.com/ByronGary/kubesentry/internal/model"
-	"github.com/ByronGary/kubesentry/internal/procmon"
-	"github.com/ByronGary/kubesentry/internal/prom"
-	"github.com/ByronGary/kubesentry/internal/snapshot"
+	"github.com/ByronGary/kunion/internal/audit"
+	"github.com/ByronGary/kunion/internal/auth"
+	"github.com/ByronGary/kunion/internal/detectors"
+	"github.com/ByronGary/kunion/internal/model"
+	"github.com/ByronGary/kunion/internal/procmon"
+	"github.com/ByronGary/kunion/internal/prom"
+	"github.com/ByronGary/kunion/internal/snapshot"
 )
 
 // growingAuthorizer gives alice team-a on her first Scope lookup and
@@ -70,8 +70,8 @@ func TestResponseCacheKeyScopeMatchesHandlerScope(t *testing.T) {
 	rec := getAs(t, h, "bob", "/api/v1/pods", nil)
 	nss, _ := namespacesIn(rec.Body.Bytes())
 	if nss["team-b"] > 0 {
-		t.Errorf("bob (team-a only) received team-b pods from the cache (X-Kubesentry-Cache=%s): %v",
-			rec.Header().Get("X-Kubesentry-Cache"), nss)
+		t.Errorf("bob (team-a only) received team-b pods from the cache (X-Kunion-Cache=%s): %v",
+			rec.Header().Get("X-Kunion-Cache"), nss)
 	}
 }
 
@@ -160,8 +160,8 @@ func TestResponseCacheBypassedBeforeFirstView(t *testing.T) {
 	h := s.Handler()
 	for i := 0; i < 2; i++ {
 		rec := getAs(t, h, "alice", "/api/v1/pods", nil)
-		if rec.Code != 200 || rec.Header().Get("X-Kubesentry-Cache") != "" {
-			t.Errorf("request %d = %d, cache %q", i, rec.Code, rec.Header().Get("X-Kubesentry-Cache"))
+		if rec.Code != 200 || rec.Header().Get("X-Kunion-Cache") != "" {
+			t.Errorf("request %d = %d, cache %q", i, rec.Code, rec.Header().Get("X-Kunion-Cache"))
 		}
 	}
 	if n := s.ResponseCache.Len(); n != 0 {
@@ -202,12 +202,12 @@ func TestNoneModeRefusesForeignHost(t *testing.T) {
 		t.Errorf("healthz with a pod IP Host = %d", rec.Code)
 	}
 	// An explicit allowlist replaces the default, in any mode.
-	s.AllowedHosts = []string{"kubesentry.internal"}
+	s.AllowedHosts = []string{"kunion.internal"}
 	h = s.Handler()
 	if rec := send("http://localhost:8080/api/v1/pods"); rec.Code != http.StatusForbidden {
 		t.Errorf("localhost with an explicit allowlist = %d, want 403", rec.Code)
 	}
-	if rec := send("http://kubesentry.internal/api/v1/pods"); rec.Code != http.StatusOK {
+	if rec := send("http://kunion.internal/api/v1/pods"); rec.Code != http.StatusOK {
 		t.Errorf("allowed host = %d", rec.Code)
 	}
 }
@@ -242,15 +242,15 @@ func TestProxyModeLoopbackIsNotTheProxy(t *testing.T) {
 }
 
 func TestParseAllowedHosts(t *testing.T) {
-	hosts, err := ParseAllowedHosts(" Kubesentry.Example.com , *.corp.example:443,[::1]:8080, 10.0.0.5 ")
+	hosts, err := ParseAllowedHosts(" KUnion.Example.com , *.corp.example:443,[::1]:8080, 10.0.0.5 ")
 	if err != nil {
 		t.Fatal(err)
 	}
 	for host, want := range map[string]bool{
-		"kubesentry.example.com": true, "KUBESENTRY.example.com:8443": true, "kubesentry.example.com.": true,
+		"kunion.example.com": true, "KUNION.example.com:8443": true, "kunion.example.com.": true,
 		"a.corp.example:443": true, "a.b.corp.example:443": true, "corp.example:443": false, "a.corp.example:80": false,
 		"[::1]:8080": true, "[::1]:8081": false, "10.0.0.5:1": true, "evil.example": false, "": false,
-		"kubesentry.example.com.evil.example": false,
+		"kunion.example.com.evil.example": false,
 	} {
 		if got := hostAllowed(hosts, host); got != want {
 			t.Errorf("%q allowed = %v, want %v", host, got, want)
@@ -628,7 +628,7 @@ func TestNoUnauthenticatedAPIPaths(t *testing.T) {
 		"/api/v1/pods/team-a/web-0/diagnostics", "/api/v1/info", "/api"}
 	for _, method := range []string{http.MethodGet, http.MethodHead, http.MethodOptions, http.MethodPost} {
 		for _, p := range paths {
-			req := httptest.NewRequest(method, "http://kubesentry"+p, nil)
+			req := httptest.NewRequest(method, "http://kunion"+p, nil)
 			req.RemoteAddr = "198.51.100.7:1234" // not the trusted proxy
 			req.Header.Set("X-Forwarded-Email", "erin")
 			rec := httptest.NewRecorder()
@@ -644,19 +644,19 @@ func TestNoUnauthenticatedAPIPaths(t *testing.T) {
 // cmd/server builds it from Client.BaseURL, to every signed-in user,
 // whatever they may see. Neither the client's BaseURL nor /info carry them.
 func TestInfoHidesPrometheusCredentials(t *testing.T) {
-	c, err := prom.NewClient("https://kubesentry:s3cret-pass@mimir.example.com/prometheus", prom.Options{})
+	c, err := prom.NewClient("https://kunion:s3cret-pass@mimir.example.com/prometheus", prom.Options{})
 	if err != nil {
 		t.Fatal(err)
 	}
 	s := tenantServer(t)
 	s.PrometheusInfo = func() *PrometheusInfo { return &PrometheusInfo{Source: "flag", URL: c.BaseURL()} } // as cmd/server/prometheus.go
 	rec := getAs(t, s.Handler(), "carol", "/api/v1/info", nil)
-	if strings.Contains(rec.Body.String(), "s3cret-pass") || strings.Contains(rec.Body.String(), "kubesentry:") {
+	if strings.Contains(rec.Body.String(), "s3cret-pass") || strings.Contains(rec.Body.String(), "kunion:") {
 		t.Errorf("carol (no grants) reads the Prometheus credentials from /info: %s", rec.Body.String())
 	}
 	// Even a source that hands /info the raw URL is redacted.
 	s.PrometheusInfo = func() *PrometheusInfo {
-		return &PrometheusInfo{Source: "flag", URL: "https://kubesentry:s3cret-pass@mimir.example.com/prometheus"}
+		return &PrometheusInfo{Source: "flag", URL: "https://kunion:s3cret-pass@mimir.example.com/prometheus"}
 	}
 	var info infoResponse
 	getAs(t, s.Handler(), "carol", "/api/v1/info", &info)

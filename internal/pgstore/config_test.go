@@ -53,7 +53,7 @@ func TestPoolConfigHonoursPGEnvironment(t *testing.T) {
 	if err := o.defaults(); err != nil {
 		t.Fatal(err)
 	}
-	const dsn = "postgres://kubesentry:secret@audit.cluster-abc.eu-west-1.rds.amazonaws.com:5432/kubesentry"
+	const dsn = "postgres://kunion:secret@audit.cluster-abc.eu-west-1.rds.amazonaws.com:5432/kunion"
 
 	t.Setenv("PGSSLMODE", "verify-full")
 	cfg, err := poolConfig(dsn, o)
@@ -85,7 +85,7 @@ func TestPoolConfigHonoursPGEnvironment(t *testing.T) {
 
 	// The store's own session settings survive, and the DSN still wins over
 	// the environment where it says something.
-	if rp := cfg.ConnConfig.RuntimeParams; rp["search_path"] != "kubesentry" || rp["timezone"] != "UTC" || rp["application_name"] != "kubesentry" {
+	if rp := cfg.ConnConfig.RuntimeParams; rp["search_path"] != "kunion" || rp["timezone"] != "UTC" || rp["application_name"] != "kunion" {
 		t.Errorf("runtime params = %v", rp)
 	}
 	cfg, err = poolConfig(dsn+"?sslmode=disable", o)
@@ -99,7 +99,7 @@ func TestPoolConfigHonoursPGEnvironment(t *testing.T) {
 	// A DSN that only names the database takes host and user from PG*.
 	t.Setenv("PGHOST", "db.internal")
 	t.Setenv("PGUSER", "audit")
-	cfg, err = poolConfig("dbname=kubesentry", o)
+	cfg, err = poolConfig("dbname=kunion", o)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -109,11 +109,11 @@ func TestPoolConfigHonoursPGEnvironment(t *testing.T) {
 }
 
 func TestResolveDSN(t *testing.T) {
-	t.Setenv(DSNEnv, "postgres://from-secret/kubesentry")
-	if got := ResolveDSN("postgres://from-flag/kubesentry"); got != "postgres://from-flag/kubesentry" {
+	t.Setenv(DSNEnv, "postgres://from-secret/kunion")
+	if got := ResolveDSN("postgres://from-flag/kunion"); got != "postgres://from-flag/kunion" {
 		t.Errorf("flag should win, got %q", got)
 	}
-	if got := ResolveDSN(""); got != "postgres://from-secret/kubesentry" {
+	if got := ResolveDSN(""); got != "postgres://from-secret/kunion" {
 		t.Errorf("env fallback = %q", got)
 	}
 }

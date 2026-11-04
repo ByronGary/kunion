@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ByronGary/kubesentry/internal/audit"
+	"github.com/ByronGary/kunion/internal/audit"
 )
 
 // overloadedStore fails every read the way pgstore does when its read slots

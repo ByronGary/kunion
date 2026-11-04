@@ -1,4 +1,4 @@
-# Scope: an Overview dashboard and sidebar navigation for kubesentry's React UI
+# Scope: an Overview dashboard and sidebar navigation for KUnion's React UI
 
 Status: approved 2026-10-11 (see Decisions) · scoping document, not yet implemented. It covers the Overview dashboard and moving the top tabs into a sidebar menu.
 
@@ -26,8 +26,8 @@ The same RBAC scoping as every other page applies, so one dashboard serves every
 
 ```
 ┌──────────────────────┐┌───────────────────────────────────────────────────────────────────────────────┐
-│ ◆ kubesentry      «  ││ kind-kubesentry · EKS 1.36 · us-east-1        Data 2s old ● · Prometheus ● ·   │
-│ kind-kubesentry      ││ Scope: All namespaces ▾  Owner: All teams ▾    Postgres ● · CloudWatch lag 34s │
+│ ◆ kunion      «  ││ kind-kunion · EKS 1.36 · us-east-1        Data 2s old ● · Prometheus ● ·   │
+│ kind-kunion      ││ Scope: All namespaces ▾  Owner: All teams ▾    Postgres ● · CloudWatch lag 34s │
 │──────────────────────│├──────────────┬──────────────┬──────────────┬──────────────┬───────────────────┤
 │ ▣ Overview        ●  ││ Nodes        │ Pods         │ Workloads    │ Certificates │ Security          │
 │ ⚑ Alerts        7 ✕ ││ 506 ▲ 0 ✕    │ 9,542 run    │ 2,494        │ 117 < 14d ▲  │ 3 crit ✕          │
@@ -55,7 +55,7 @@ The content area alone:
 
 ```
 ┌───────────────────────────────────────────────────────────────────────────────┐
-│ kind-kubesentry · EKS 1.36 · us-east-1        Data 2s old ● · Prometheus ● ·   │
+│ kind-kunion · EKS 1.36 · us-east-1        Data 2s old ● · Prometheus ● ·   │
 │ Scope: All namespaces ▾  Owner: All teams ▾    Postgres ● · CloudWatch lag 34s │
 ├──────────────┬──────────────┬──────────────┬──────────────┬───────────────────┤
 │ Nodes        │ Pods         │ Workloads    │ Certificates │ Security          │
@@ -93,7 +93,7 @@ All of these come from the snapshot view and stores that already exist. No extra
 | Workloads tile | workload summaries | unhealthy count, with a sparkline (see History) |
 | Certificates tile | cert summaries | expiring under 14d, not ready, issuer missing |
 | Security tile | security findings + posture | crit and warn counts, plus "new since 24h" (needs History) |
-| Needs attention | the same ranking as Findings, folded per workload by association | top 10, with owner (namespace annotation `kubesentry.io/owner`, from the alerting decisions) and age |
+| Needs attention | the same ranking as Findings, folded per workload by association | top 10, with owner (namespace annotation `kunion.io/owner`, from the alerting decisions) and age |
 | Capacity by pool and zone | node summaries (requested vs allocatable) | scoped totals already handled; Fargate shown as "not metered" |
 | Sensitive activity | audit summary + tag counts (exec, secret-access, rbac-change, denied, impersonate) | "production" follows the `environment=production` label decision. Needs `audit` capability |
 | Cost and waste | unused PVCs + pricing | "billed by usage" for EFS/FSx; only priced items summed |
@@ -107,7 +107,7 @@ All of these come from the snapshot view and stores that already exist. No extra
 ### History (the one new backend capability)
 Sparklines and "new since 24h" need a little history; today the snapshot is point-in-time. Options:
 1. **In-process ring buffer (recommended for v1).** After each snapshot build, keep per-namespace counters (unhealthy workloads, failing pods, crit/warn findings, expiring certs) in 5-minute buckets for 24h. That is about 300 namespaces × 8 counters × 288 buckets ≈ 700k integers, a few MB. It is lost on restart, and each replica keeps its own (acceptable for sparklines).
-2. **Prometheus.** Expose `kubesentry_findings{check,severity,namespace}` (already planned for alerting phase B) and query it for trends. It survives restarts, but depends on Prometheus being up.
+2. **Prometheus.** Expose `kunion_findings{check,severity,namespace}` (already planned for alerting phase B) and query it for trends. It survives restarts, but depends on Prometheus being up.
 3. **Postgres findings store (alerting phase B).** It gives exact "new since" from first-seen times. That's the most accurate, but it waits for phase B.
 
 Recommendation: ring buffer in v1. Switch "new since 24h" to the findings store once phase B lands.
@@ -177,7 +177,7 @@ GET /api/v1/overview?namespace=&owner=
 ## Out of scope (v1)
 - Dashboards where users drag and drop or configure their own widgets.
 - Replacing Grafana. Long-range metrics stay there, and the alerting build ships Grafana dashboards for those.
-- Multi-cluster rollup. Each cluster keeps its own kubesentry, as decided.
+- Multi-cluster rollup. Each cluster keeps its own KUnion, as decided.
 
 ## Delivery
 

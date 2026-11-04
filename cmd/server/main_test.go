@@ -8,10 +8,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ByronGary/kubesentry/internal/auth"
-	"github.com/ByronGary/kubesentry/internal/detectors"
-	"github.com/ByronGary/kubesentry/internal/model"
-	"github.com/ByronGary/kubesentry/internal/snapshot"
+	"github.com/ByronGary/kunion/internal/auth"
+	"github.com/ByronGary/kunion/internal/detectors"
+	"github.com/ByronGary/kunion/internal/model"
+	"github.com/ByronGary/kunion/internal/snapshot"
 )
 
 func TestParseDuration(t *testing.T) {
@@ -49,7 +49,7 @@ func TestFlagsDefaults(t *testing.T) {
 		t.Fatal(err)
 	}
 	d := detectors.DefaultPolicy()
-	if p.OwnerAnnotation != "kubesentry.io/owner" || p.ProductionLabel != (detectors.LabelMatch{Key: "environment", Value: "production"}) ||
+	if p.OwnerAnnotation != "kunion.io/owner" || p.ProductionLabel != (detectors.LabelMatch{Key: "environment", Value: "production"}) ||
 		c.namespaceAnnotationKeys() != nil {
 		t.Errorf("owner annotation %q, production label %+v, extra annotation keys %v", p.OwnerAnnotation, p.ProductionLabel, c.namespaceAnnotationKeys())
 	}
@@ -60,7 +60,7 @@ func TestFlagsDefaults(t *testing.T) {
 }
 
 func TestFlagsMapOntoPolicy(t *testing.T) {
-	t.Setenv("POD_NAMESPACE", "kubesentry")
+	t.Setenv("POD_NAMESPACE", "kunion")
 	c, err := parseFlags([]string{
 		"-system-namespaces=kube-system,ops", "-system-namespaces-add=platform",
 		"-system-principal-prefixes=system:,eks:,okta:", "-builtin-rbac-prefixes=system:",
@@ -76,7 +76,7 @@ func TestFlagsMapOntoPolicy(t *testing.T) {
 		t.Fatal(err)
 	}
 	ns := p.SystemNamespaces
-	if len(ns) != 4 || !ns["kube-system"] || !ns["ops"] || !ns["platform"] || !ns["kubesentry"] {
+	if len(ns) != 4 || !ns["kube-system"] || !ns["ops"] || !ns["platform"] || !ns["kunion"] {
 		t.Errorf("system namespaces = %v", ns)
 	}
 	th := p.Thresholds
@@ -94,7 +94,7 @@ func TestFlagsMapOntoPolicy(t *testing.T) {
 	if c.auditRetention != 90*24*time.Hour || c.pvcMinAge != 48*time.Hour {
 		t.Errorf("retention %v min age %v", c.auditRetention, c.pvcMinAge)
 	}
-	// An owner annotation outside kubesentry.io/ is kept by the informers too.
+	// An owner annotation outside kunion.io/ is kept by the informers too.
 	if p.OwnerAnnotation != "example.com/team" || p.ProductionLabel != (detectors.LabelMatch{Key: "tier", Value: "prod"}) ||
 		strings.Join(c.namespaceAnnotationKeys(), ",") != "example.com/team" {
 		t.Errorf("owner %q production %+v keys %v", p.OwnerAnnotation, p.ProductionLabel, c.namespaceAnnotationKeys())
@@ -127,7 +127,7 @@ func TestFlagValidation(t *testing.T) {
 		{"-production-label=env=not valid"},
 		{"stray"},
 	}
-	t.Setenv("KUBESENTRY_API_TOKEN", "")
+	t.Setenv("KUNION_API_TOKEN", "")
 	for _, args := range bad {
 		if _, err := parseFlags(args, io.Discard); err == nil {
 			t.Errorf("%v should be refused", args)

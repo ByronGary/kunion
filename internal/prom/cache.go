@@ -15,8 +15,8 @@ const (
 )
 
 // Observer receives the cache and query metrics. The server wires it to
-// kubesentry_prometheus_cache_total{result} and
-// kubesentry_prometheus_query_seconds{kind}; this package does not import the
+// kunion_prometheus_cache_total{result} and
+// kunion_prometheus_query_seconds{kind}; this package does not import the
 // metrics registry.
 type Observer interface {
 	// CacheResult counts one cached lookup: CacheHit, CacheShared or CacheMiss.

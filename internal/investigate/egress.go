@@ -9,7 +9,7 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	"github.com/ByronGary/kubesentry/internal/incidents"
+	"github.com/ByronGary/kunion/internal/incidents"
 )
 
 // Egress is the single choke point for text leaving for the model: the

@@ -28,12 +28,12 @@ import (
 	"time"
 	"unicode"
 
-	"github.com/ByronGary/kubesentry/internal/audit"
-	"github.com/ByronGary/kubesentry/internal/auth"
-	"github.com/ByronGary/kubesentry/internal/detectors"
-	"github.com/ByronGary/kubesentry/internal/incidents"
-	"github.com/ByronGary/kubesentry/internal/snapshot"
-	"github.com/ByronGary/kubesentry/internal/uilink"
+	"github.com/ByronGary/kunion/internal/audit"
+	"github.com/ByronGary/kunion/internal/auth"
+	"github.com/ByronGary/kunion/internal/detectors"
+	"github.com/ByronGary/kunion/internal/incidents"
+	"github.com/ByronGary/kunion/internal/snapshot"
+	"github.com/ByronGary/kunion/internal/uilink"
 )
 
 // IncidentsSource is the incidents runner (incidents.Runner): its board,

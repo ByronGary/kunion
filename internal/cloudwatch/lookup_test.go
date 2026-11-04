@@ -16,7 +16,7 @@ import (
 	"github.com/aws/aws-sdk-go-v2/service/cloudwatchlogs/types"
 	"github.com/aws/smithy-go"
 
-	"github.com/ByronGary/kubesentry/internal/incidents"
+	"github.com/ByronGary/kunion/internal/incidents"
 )
 
 // stubLogs is a FilterAPI over a fixed list of events. It understands the

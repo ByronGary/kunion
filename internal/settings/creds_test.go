@@ -38,7 +38,7 @@ sso_start_url = https://corp.awsapps.com/start
 `
 
 func TestDetectCredentials(t *testing.T) {
-	const roleARN = "arn:aws:iam::111122223333:role/kubesentry"
+	const roleARN = "arn:aws:iam::111122223333:role/kunion"
 	for _, tc := range []struct {
 		name  string
 		env   map[string]string
@@ -84,7 +84,7 @@ func TestDetectCredentials(t *testing.T) {
 			}
 		}
 	}
-	if RoleName("arn:aws:iam::1:role/path/to/kubesentry") != "kubesentry" || RoleName("nope") != "" {
+	if RoleName("arn:aws:iam::1:role/path/to/kunion") != "kunion" || RoleName("nope") != "" {
 		t.Error("RoleName")
 	}
 }

@@ -5,10 +5,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/ByronGary/kubesentry/internal/alerts"
-	"github.com/ByronGary/kubesentry/internal/auth"
-	"github.com/ByronGary/kubesentry/internal/incidents"
-	"github.com/ByronGary/kubesentry/internal/model"
+	"github.com/ByronGary/kunion/internal/alerts"
+	"github.com/ByronGary/kunion/internal/auth"
+	"github.com/ByronGary/kunion/internal/incidents"
+	"github.com/ByronGary/kunion/internal/model"
 )
 
 // linkEpisode puts the episode of ns's unhealthy-workload finding into the
@@ -59,21 +59,21 @@ func TestAlertsNameTheirIncident(t *testing.T) {
 	key := alerts.Key(alerts.CheckWorkloadUnhealthy, "Deployment", "team-a", "web")
 
 	var before alertsResponse
-	if rec := getAs(t, h, "alice", "/api/v1/alerts", &before); rec.Header().Get("X-Kubesentry-Cache") != "miss" {
-		t.Fatalf("first = %s", rec.Header().Get("X-Kubesentry-Cache"))
+	if rec := getAs(t, h, "alice", "/api/v1/alerts", &before); rec.Header().Get("X-Kunion-Cache") != "miss" {
+		t.Fatalf("first = %s", rec.Header().Get("X-Kunion-Cache"))
 	}
 	if it := itemOf(before, key); it == nil || it.IncidentID != "" {
 		t.Fatalf("before the episode joined: %+v", it)
 	}
-	if rec := getAs(t, h, "alice", "/api/v1/alerts", nil); rec.Header().Get("X-Kubesentry-Cache") != "hit" {
-		t.Errorf("second = %s", rec.Header().Get("X-Kubesentry-Cache"))
+	if rec := getAs(t, h, "alice", "/api/v1/alerts", nil); rec.Header().Get("X-Kunion-Cache") != "hit" {
+		t.Errorf("second = %s", rec.Header().Get("X-Kunion-Cache"))
 	}
 
 	id := linkEpisode(t, s, "team-a", "team-a")
 	var after alertsResponse
 	rec := getAs(t, h, "alice", "/api/v1/alerts", &after)
-	if rec.Header().Get("X-Kubesentry-Cache") != "miss" {
-		t.Errorf("after the incidents board changed: %s", rec.Header().Get("X-Kubesentry-Cache"))
+	if rec.Header().Get("X-Kunion-Cache") != "miss" {
+		t.Errorf("after the incidents board changed: %s", rec.Header().Get("X-Kunion-Cache"))
 	}
 	if it := itemOf(after, key); it == nil || it.IncidentID != id {
 		t.Errorf("after the episode joined: %+v, want incident %s", it, id)
@@ -86,8 +86,8 @@ func TestAlertsNameTheirIncident(t *testing.T) {
 			t.Errorf("%s names incident %s", it.Key, it.IncidentID)
 		}
 	}
-	if rec := getAs(t, h, "alice", "/api/v1/alerts", &after); rec.Header().Get("X-Kubesentry-Cache") != "hit" || itemOf(after, key).IncidentID != id {
-		t.Errorf("cached: %s %+v", rec.Header().Get("X-Kubesentry-Cache"), itemOf(after, key))
+	if rec := getAs(t, h, "alice", "/api/v1/alerts", &after); rec.Header().Get("X-Kunion-Cache") != "hit" || itemOf(after, key).IncidentID != id {
+		t.Errorf("cached: %s %+v", rec.Header().Get("X-Kunion-Cache"), itemOf(after, key))
 	}
 	// bob sees team-b's findings only, and none of them joined an incident.
 	var bob alertsResponse

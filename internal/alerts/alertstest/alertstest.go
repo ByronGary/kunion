@@ -8,7 +8,7 @@ import (
 	"math/rand"
 	"time"
 
-	"github.com/ByronGary/kubesentry/internal/alerts"
+	"github.com/ByronGary/kunion/internal/alerts"
 )
 
 // Base is the reference time random findings are spread after.
@@ -81,7 +81,7 @@ func Action(rng *rand.Rand, at time.Time) alerts.Action {
 func Finding(rng *rand.Rand, at time.Time) alerts.Finding {
 	ch, kind, ns, name := checks[rng.Intn(len(checks))], kinds[rng.Intn(len(kinds))], namespaces[rng.Intn(len(namespaces))], names[rng.Intn(len(names))]
 	f := alerts.Finding{
-		Key: alerts.Key(ch, kind, ns, name), Alert: "Kubesentry" + kind, Check: ch, Kind: kind, Namespace: ns, Name: name,
+		Key: alerts.Key(ch, kind, ns, name), Alert: "KUnion" + kind, Check: ch, Kind: kind, Namespace: ns, Name: name,
 		Severity: []string{alerts.SeverityWarning, alerts.SeverityCritical}[rng.Intn(2)],
 		Title:    fmt.Sprintf("%s %s/%s", kind, ns, name), Owner: owners[rng.Intn(len(owners))], Production: rng.Intn(3) == 0,
 		State: states[rng.Intn(len(states))], Digest: rng.Intn(5) == 0, Quiet: rng.Intn(6) == 0,
@@ -96,7 +96,7 @@ func Finding(rng *rand.Rand, at time.Time) alerts.Finding {
 			f.Labels["namespace"] = ns
 		}
 		if h := hints[rng.Intn(len(hints))]; h != "" {
-			f.Labels["kubesentry_slack_channel"] = h
+			f.Labels["kunion_slack_channel"] = h
 		}
 	}
 	if rng.Intn(4) > 0 {

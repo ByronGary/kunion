@@ -30,7 +30,7 @@ import (
 	"github.com/aws/aws-sdk-go-v2/config"
 	"github.com/aws/aws-sdk-go-v2/service/cloudwatchlogs"
 
-	"github.com/ByronGary/kubesentry/internal/audit"
+	"github.com/ByronGary/kunion/internal/audit"
 )
 
 // FilterAPI is the part of the CloudWatch Logs client the Reader uses.

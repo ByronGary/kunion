@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ByronGary/kubesentry/internal/model"
+	"github.com/ByronGary/kunion/internal/model"
 )
 
 // t0 is the tests' clock origin.

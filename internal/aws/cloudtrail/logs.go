@@ -6,8 +6,8 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/ByronGary/kubesentry/internal/cloudwatch"
-	"github.com/ByronGary/kubesentry/internal/incidents"
+	"github.com/ByronGary/kunion/internal/cloudwatch"
+	"github.com/ByronGary/kunion/internal/incidents"
 )
 
 // LogsFilterPattern selects a trail's write events in CloudWatch Logs.

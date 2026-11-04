@@ -9,9 +9,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ByronGary/kubesentry/internal/alerts"
-	"github.com/ByronGary/kubesentry/internal/alerts/alertstest"
-	"github.com/ByronGary/kubesentry/internal/audit"
+	"github.com/ByronGary/kunion/internal/alerts"
+	"github.com/ByronGary/kunion/internal/alerts/alertstest"
+	"github.com/ByronGary/kunion/internal/audit"
 )
 
 // TestPGAlertsMatchMemory is the alert store's parity test: the same random

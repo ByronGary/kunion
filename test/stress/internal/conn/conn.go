@@ -1,5 +1,5 @@
 // Package conn checks connectivity across the real nodes with an agnhost
-// netexec mesh, and kubesentry's own paths: to Prometheus, from the agents,
+// netexec mesh, and KUnion's own paths: to Prometheus, from the agents,
 // and to its Service from every node.
 package conn
 
@@ -24,8 +24,8 @@ import (
 	"k8s.io/apimachinery/pkg/util/wait"
 	"k8s.io/client-go/kubernetes"
 
-	"github.com/ByronGary/kubesentry/test/stress/internal/ks"
-	"github.com/ByronGary/kubesentry/test/stress/internal/out"
+	"github.com/ByronGary/kunion/test/stress/internal/ks"
+	"github.com/ByronGary/kunion/test/stress/internal/out"
 )
 
 // Namespace and image of the mesh.
@@ -38,10 +38,10 @@ const (
 type Options struct {
 	Client        *ks.Client
 	APIID         ks.Identity
-	KubesentrySvc string // host:port of the kubesentry Service, by DNS name
+	KUnionSvc     string // host:port of the kunion Service, by DNS name
 	PrometheusURL string
 	Timeout       time.Duration
-	// IngestURL (e.g. http://kubesentry-ingest.kubesentry.svc:8081) is probed
+	// IngestURL (e.g. http://kunion-ingest.kunion.svc:8081) is probed
 	// from every node too; OpsURL gives /readyz and /metrics. Both optional.
 	IngestURL string
 	OpsURL    string
@@ -72,7 +72,7 @@ type Result struct {
 }
 
 // WebCheck is the authenticated path through the web Service (oauth2-proxy →
-// Unix socket → kubesentry on the chart) and the ops listener.
+// Unix socket → kunion on the chart) and the ops listener.
 type WebCheck struct {
 	InfoStatus       int             `json:"infoStatus"`
 	IdentitySource   string          `json:"identitySource"`
@@ -83,7 +83,7 @@ type WebCheck struct {
 	SpoofedStatus    int             `json:"spoofedStatus"`    // forged X-Forwarded-Email without a token: want 401
 	ReadyzStatus     int             `json:"readyzStatus"`     // ops /readyz
 	Readyz           string          `json:"readyz,omitempty"` // body
-	MetricsSeries    int             `json:"kubesentryMetricLines"`
+	MetricsSeries    int             `json:"kunionMetricLines"`
 	SnapshotAge      float64         `json:"snapshotAgeSeconds"`
 	AuditBackend     string          `json:"auditBackend"`
 	PrometheusSource string          `json:"prometheusSource"`
@@ -91,7 +91,7 @@ type WebCheck struct {
 	Problems         []string        `json:"problems,omitempty"`
 }
 
-// PromCheck is kubesentry → Prometheus, and Prometheus' own targets.
+// PromCheck is kunion → Prometheus, and Prometheus' own targets.
 type PromCheck struct {
 	InfoMetrics      bool           `json:"infoMetrics"`
 	OOMOK            bool           `json:"oomMetricsAvailable"`
@@ -107,7 +107,7 @@ type PromCheck struct {
 	SimulatedQueryMs float64        `json:"simulatedQueryMs"`
 }
 
-// AgentCheck is one real node's agent freshness, seen through kubesentry.
+// AgentCheck is one real node's agent freshness, seen through kunion.
 type AgentCheck struct {
 	Node      string  `json:"node"`
 	Pod       string  `json:"pod"`
@@ -123,7 +123,7 @@ type AgentCheck struct {
 func ptr[T any](v T) *T { return &v }
 
 func meshDS(name string, host bool, port int32) *appsv1.DaemonSet {
-	labels := map[string]string{"app": name, "kubesentry.io/stress": "true"}
+	labels := map[string]string{"app": name, "kunion.io/stress": "true"}
 	spec := corev1.PodSpec{
 		HostNetwork: host,
 		DNSPolicy:   corev1.DNSClusterFirst,
@@ -154,7 +154,7 @@ func meshDS(name string, host bool, port int32) *appsv1.DaemonSet {
 
 // Deploy creates the mesh (idempotent) and waits until a pod runs on every real node.
 func Deploy(ctx context.Context, cs kubernetes.Interface) error {
-	ns := &corev1.Namespace{ObjectMeta: metav1.ObjectMeta{Name: NS, Labels: map[string]string{"kubesentry.io/stress": "true",
+	ns := &corev1.Namespace{ObjectMeta: metav1.ObjectMeta{Name: NS, Labels: map[string]string{"kunion.io/stress": "true",
 		"pod-security.kubernetes.io/enforce": "privileged"}}}
 	if _, err := cs.CoreV1().Namespaces().Create(ctx, ns, metav1.CreateOptions{}); err != nil && !apierrors.IsAlreadyExists(err) {
 		return err
@@ -164,7 +164,7 @@ func Deploy(ctx context.Context, cs kubernetes.Interface) error {
 			return err
 		}
 	}
-	svc := &corev1.Service{ObjectMeta: metav1.ObjectMeta{Namespace: NS, Name: "mesh", Labels: map[string]string{"kubesentry.io/stress": "true"}},
+	svc := &corev1.Service{ObjectMeta: metav1.ObjectMeta{Namespace: NS, Name: "mesh", Labels: map[string]string{"kunion.io/stress": "true"}},
 		Spec: corev1.ServiceSpec{Selector: map[string]string{"app": "mesh"}, Ports: []corev1.ServicePort{{Name: "http", Port: 8080, TargetPort: intstr.FromInt32(8080)}}}}
 	if _, err := cs.CoreV1().Services(NS).Create(ctx, svc, metav1.CreateOptions{}); err != nil && !apierrors.IsAlreadyExists(err) {
 		return err
@@ -273,7 +273,7 @@ func Run(ctx context.Context, cs kubernetes.Interface, o Options) (*Result, erro
 		}
 		add(c)
 	}
-	ksHost, ksPortS, _ := strings.Cut(o.KubesentrySvc, ":")
+	ksHost, ksPortS, _ := strings.Cut(o.KUnionSvc, ":")
 	ksPort := 8080
 	fmt.Sscan(ksPortS, &ksPort)
 	// The chart puts oauth2-proxy on the web port (4180): probe its /ping.
@@ -299,7 +299,7 @@ func Run(ctx context.Context, cs kubernetes.Interface, o Options) (*Result, erro
 		wg.Add(3)
 		go probe(s, "pod→ClusterIP", "mesh ClusterIP", svc.Spec.ClusterIP, 8080, "hostname", func(r string) bool { return strings.HasPrefix(r, "mesh-") })
 		go probe(s, "DNS→Service", "mesh.stress-conn.svc.cluster.local", "mesh."+NS+".svc.cluster.local", 8080, "hostname", func(r string) bool { return strings.HasPrefix(r, "mesh-") })
-		go probe(s, "→kubesentry", o.KubesentrySvc, ksHost, ksPort, ksPath, func(r string) bool { return strings.Contains(strings.ToLower(r), "ok") })
+		go probe(s, "→kunion", o.KUnionSvc, ksHost, ksPort, ksPath, func(r string) bool { return strings.Contains(strings.ToLower(r), "ok") })
 		if inHost != "" {
 			// Any HTTP answer proves the ingest Service reaches a replica (GET is not allowed there).
 			wg.Add(1)
@@ -434,7 +434,7 @@ func webCheck(ctx context.Context, o Options, hc *http.Client) *WebCheck {
 			b, _ := io.ReadAll(io.LimitReader(resp.Body, 32<<20))
 			resp.Body.Close()
 			for _, l := range strings.Split(string(b), "\n") {
-				if strings.HasPrefix(l, "kubesentry_") {
+				if strings.HasPrefix(l, "kunion_") {
 					w.MetricsSeries++
 				}
 			}
@@ -459,7 +459,7 @@ func webCheck(ctx context.Context, o Options, hc *http.Client) *WebCheck {
 	return w
 }
 
-// agentCheck asks kubesentry for the processes of the mesh pod on each real
+// agentCheck asks kunion for the processes of the mesh pod on each real
 // node; the real agent on that node must have reported them recently.
 func agentCheck(ctx context.Context, o Options, podByNode map[string]corev1.Pod, nodes []string) []AgentCheck {
 	var out []AgentCheck
@@ -503,9 +503,9 @@ func (r *Result) Markdown() string {
 	}
 	fmt.Fprintf(&b, "\n## pod→pod matrix (rows: source node and network, columns: target node; ms or FAIL)\n\n| from \\ to |")
 	for _, n := range r.Nodes {
-		fmt.Fprintf(&b, " %s |", strings.TrimPrefix(n, "kubesentry-"))
+		fmt.Fprintf(&b, " %s |", strings.TrimPrefix(n, "kunion-"))
 	}
-	fmt.Fprintf(&b, " ClusterIP | DNS | kubesentry | ingest |\n|---|")
+	fmt.Fprintf(&b, " ClusterIP | DNS | kunion | ingest |\n|---|")
 	for range r.Nodes {
 		b.WriteString("---|")
 	}
@@ -525,8 +525,8 @@ func (r *Result) Markdown() string {
 			col = "ClusterIP"
 		case "DNS→Service":
 			col = "DNS"
-		case "→kubesentry":
-			col = "kubesentry"
+		case "→kunion":
+			col = "kunion"
 		case "→ingest":
 			col = "ingest"
 		}
@@ -543,8 +543,8 @@ func (r *Result) Markdown() string {
 		return "FAIL"
 	}
 	for _, k := range keys {
-		fmt.Fprintf(&b, "| %s (%s) |", strings.TrimPrefix(k.from, "kubesentry-"), k.net)
-		for _, n := range append(append([]string{}, r.Nodes...), "ClusterIP", "DNS", "kubesentry", "ingest") {
+		fmt.Fprintf(&b, "| %s (%s) |", strings.TrimPrefix(k.from, "kunion-"), k.net)
+		for _, n := range append(append([]string{}, r.Nodes...), "ClusterIP", "DNS", "kunion", "ingest") {
 			c, ok := rows[k][n]
 			fmt.Fprintf(&b, " %s |", cell(c, ok))
 		}
@@ -560,13 +560,13 @@ func (r *Result) Markdown() string {
 		fmt.Fprintf(&b, "\nFailures:\n\n%s\n", strings.Join(fails, "\n"))
 	}
 	p := r.Prometheus
-	fmt.Fprintf(&b, "\n## kubesentry → Prometheus\n\n- /api/v1/info metrics: %v\n- /api/v1/oom?window=1h: metricsAvailable=%v, warnings %v, %.0f ms, %d bytes %s\n- Prometheus targets up %v, down %v\n- simulated series (metrics-sim): %d\n",
+	fmt.Fprintf(&b, "\n## kunion → Prometheus\n\n- /api/v1/info metrics: %v\n- /api/v1/oom?window=1h: metricsAvailable=%v, warnings %v, %.0f ms, %d bytes %s\n- Prometheus targets up %v, down %v\n- simulated series (metrics-sim): %d\n",
 		p.InfoMetrics, p.OOMOK, p.OOMWarnings, p.OOMMs, p.OOMBytes, p.OOMError, p.TargetsUp, p.TargetsDown, p.SimulatedSeries)
 	for _, d := range p.DownSample {
 		fmt.Fprintf(&b, "  - down: %s\n", d)
 	}
 	if w := r.Web; w != nil {
-		fmt.Fprintf(&b, "\n## Web path and ops listener\n\n- /api/v1/info as the harness identity: HTTP %d, identity %s (%s, groups %v), capabilities %v\n- no credentials: HTTP %d (want 401); forged X-Forwarded-Email without a token: HTTP %d (want 401)\n- ops /readyz: HTTP %d %s\n- kubesentry_* metric lines: %d; snapshot age %.1fs; audit store %s; Prometheus %s\n- verdict: %v %v\n",
+		fmt.Fprintf(&b, "\n## Web path and ops listener\n\n- /api/v1/info as the harness identity: HTTP %d, identity %s (%s, groups %v), capabilities %v\n- no credentials: HTTP %d (want 401); forged X-Forwarded-Email without a token: HTTP %d (want 401)\n- ops /readyz: HTTP %d %s\n- kunion_* metric lines: %d; snapshot age %.1fs; audit store %s; Prometheus %s\n- verdict: %v %v\n",
 			w.InfoStatus, w.IdentityUser, w.IdentitySource, w.Groups, w.Capabilities, w.AnonymousStatus, w.SpoofedStatus, w.ReadyzStatus, w.Readyz, w.MetricsSeries, w.SnapshotAge, w.AuditBackend, w.PrometheusSource, w.OK, w.Problems)
 	}
 	fmt.Fprintf(&b, "\n## Agent freshness (real nodes)\n\n| Node | Pod | available | stale | reported by | processes | ok |\n|---|---|---|---|---|---:|---|\n")

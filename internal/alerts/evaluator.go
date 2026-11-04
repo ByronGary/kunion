@@ -11,14 +11,14 @@ import (
 	"strings"
 	"time"
 
-	"github.com/ByronGary/kubesentry/internal/detectors"
-	"github.com/ByronGary/kubesentry/internal/snapshot"
-	"github.com/ByronGary/kubesentry/internal/uilink"
+	"github.com/ByronGary/kunion/internal/detectors"
+	"github.com/ByronGary/kunion/internal/snapshot"
+	"github.com/ByronGary/kunion/internal/uilink"
 )
 
 // DefaultRunbookURL is where each alert's runbook_url points, plus
 // "#<alert name in lower case>".
-const DefaultRunbookURL = "https://github.com/ByronGary/kubesentry/blob/main/docs/alerts.md"
+const DefaultRunbookURL = "https://github.com/ByronGary/kunion/blob/main/docs/alerts.md"
 
 // BoardWindow is how long resolved findings stay on the board (and in GET
 // /api/v1/alerts).
@@ -27,8 +27,8 @@ const BoardWindow = 24 * time.Hour
 // Options configures an Evaluator. Zero values take the defaults shown.
 type Options struct {
 	// Resend: an open alert is posted again this often, with endsAt this
-	// many times 4 ahead, so Alertmanager keeps it while kubesentry runs and
-	// lets it expire if kubesentry stops. Default 1m.
+	// many times 4 ahead, so Alertmanager keeps it while KUnion runs and
+	// lets it expire if KUnion stops. Default 1m.
 	Resend time.Duration
 	// ResolveGrace: a finding that has not been seen for this long resolves
 	// (and Alertmanager gets endsAt=now). It keeps one that blinks out of a
@@ -54,8 +54,8 @@ type Options struct {
 	// LeakCritHours: a leak reaching its memory limit sooner is critical.
 	// Zero uses the view's policy (-leak-crit-hours).
 	LeakCritHours float64
-	// ExternalURL is kubesentry's address as users reach it; each alert links
-	// to its finding's page there (kubesentry_url). Empty leaves the link out.
+	// ExternalURL is KUnion's address as users reach it; each alert links
+	// to its finding's page there (kunion_url). Empty leaves the link out.
 	ExternalURL string
 	// RunbookURL is the runbook page; default DefaultRunbookURL.
 	RunbookURL string
@@ -104,7 +104,7 @@ const (
 )
 
 // Why storm protection put a finding in its owner's digest
-// (Result.Digested, kubesentry_alerts_digested_total{reason}).
+// (Result.Digested, kunion_alerts_digested_total{reason}).
 const (
 	DigestMaxNew      = "max_new"      // more than MaxNew new alerts at once
 	DigestOwnerBudget = "owner_budget" // the owner's OwnerMaxNew per OwnerWindow is spent
@@ -779,7 +779,7 @@ func (e *Evaluator) Findings() []Finding {
 //
 // The owner is the object's own (its owner annotation), else its
 // namespace's, else DefaultOwner. The namespace's routing hints
-// (kubesentry_* labels) are copied only when the namespace's owner is the
+// (kunion_* labels) are copied only when the namespace's owner is the
 // finding's: they route that team's alerts.
 func (e *Evaluator) build(c Candidate, nss map[string]nsInfo, owners map[detectors.ObjectRef]string, v *snapshot.View) Finding {
 	info := checkInfos[c.Check]
@@ -825,7 +825,7 @@ func (e *Evaluator) build(c Candidate, nss map[string]nsInfo, owners map[detecto
 		"dedupe_key":  f.Key,
 	}
 	if u := uilink.Absolute(e.o.ExternalURL, c.Link); u != "" {
-		a["kubesentry_url"] = u
+		a["kunion_url"] = u
 	}
 	for k, v := range c.Extra {
 		if _, taken := a[k]; !taken {
@@ -884,7 +884,7 @@ func (e *Evaluator) alertOf(f *Finding, ends time.Time) Alert {
 	}
 	return Alert{
 		Labels: maps.Clone(f.Labels), Annotations: ann,
-		StartsAt: f.FirstSeen, EndsAt: ends, GeneratorURL: f.Annotations["kubesentry_url"],
+		StartsAt: f.FirstSeen, EndsAt: ends, GeneratorURL: f.Annotations["kunion_url"],
 	}
 }
 
@@ -932,7 +932,7 @@ const maxDigestLines = 10
 func (e *Evaluator) digestAlert(owner string, fs []*Finding, ends time.Time) Alert {
 	l := map[string]string{
 		"alertname": AlertFindingsDigest, "severity": SeverityWarning, "check": CheckDigest, "owner": owner,
-		"kubesentry_digest": "true",
+		"kunion_digest": "true",
 	}
 	if e.o.Cluster != "" {
 		l["cluster"] = e.o.Cluster
@@ -941,12 +941,12 @@ func (e *Evaluator) digestAlert(owner string, fs []*Finding, ends time.Time) Ale
 		"runbook_url": e.o.RunbookURL + "#" + strings.ToLower(AlertFindingsDigest),
 	}}
 	if u := uilink.Absolute(e.o.ExternalURL, uilink.Owner(owner)); u != "" {
-		a.Annotations["kubesentry_url"] = u
+		a.Annotations["kunion_url"] = u
 		a.GeneratorURL = u
 	}
 	if len(fs) == 0 {
 		a.StartsAt = ends
-		a.Annotations["summary"] = "kubesentry findings digest for " + owner + ": all resolved"
+		a.Annotations["summary"] = "kunion findings digest for " + owner + ": all resolved"
 		return a
 	}
 	byAlert := map[string]int{}
@@ -975,7 +975,7 @@ func (e *Evaluator) digestAlert(owner string, fs []*Finding, ends time.Time) Ale
 		counts = append(counts, fmt.Sprintf("%s ×%d", n, byAlert[n]))
 	}
 	var b strings.Builder
-	fmt.Fprintf(&b, "More new findings appeared than kubesentry alerts on one by one (-alerts-max-new at once, -alerts-owner-max-new per owner in -alerts-owner-window), so they are summed up here: %s.", strings.Join(counts, ", "))
+	fmt.Fprintf(&b, "More new findings appeared than KUnion alerts on one by one (-alerts-max-new at once, -alerts-owner-max-new per owner in -alerts-owner-window), so they are summed up here: %s.", strings.Join(counts, ", "))
 	for i, f := range sorted {
 		if i == maxDigestLines {
 			fmt.Fprintf(&b, "\n… and %d more.", len(sorted)-maxDigestLines)
@@ -984,7 +984,7 @@ func (e *Evaluator) digestAlert(owner string, fs []*Finding, ends time.Time) Ale
 		fmt.Fprintf(&b, "\n- [%s] %s", f.Severity, f.Title)
 	}
 	a.StartsAt = start
-	a.Annotations["summary"] = fmt.Sprintf("%d kubesentry %s for %s, sent as a digest", len(fs), plural(len(fs), "finding", "findings"), owner)
+	a.Annotations["summary"] = fmt.Sprintf("%d kunion %s for %s, sent as a digest", len(fs), plural(len(fs), "finding", "findings"), owner)
 	a.Annotations["description"] = b.String()
 	a.Annotations["findings"] = strconv.Itoa(len(fs))
 	return a

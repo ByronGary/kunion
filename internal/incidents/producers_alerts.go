@@ -4,8 +4,8 @@ import (
 	"sort"
 	"time"
 
-	"github.com/ByronGary/kubesentry/internal/alerts"
-	"github.com/ByronGary/kubesentry/internal/model"
+	"github.com/ByronGary/kunion/internal/alerts"
+	"github.com/ByronGary/kunion/internal/model"
 )
 
 // workloadChecks are the alert checks about workloads; the others

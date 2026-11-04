@@ -17,16 +17,16 @@ import (
 	"k8s.io/apimachinery/pkg/runtime"
 	"k8s.io/apimachinery/pkg/types"
 
-	"github.com/ByronGary/kubesentry/internal/detectors"
+	"github.com/ByronGary/kunion/internal/detectors"
 )
 
-const ownerKey = "kubesentry.io/owner"
+const ownerKey = "kunion.io/owner"
 
 // ownedMeta is metadata naming team-x as the owner, among other
 // annotations (a routing hint and an unrelated one) that must not be kept.
 func ownedMeta(ns, name string) metav1.ObjectMeta {
 	return metav1.ObjectMeta{Namespace: ns, Name: name, UID: types.UID(ns + "/" + name), ResourceVersion: "1",
-		Annotations: map[string]string{ownerKey: " team-x ", "kubesentry.io/slack-channel": "#x", "example.com/other": "y"}}
+		Annotations: map[string]string{ownerKey: " team-x ", "kunion.io/slack-channel": "#x", "example.com/other": "y"}}
 }
 
 // ownedObjects are one of each kind that may name its owner.
@@ -34,7 +34,7 @@ func ownedObjects() []runtime.Object {
 	cert := &unstructured.Unstructured{Object: map[string]any{
 		"apiVersion": "cert-manager.io/v1", "kind": "Certificate",
 		"metadata": map[string]any{"namespace": "app", "name": "tls", "uid": "cert-tls", "resourceVersion": "1",
-			"annotations": map[string]any{ownerKey: " team-x ", "kubesentry.io/slack-channel": "#x", "example.com/other": "y"}},
+			"annotations": map[string]any{ownerKey: " team-x ", "kunion.io/slack-channel": "#x", "example.com/other": "y"}},
 		"spec": map[string]any{"secretName": "tls", "issuerRef": map[string]any{"name": "le", "kind": "ClusterIssuer"}},
 	}}
 	return []runtime.Object{
@@ -110,10 +110,10 @@ func TestTransformKeepsOnlyTheOwnerAnnotation(t *testing.T) {
 			t.Errorf("%s keeps the owner annotation", describe(obj))
 		}
 	}
-	// Namespaces keep their kubesentry.io/* annotations as before (the
+	// Namespaces keep their kunion.io/* annotations as before (the
 	// owner and the routing hints).
 	ns := &corev1.Namespace{ObjectMeta: ownedMeta("", "app")}
-	if got := annotationsOf(transformed(ns, with)); len(got) != 2 || got[ownerKey] == "" || got["kubesentry.io/slack-channel"] == "" {
+	if got := annotationsOf(transformed(ns, with)); len(got) != 2 || got[ownerKey] == "" || got["kunion.io/slack-channel"] == "" {
 		t.Errorf("namespace kept %v", got)
 	}
 }

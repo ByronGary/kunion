@@ -3,11 +3,11 @@ package main
 import (
 	"time"
 
-	"github.com/ByronGary/kubesentry/internal/metrics"
-	"github.com/ByronGary/kubesentry/internal/snapshot"
+	"github.com/ByronGary/kunion/internal/metrics"
+	"github.com/ByronGary/kunion/internal/snapshot"
 )
 
-// dependencyUp exports kubesentry_dependency_up{dependency=name}: 1 while
+// dependencyUp exports kunion_dependency_up{dependency=name}: 1 while
 // check reports nil, 0 otherwise. check runs at every scrape, so it must be
 // cheap: it reads state the health probes keep (the logic behind /readyz),
 // never a dependency itself.
@@ -41,7 +41,7 @@ func snapshotHealth(current func() *snapshot.View) func() error {
 }
 
 // registerLastChange exports when the cluster last changed, as the
-// snapshot manager heard it (kubesentry_snapshot_last_change_timestamp_seconds).
+// snapshot manager heard it (kunion_snapshot_last_change_timestamp_seconds).
 func registerLastChange(last func() time.Time) {
 	metrics.SnapshotLastChange.SetFunc(func() float64 {
 		t := last()

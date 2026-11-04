@@ -2,11 +2,11 @@
 # Starts a throwaway Postgres 17 for the internal/pgstore tests and prints the
 # DSN to export. Data lives on tmpfs, so nothing survives `hack/pg-test.sh stop`.
 #
-#   eval "$(hack/pg-test.sh)"      # start (or reuse) and export KUBESENTRY_TEST_PG_DSN
+#   eval "$(hack/pg-test.sh)"      # start (or reuse) and export KUNION_TEST_PG_DSN
 #   go test ./internal/pgstore/...
 #   hack/pg-test.sh stop           # remove the container
 #
-# PG_TEST_NAME (kubesentry-pg-test, the container), PG_TEST_PORT (55432), PG_TEST_IMAGE (postgres:17), PG_TEST_TMPFS (2g, the data
+# PG_TEST_NAME (kunion-pg-test, the container), PG_TEST_PORT (55432), PG_TEST_IMAGE (postgres:17), PG_TEST_TMPFS (2g, the data
 # volume) and PG_TEST_MEMORY (3g: tmpfs pages count against the container's
 # memory limit, so it must exceed the tmpfs size; it is a cap, not a reservation)
 # override the defaults.
@@ -18,7 +18,7 @@
 # buffer cache.
 set -euo pipefail
 
-NAME=${PG_TEST_NAME:-kubesentry-pg-test}
+NAME=${PG_TEST_NAME:-kunion-pg-test}
 PORT=${PG_TEST_PORT:-55432}
 IMAGE=${PG_TEST_IMAGE:-postgres:17}
 TMPFS=${PG_TEST_TMPFS:-2g}
@@ -26,7 +26,7 @@ MEMORY=${PG_TEST_MEMORY:-3g}
 VOLUME=${PG_TEST_VOLUME:-}
 CPUS=${PG_TEST_CPUS:-}
 SHARED_BUFFERS=${PG_TEST_SHARED_BUFFERS:-64MB}
-PASSWORD=kubesentry
+PASSWORD=kunion
 DSN="postgres://postgres:${PASSWORD}@127.0.0.1:${PORT}/postgres?sslmode=disable"
 
 command -v docker >/dev/null || { echo "missing tool: docker" >&2; exit 1; }
@@ -72,7 +72,7 @@ fi
 for _ in $(seq 1 60); do
   if docker exec "$NAME" pg_isready -U postgres -h 127.0.0.1 >/dev/null 2>&1 &&
      docker exec "$NAME" psql -U postgres -h 127.0.0.1 -tAc 'select 1' >/dev/null 2>&1; then
-    echo "export KUBESENTRY_TEST_PG_DSN='${DSN}'"
+    echo "export KUNION_TEST_PG_DSN='${DSN}'"
     exit 0
   fi
   sleep 1

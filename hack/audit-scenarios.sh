@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# Generates one example of each kind of audit activity kubesentry highlights,
+# Generates one example of each kind of audit activity KUnion highlights,
 # against the kind cluster from hack/kind-up.sh. Safe to re-run.
 set -euo pipefail
 
-CTX=kind-kubesentry
+CTX=kind-kunion
 NS=demo-apps
 k() { kubectl --context "$CTX" "$@"; }
 

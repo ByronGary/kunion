@@ -1,11 +1,11 @@
-// Package alerts turns kubesentry's findings into alerts: an evaluator on
+// Package alerts turns KUnion's findings into alerts: an evaluator on
 // one replica (the holder of a Postgres advisory lock, or the only replica
 // with the memory store) compares the findings of each snapshot view with
 // the stored ones, gives each a lifecycle (open, acknowledged, silenced,
 // resolved) and an owner from its namespace, and sends them to Alertmanager.
-// kubesentry never writes to the cluster: notifying is all it does.
+// KUnion never writes to the cluster: notifying is all it does.
 //
-// The package is stdlib only (plus kubesentry's own stdlib packages):
+// The package is stdlib only (plus KUnion's own stdlib packages):
 // internal/pgstore implements Store on Postgres, cmd/server wires the
 // leadership and the sink's authentication.
 package alerts
@@ -20,7 +20,7 @@ import (
 const (
 	SeverityWarning  = "warning"
 	SeverityCritical = "critical"
-	// SeverityInfo is the standing digests' (KubesentryStandingDigest); no
+	// SeverityInfo is the standing digests' (KUnionStandingDigest); no
 	// finding has it.
 	SeverityInfo = "info"
 )
@@ -39,19 +39,19 @@ const (
 
 // Alert names (the alertname label).
 const (
-	AlertCertificateExpiring = "KubesentryCertificateExpiring"
-	AlertCertificateNotReady = "KubesentryCertificateNotReady"
-	AlertMemoryLeak          = "KubesentryMemoryLeak"
-	AlertWorkloadUnhealthy   = "KubesentryWorkloadUnhealthy"
-	AlertPodEvicted          = "KubesentryPodEvicted"
-	AlertPodStuckTerminating = "KubesentryPodStuckTerminating"
-	AlertRBACDrift           = "KubesentryRBACDrift"
-	AlertFindingsDigest      = "KubesentryFindingsDigest"
-	AlertExposureChange      = "KubesentryExposureChange"
-	AlertPrivilegedWorkload  = "KubesentryPrivilegedWorkload"
-	AlertAuditActivity       = "KubesentryAuditActivity"
-	AlertAgentMissing        = "KubesentryAgentMissing"
-	AlertStandingDigest      = "KubesentryStandingDigest"
+	AlertCertificateExpiring = "KUnionCertificateExpiring"
+	AlertCertificateNotReady = "KUnionCertificateNotReady"
+	AlertMemoryLeak          = "KUnionMemoryLeak"
+	AlertWorkloadUnhealthy   = "KUnionWorkloadUnhealthy"
+	AlertPodEvicted          = "KUnionPodEvicted"
+	AlertPodStuckTerminating = "KUnionPodStuckTerminating"
+	AlertRBACDrift           = "KUnionRBACDrift"
+	AlertFindingsDigest      = "KUnionFindingsDigest"
+	AlertExposureChange      = "KUnionExposureChange"
+	AlertPrivilegedWorkload  = "KUnionPrivilegedWorkload"
+	AlertAuditActivity       = "KUnionAuditActivity"
+	AlertAgentMissing        = "KUnionAgentMissing"
+	AlertStandingDigest      = "KUnionStandingDigest"
 )
 
 // Checks (the check label). The RBAC drift, exposure and privileged checks
@@ -86,7 +86,7 @@ const (
 	CheckDigest              = "digest"
 )
 
-// Finding is one problem kubesentry alerts on, with its lifecycle. It is
+// Finding is one problem KUnion alerts on, with its lifecycle. It is
 // stored by Key; Labels are the label set last sent to Alertmanager, so a
 // change of severity, owner or routing hint can resolve the old alert.
 type Finding struct {

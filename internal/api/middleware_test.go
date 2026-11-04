@@ -17,8 +17,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ByronGary/kubesentry/internal/auth"
-	"github.com/ByronGary/kubesentry/internal/metrics"
+	"github.com/ByronGary/kunion/internal/auth"
+	"github.com/ByronGary/kunion/internal/metrics"
 )
 
 // mwIdentityHeader is a test authenticator: X-Test-User names the caller.
@@ -281,7 +281,7 @@ func TestMWRateLimit(t *testing.T) {
 		t.Fatalf("ip bucket: %d", w.Code)
 	}
 	if n := metrics.HTTPRejected.With("rate_limit").Value() - rejected; n != 2 {
-		t.Errorf("kubesentry_http_rejected_total{reason=rate_limit} grew by %v, want 2", n)
+		t.Errorf("kunion_http_rejected_total{reason=rate_limit} grew by %v, want 2", n)
 	}
 	if mwServe(WithRateLimit(0, 0)(mwJSON("{}")), "GET", "/").Code != 200 {
 		t.Fatal("disabled limiter limited")
@@ -327,7 +327,7 @@ func TestMWMaxInflight(t *testing.T) {
 		t.Fatalf("%d %v %q", w.Code, w.Header(), w.Body.String())
 	}
 	if n := metrics.HTTPRejected.With("max_inflight").Value() - rejected; n != 1 {
-		t.Errorf("kubesentry_http_rejected_total{reason=max_inflight} grew by %v, want 1", n)
+		t.Errorf("kunion_http_rejected_total{reason=max_inflight} grew by %v, want 1", n)
 	}
 	close(release)
 	wg.Wait()
@@ -383,7 +383,7 @@ func TestMWAuthentication(t *testing.T) {
 	rejected := metrics.HTTPRejected.With("unauthenticated").Value()
 	w := mwServe(h, "GET", "/api/v1/pods")
 	if n := metrics.HTTPRejected.With("unauthenticated").Value() - rejected; n != 1 {
-		t.Errorf("kubesentry_http_rejected_total{reason=unauthenticated} grew by %v, want 1", n)
+		t.Errorf("kunion_http_rejected_total{reason=unauthenticated} grew by %v, want 1", n)
 	}
 	if w.Code != 401 || w.Header().Get("WWW-Authenticate") != "Bearer" || w.Header().Get("Content-Type") != "application/json" {
 		t.Fatalf("%d %v", w.Code, w.Header())
@@ -469,7 +469,7 @@ func TestResponseCache(t *testing.T) {
 
 	w1 := mwServe(h, "GET", "/a", "X-Scope", "s1")
 	w2 := mwServe(h, "GET", "/a", "X-Scope", "s1")
-	if calls.Load() != 1 || w1.Body.String() != w2.Body.String() || w2.Header().Get("X-Kubesentry-Cache") != "hit" || w1.Header().Get("X-Kubesentry-Cache") != "miss" {
+	if calls.Load() != 1 || w1.Body.String() != w2.Body.String() || w2.Header().Get("X-Kunion-Cache") != "hit" || w1.Header().Get("X-Kunion-Cache") != "miss" {
 		t.Fatalf("calls %d, %q vs %q, %v", calls.Load(), w1.Body.String(), w2.Body.String(), w2.Header())
 	}
 	if w1.Header().Get("ETag") == "" || w1.Header().Get("ETag") != w2.Header().Get("ETag") || w2.Header().Get("Content-Type") != "application/json" {
@@ -480,7 +480,7 @@ func TestResponseCache(t *testing.T) {
 		t.Fatalf("scope leak: %q", w.Body.String())
 	}
 	// HEAD is answered from a cached GET, without a body.
-	if w := mwServe(h, "HEAD", "/a", "X-Scope", "s1"); w.Body.Len() != 0 || w.Header().Get("X-Kubesentry-Cache") != "hit" || calls.Load() != 2 {
+	if w := mwServe(h, "HEAD", "/a", "X-Scope", "s1"); w.Body.Len() != 0 || w.Header().Get("X-Kunion-Cache") != "hit" || calls.Load() != 2 {
 		t.Fatalf("HEAD: %q %v", w.Body.String(), w.Header())
 	}
 	// The accepted encoding is part of the key.

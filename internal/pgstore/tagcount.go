@@ -11,7 +11,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/ByronGary/kubesentry/internal/audit"
+	"github.com/ByronGary/kunion/internal/audit"
 )
 
 // CountTags is the Overview's sensitive-activity aggregate (audit.TagCounter):

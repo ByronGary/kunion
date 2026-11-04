@@ -1,11 +1,11 @@
-# Local kind cluster for kubesentry on Kubernetes 1.36.4 (kind v0.33.0 image).
+# Local kind cluster for kunion on Kubernetes 1.36.4 (kind v0.33.0 image).
 # hack/kind-up.sh replaces __REPO__ with the repository's absolute path.
 #
 # The API server writes its audit log (policy: deploy/audit-policy.yaml) to
-# /var/log/kubernetes/audit on the control-plane node, where kubesentry tails it.
+# /var/log/kubernetes/audit on the control-plane node, where KUnion tails it.
 kind: Cluster
 apiVersion: kind.x-k8s.io/v1alpha4
-name: kubesentry
+name: kunion
 nodes:
   - role: control-plane
     image: kindest/node:v1.36.4@sha256:099e049362a1526b2db71494e1947aae99bd16290d7c895f2b7ea312e3cbfaed

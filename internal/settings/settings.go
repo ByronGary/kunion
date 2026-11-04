@@ -1,14 +1,14 @@
-// Package settings holds kubesentry's settings that admins change at run
-// time from the Settings page (docs/contracts.md "Settings (M7b)"): today the
+// Package settings holds KUnion's settings that admins change at run
+// time from the Settings page (docs/contracts.md "Settings"): today the
 // AI investigator. Flags (the Helm chart) give the initial values; in "ui"
 // mode the values an admin saves win over them field by field, are stored in
-// kubesentry's store (memory, or Postgres for every replica), audited (who,
+// KUnion's store (memory, or Postgres for every replica), audited (who,
 // when, old → new) and applied live by every replica. In "locked" mode the
 // flags are the only source and writes are refused.
 //
 // The package is stdlib only: it never reads secret values. It reports
 // where the AWS credentials come from (DetectCredentials) and generates
-// the setup steps for the environment kubesentry runs in (Setup).
+// the setup steps for the environment KUnion runs in (Setup).
 package settings
 
 import (
@@ -130,7 +130,7 @@ func (d *Duration) UnmarshalJSON(b []byte) error {
 	return nil
 }
 
-// Env is what validation needs to know about where kubesentry runs.
+// Env is what validation needs to know about where KUnion runs.
 type Env struct {
 	// Incidents is true when -incidents is on: the investigator needs it.
 	Incidents bool

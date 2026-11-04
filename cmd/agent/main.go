@@ -1,4 +1,4 @@
-// Command agent is the kubesentry node agent. Run one per node (a DaemonSet
+// Command agent is the kunion node agent. Run one per node (a DaemonSet
 // with hostPID) and it reports the processes inside pods to the server.
 //
 // It is read-only: it reads /proc, never writes to the node, never reads
@@ -25,7 +25,7 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/ByronGary/kubesentry/internal/procmon"
+	"github.com/ByronGary/kunion/internal/procmon"
 )
 
 // version is stamped at build time with -ldflags "-X main.version=...".
@@ -35,8 +35,8 @@ func randFloat() float64 { return rand.Float64() }
 
 func main() {
 	var (
-		server     = flag.String("server", "", "kubesentry server base URL, e.g. https://kubesentry-ingest.kubesentry.svc:8081")
-		token      = flag.String("token", os.Getenv("KUBESENTRY_AGENT_TOKEN"), "bearer token for the server (env KUBESENTRY_AGENT_TOKEN)")
+		server     = flag.String("server", "", "KUnion server base URL, e.g. https://kunion-ingest.kunion.svc:8081")
+		token      = flag.String("token", os.Getenv("KUNION_AGENT_TOKEN"), "bearer token for the server (env KUNION_AGENT_TOKEN)")
 		node       = flag.String("node", os.Getenv("NODE_NAME"), "this node's name (env NODE_NAME, set from spec.nodeName)")
 		interval   = flag.Duration("interval", 15*time.Second, "time between reports")
 		proc       = flag.String("proc", "/proc", "procfs mount to read")
@@ -44,7 +44,7 @@ func main() {
 		once       = flag.Bool("once", false, "print one report as JSON to stdout and exit (for trying it out)")
 		jitter     = flag.Float64("jitter", 0.2, "spread each interval by up to ± this fraction (0 to 0.9)")
 		gz         = flag.Bool("gzip", true, "gzip report bodies (falls back to plain for servers that refuse it)")
-		fanout     = flag.String("server-fanout", "", "bare host name of a headless Service (e.g. kubesentry-ingest-headless.kubesentry.svc): post to every address it resolves to, with the scheme and port of -server")
+		fanout     = flag.String("server-fanout", "", "bare host name of a headless Service (e.g. kunion-ingest-headless.kunion.svc): post to every address it resolves to, with the scheme and port of -server")
 		caFile     = flag.String("ca-file", "", "PEM CA bundle to verify the server certificate (default: system roots)")
 		timeout    = flag.Duration("timeout", 10*time.Second, "timeout for one report")
 		maxBackoff = flag.Duration("max-backoff", 2*time.Minute, "longest pause after failures or Retry-After")
@@ -52,7 +52,7 @@ func main() {
 	)
 	flag.Parse()
 	if *showVer {
-		fmt.Println("kubesentry-agent", version)
+		fmt.Println("kunion-agent", version)
 		return
 	}
 
@@ -79,7 +79,7 @@ func main() {
 	}
 
 	if *server == "" || *token == "" || *node == "" {
-		fatal("configuration", errors.New("-server, -token and -node are required (NODE_NAME and KUBESENTRY_AGENT_TOKEN also work)"))
+		fatal("configuration", errors.New("-server, -token and -node are required (NODE_NAME and KUNION_AGENT_TOKEN also work)"))
 	}
 	u, err := url.Parse(*server)
 	if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {

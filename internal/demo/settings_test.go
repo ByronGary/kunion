@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ByronGary/kubesentry/internal/settings"
+	"github.com/ByronGary/kunion/internal/settings"
 )
 
 func send(t *testing.T, h http.Handler, method, path, body string) *httptest.ResponseRecorder {
@@ -74,7 +74,7 @@ func TestDemoSettings(t *testing.T) {
 	}
 	var res settings.TestResult
 	rec := send(t, h, http.MethodPost, path+"/test", "")
-	if rec.Code != 200 || json.Unmarshal(rec.Body.Bytes(), &res) != nil || !res.OK || !strings.Contains(res.IdentityARN, "assumed-role/kubesentry-investigator") {
+	if rec.Code != 200 || json.Unmarshal(rec.Body.Bytes(), &res) != nil || !res.OK || !strings.Contains(res.IdentityARN, "assumed-role/kunion-investigator") {
 		t.Errorf("test: %d %s", rec.Code, rec.Body)
 	}
 }

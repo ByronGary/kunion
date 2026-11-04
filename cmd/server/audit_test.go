@@ -10,9 +10,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ByronGary/kubesentry/internal/audit"
-	"github.com/ByronGary/kubesentry/internal/cloudwatch"
-	"github.com/ByronGary/kubesentry/internal/cloudwatch/cwfake"
+	"github.com/ByronGary/kunion/internal/audit"
+	"github.com/ByronGary/kunion/internal/cloudwatch"
+	"github.com/ByronGary/kunion/internal/cloudwatch/cwfake"
 )
 
 // fakeLeader is a held lock whose commits the test can stall: from the

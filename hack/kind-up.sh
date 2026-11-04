@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# Brings up a local kind cluster on Kubernetes 1.36.4 with kubesentry, Prometheus
+# Brings up a local kind cluster on Kubernetes 1.36.4 with kunion, Prometheus
 # (kube-prometheus-stack), cert-manager, API server audit logging, the node agent
-# and demo workloads. Safe to re-run: it rebuilds the images and restarts kubesentry.
+# and demo workloads. Safe to re-run: it rebuilds the images and restarts kunion.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-CLUSTER=kubesentry
+CLUSTER=kunion
 CTX=kind-$CLUSTER
 k() { kubectl --context "$CTX" "$@"; }
 
@@ -40,21 +40,21 @@ helm upgrade --install cert-manager jetstack/cert-manager \
   --wait --timeout 10m
 
 echo "==> building images"
-docker build -t kubesentry:dev --build-arg CMD=server .
-docker build -t kubesentry-agent:dev --build-arg CMD=agent .
-kind load docker-image --name "$CLUSTER" kubesentry:dev kubesentry-agent:dev
+docker build -t kunion:dev --build-arg CMD=server .
+docker build -t kunion-agent:dev --build-arg CMD=agent .
+kind load docker-image --name "$CLUSTER" kunion:dev kunion-agent:dev
 
-echo "==> kubesentry"
-k create namespace kubesentry --dry-run=client -o yaml | k apply -f - >/dev/null
-for secret in kubesentry-api kubesentry-agent kubesentry-audit; do
-  k -n kubesentry get secret "$secret" >/dev/null 2>&1 ||
-    k -n kubesentry create secret generic "$secret" --from-literal=token="$(openssl rand -hex 32)"
+echo "==> kunion"
+k create namespace kunion --dry-run=client -o yaml | k apply -f - >/dev/null
+for secret in kunion-api kunion-agent kunion-audit; do
+  k -n kunion get secret "$secret" >/dev/null 2>&1 ||
+    k -n kunion create secret generic "$secret" --from-literal=token="$(openssl rand -hex 32)"
 done
 kubectl kustomize --load-restrictor LoadRestrictionsNone deploy/kind | k apply -f -
 # The image tag stays "dev", so restart to pick up a rebuilt image.
-k -n kubesentry rollout restart deployment/kubesentry daemonset/kubesentry-agent
-k -n kubesentry rollout status deployment/kubesentry --timeout 3m
-k -n kubesentry rollout status daemonset/kubesentry-agent --timeout 3m
+k -n kunion rollout restart deployment/kunion daemonset/kunion-agent
+k -n kunion rollout status deployment/kunion --timeout 3m
+k -n kunion rollout status daemonset/kunion-agent --timeout 3m
 
 echo "==> demo workloads and certificates"
 k apply -f deploy/kind/scenarios.yaml

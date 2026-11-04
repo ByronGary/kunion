@@ -8,18 +8,18 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/ByronGary/kubesentry/internal/incidents"
-	"github.com/ByronGary/kubesentry/internal/investigate"
+	"github.com/ByronGary/kunion/internal/incidents"
+	"github.com/ByronGary/kunion/internal/investigate"
 )
 
 // The investigator stays stdlib: no SDK, no client library, only
-// kubesentry's stdlib packages (CLAUDE.md, docs/contracts.md).
+// KUnion's stdlib packages (docs/contracts.md).
 func TestImportsStayStdlib(t *testing.T) {
 	allowed := map[string]bool{
-		"github.com/ByronGary/kubesentry/internal/incidents":   true,
-		"github.com/ByronGary/kubesentry/internal/audit":       true,
-		"github.com/ByronGary/kubesentry/internal/model":       true,
-		"github.com/ByronGary/kubesentry/internal/investigate": true,
+		"github.com/ByronGary/kunion/internal/incidents":   true,
+		"github.com/ByronGary/kunion/internal/audit":       true,
+		"github.com/ByronGary/kunion/internal/model":       true,
+		"github.com/ByronGary/kunion/internal/investigate": true,
 	}
 	for _, dir := range []string{".", "investigatetest"} {
 		files, err := filepath.Glob(filepath.Join(dir, "*.go"))

@@ -1,6 +1,6 @@
 package api
 
-// The Settings page's routes (docs/contracts.md "Settings (M7b)"):
+// The Settings page's routes (docs/contracts.md "Settings"):
 // GET /api/v1/settings/investigator shows the AI investigator's settings,
 // where each value comes from, the detected environment and credential
 // source, the generated setup steps and the newest audit entries; PUT saves
@@ -16,8 +16,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/ByronGary/kubesentry/internal/auth"
-	"github.com/ByronGary/kubesentry/internal/settings"
+	"github.com/ByronGary/kunion/internal/auth"
+	"github.com/ByronGary/kunion/internal/settings"
 )
 
 // SettingsService is the investigator's settings (cmd/server's wiring of a
@@ -27,7 +27,7 @@ type SettingsService interface {
 	// Mode is ui or locked (cheap: /info asks).
 	Mode() string
 	Save(ctx context.Context, req settings.SaveRequest) (*settings.State, error)
-	// Context is where kubesentry runs and where its credentials come from,
+	// Context is where KUnion runs and where its credentials come from,
 	// as detected now.
 	Context(ctx context.Context) (settings.Environment, settings.Credentials)
 	// Test tests the connection with s (not saved).
@@ -86,7 +86,7 @@ func (s *Server) settingsRoutes(mux *http.ServeMux, t, long time.Duration) {
 func (s *Server) maySettings(w http.ResponseWriter, r *http.Request) bool {
 	w.Header().Set("Cache-Control", "no-store")
 	if !s.can(r, auth.EditSettings) {
-		writeError(w, http.StatusForbidden, "the settings need update on settings.kubesentry.io (the kubesentry settings admin role)")
+		writeError(w, http.StatusForbidden, "the settings need update on settings.kunion.io (the kunion settings admin role)")
 		return false
 	}
 	return true

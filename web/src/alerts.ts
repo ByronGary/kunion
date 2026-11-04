@@ -518,7 +518,7 @@ export function outcomeOf(
 export function requestErrorText(status: number, message: string): string {
   switch (status) {
     case 403:
-      return 'You may not acknowledge or silence alerts: that needs the kubesentry alerts responder role.'
+      return 'You may not acknowledge or silence alerts: that needs the KUnion alerts responder role.'
     case 400:
     case 413:
     case 415:
@@ -543,7 +543,7 @@ export interface AnnotationRow {
 }
 
 /** Annotations shown elsewhere (summary as the title, the key) or links the page makes itself. */
-const SKIP_ANNOTATIONS = new Set(['summary', 'description', 'dedupe_key', 'kubesentry_url', 'incident_url'])
+const SKIP_ANNOTATIONS = new Set(['summary', 'description', 'dedupe_key', 'kunion_url', 'incident_url'])
 
 const ANNOTATION_WORD: Record<string, string> = {
   runbook_url: 'Runbook',

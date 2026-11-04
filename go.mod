@@ -1,4 +1,4 @@
-module github.com/ByronGary/kubesentry
+module github.com/ByronGary/kunion
 
 go 1.26.0
 

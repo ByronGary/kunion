@@ -1,4 +1,4 @@
-# Demo workloads so every kubesentry page has something to show on the kind cluster.
+# Demo workloads so every kunion page has something to show on the kind cluster.
 apiVersion: v1
 kind: Namespace
 metadata:

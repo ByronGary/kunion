@@ -1,4 +1,4 @@
-// Package firehose posts synthetic Kubernetes audit events to kubesentry's
+// Package firehose posts synthetic Kubernetes audit events to kunion's
 // webhook at a fixed rate and then measures audit query latency.
 package firehose
 
@@ -8,7 +8,7 @@ import (
 	"math/rand/v2"
 	"time"
 
-	"github.com/ByronGary/kubesentry/test/stress/internal/plan"
+	"github.com/ByronGary/kunion/test/stress/internal/plan"
 )
 
 // Event is the audit.k8s.io/v1 Event wire format (Metadata level: no bodies).

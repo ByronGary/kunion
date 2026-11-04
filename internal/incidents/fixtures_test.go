@@ -4,9 +4,9 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/ByronGary/kubesentry/internal/detectors"
-	"github.com/ByronGary/kubesentry/internal/model"
-	"github.com/ByronGary/kubesentry/internal/snapshot"
+	"github.com/ByronGary/kunion/internal/detectors"
+	"github.com/ByronGary/kunion/internal/model"
+	"github.com/ByronGary/kunion/internal/snapshot"
 )
 
 const mi = 1 << 20
@@ -36,7 +36,7 @@ func fixture() model.Inventory {
 	apiLabels := map[string]string{"app.kubernetes.io/name": "api", "app.kubernetes.io/part-of": "store", "pod-template-hash": "7d9f"}
 	inv := model.Inventory{Unavailable: map[string]string{}, ReadAt: t0}
 	inv.Namespaces = []model.Namespace{
-		{Name: "shop", Labels: map[string]string{"environment": "production"}, Annotations: map[string]string{"kubesentry.io/owner": "payments"}},
+		{Name: "shop", Labels: map[string]string{"environment": "production"}, Annotations: map[string]string{"kunion.io/owner": "payments"}},
 		{Name: "web"}, {Name: "kube-system"},
 	}
 	inv.Nodes = []model.Node{

@@ -37,7 +37,7 @@ const (
 	SecretName = "oidc-signing-key"
 	SecretKey  = "key.pem"
 	Issuer     = "https://oidc.stress-oidc.svc.cluster.local"
-	Audience   = "kubesentry"
+	Audience   = "kunion"
 )
 
 // Key is the issuer's signing key.
@@ -98,7 +98,7 @@ func LoadOrCreate(ctx context.Context, cs kubernetes.Interface, ns, name string)
 		return nil, err
 	}
 	sec := &corev1.Secret{
-		ObjectMeta: metav1.ObjectMeta{Namespace: ns, Name: name, Labels: map[string]string{"kubesentry.io/stress": "true"}},
+		ObjectMeta: metav1.ObjectMeta{Namespace: ns, Name: name, Labels: map[string]string{"kunion.io/stress": "true"}},
 		Data:       map[string][]byte{SecretKey: pemBytes},
 	}
 	if _, err := cs.CoreV1().Secrets(ns).Create(ctx, sec, metav1.CreateOptions{}); err != nil {
@@ -212,7 +212,7 @@ func SelfSignedTLS(hosts ...string) (*tls.Config, error) {
 	}
 	tmpl := &x509.Certificate{
 		SerialNumber: big.NewInt(time.Now().UnixNano()),
-		Subject:      pkix.Name{CommonName: hosts[0], Organization: []string{"kubesentry stress"}},
+		Subject:      pkix.Name{CommonName: hosts[0], Organization: []string{"kunion stress"}},
 		DNSNames:     hosts,
 		NotBefore:    time.Now().Add(-time.Hour), NotAfter: time.Now().Add(365 * 24 * time.Hour),
 		KeyUsage:    x509.KeyUsageDigitalSignature,

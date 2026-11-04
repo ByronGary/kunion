@@ -22,7 +22,7 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/ByronGary/kubesentry/internal/incidents"
+	"github.com/ByronGary/kunion/internal/incidents"
 )
 
 // Modes (-cloudtrail).
@@ -48,7 +48,7 @@ const (
 )
 
 // Results reported to OnResult hooks, for
-// kubesentry_cloudtrail_events_total{result}.
+// kunion_cloudtrail_events_total{result}.
 const (
 	ResultFetched   = "fetched"   // new write events returned
 	ResultDuplicate = "duplicate" // re-read in the overlap and dropped
@@ -140,7 +140,7 @@ func remember(seen, got map[string]int64, cut time.Time) map[string]int64 {
 	return out
 }
 
-// record is the part of a CloudTrail record kubesentry reads.
+// record is the part of a CloudTrail record KUnion reads.
 type record struct {
 	EventID      string `json:"eventID"`
 	EventTime    string `json:"eventTime"`

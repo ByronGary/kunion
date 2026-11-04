@@ -24,13 +24,13 @@ import (
 	"github.com/jackc/pgx/v5/pgconn/ctxwatch"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/ByronGary/kubesentry/internal/audit"
-	"github.com/ByronGary/kubesentry/internal/incidents"
+	"github.com/ByronGary/kunion/internal/audit"
+	"github.com/ByronGary/kunion/internal/incidents"
 )
 
 // Options configures a Store. Zero values take the defaults shown.
 type Options struct {
-	Schema        string        // "kubesentry"; one schema per cluster
+	Schema        string        // "kunion"; one schema per cluster
 	Retention     time.Duration // 30 days; negative keeps partitions forever
 	QueueSize     int           // 50,000 events waiting to be written before Add returns ErrBackpressure
 	BatchSize     int           // 5,000 events per COPY
@@ -61,7 +61,7 @@ type Options struct {
 
 func (o *Options) defaults() error {
 	if o.Schema == "" {
-		o.Schema = "kubesentry"
+		o.Schema = "kunion"
 	}
 	if !schemaRE.MatchString(o.Schema) {
 		return fmt.Errorf("pgstore: invalid schema name %q: use letters, digits and underscores", o.Schema)
@@ -156,15 +156,15 @@ type Store struct {
 }
 
 // Stats describes the write path. The server exports Queued as the gauge
-// kubesentry_audit_queue_depth and Errors as the counter
-// kubesentry_audit_store_errors_total (names fixed in docs/contracts.md; the
+// kunion_audit_queue_depth and Errors as the counter
+// kunion_audit_store_errors_total (names fixed in docs/contracts.md; the
 // chart's alerts use them).
 type Stats struct {
-	Queued    int       // events waiting or being written: kubesentry_audit_queue_depth
+	Queued    int       // events waiting or being written: kunion_audit_queue_depth
 	Written   int64     // events written (upserted) since Open
 	Dropped   int64     // events rejected by Postgres as invalid, or abandoned at Close
 	Batches   int64     // batches committed
-	Errors    int64     // failed write attempts, each retried: kubesentry_audit_store_errors_total
+	Errors    int64     // failed write attempts, each retried: kunion_audit_store_errors_total
 	LastError string    // most recent write error, "" after a success
 	LastWrite time.Time // last successful batch
 }
@@ -215,9 +215,9 @@ func Open(ctx context.Context, dsn string, o Options) (*Store, error) {
 
 // DSNEnv names the environment variable that supplies the DSN when the
 // -pg-dsn flag is empty; the Helm chart mounts it from a Secret.
-const DSNEnv = "KUBESENTRY_PG_DSN"
+const DSNEnv = "KUNION_PG_DSN"
 
-// ResolveDSN returns flagValue, or $KUBESENTRY_PG_DSN when the flag is empty.
+// ResolveDSN returns flagValue, or $KUNION_PG_DSN when the flag is empty.
 // Whatever the DSN leaves out comes from the libpq environment variables
 // (PGHOST, PGUSER, PGPASSWORD, PGSSLMODE, PGSSLROOTCERT, ...), so even an
 // empty DSN can be complete.
@@ -251,7 +251,7 @@ func poolConfig(dsn string, o Options) (*pgxpool.Config, error) {
 	rp["search_path"] = o.Schema
 	rp["timezone"] = "UTC"
 	if rp["application_name"] == "" {
-		rp["application_name"] = "kubesentry"
+		rp["application_name"] = "kunion"
 	}
 	// JIT compiling costs 70-160 ms per summary (measured at 3.2M events)
 	// and buys nothing for queries this short.

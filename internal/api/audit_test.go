@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/ByronGary/kubesentry/internal/audit"
+	"github.com/ByronGary/kunion/internal/audit"
 )
 
 func ev(id, verb, user, resource, ns string, code int, ts string) string {

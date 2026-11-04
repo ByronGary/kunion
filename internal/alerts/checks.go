@@ -7,10 +7,10 @@ import (
 	"strings"
 	"time"
 
-	"github.com/ByronGary/kubesentry/internal/detectors"
-	"github.com/ByronGary/kubesentry/internal/model"
-	"github.com/ByronGary/kubesentry/internal/snapshot"
-	"github.com/ByronGary/kubesentry/internal/uilink"
+	"github.com/ByronGary/kunion/internal/detectors"
+	"github.com/ByronGary/kunion/internal/model"
+	"github.com/ByronGary/kunion/internal/snapshot"
+	"github.com/ByronGary/kunion/internal/uilink"
 )
 
 // Candidate is one problem a check sees in the current view, before the
@@ -626,7 +626,7 @@ func rbacChecks(v *snapshot.View, f *Found) {
 			f.Candidates = append(f.Candidates, Candidate{
 				Check: sf.Check, Kind: sf.SubjectKind, Namespace: ns, Name: name, Severity: SeverityCritical,
 				Title:       "RBAC drift: " + driftWhat[sf.Check] + ": " + obj,
-				Description: "kubesentry saw this appear since its last evaluation: " + sf.Detail,
+				Description: "KUnion saw this appear since its last evaluation: " + sf.Detail,
 				Link:        uilink.Security(sf.Check, sf.Subject),
 			})
 		}
@@ -665,7 +665,7 @@ func exposureChecks(v *snapshot.View, f *Found) {
 			f.Candidates = append(f.Candidates, Candidate{
 				Check: sf.Check, Kind: sf.SubjectKind, Namespace: ns, Name: strings.TrimPrefix(sf.Subject, ns+"/"), Severity: SeverityWarning,
 				Title:       "Exposure change: " + exposureWhat[sf.Check] + ": " + obj,
-				Description: "kubesentry saw this appear since its last evaluation: " + obj + ": " + sf.Detail,
+				Description: "KUnion saw this appear since its last evaluation: " + obj + ": " + sf.Detail,
 				Link:        uilink.Security(sf.Check, sf.Subject),
 			})
 		}
@@ -692,7 +692,7 @@ func privilegedChecks(v *snapshot.View, f *Found) {
 			name := strings.TrimPrefix(sf.Subject, ns+"/")
 			obj := sf.SubjectKind + " " + sf.Subject
 			c := Candidate{Check: sf.Check, Kind: sf.SubjectKind, Namespace: ns, Name: name, Severity: SeverityCritical,
-				Description: "kubesentry saw this appear since its last evaluation: " + obj + ": " + sf.Detail,
+				Description: "KUnion saw this appear since its last evaluation: " + obj + ": " + sf.Detail,
 				Link:        uilink.Security(sf.Check, sf.Subject)}
 			if sf.SubjectKind == "Pod" { // a bare pod
 				c.Link = uilink.Pod(ns, name)

@@ -11,10 +11,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ByronGary/kubesentry/internal/audit"
-	"github.com/ByronGary/kubesentry/internal/incidents"
-	"github.com/ByronGary/kubesentry/internal/investigate"
-	"github.com/ByronGary/kubesentry/internal/investigate/investigatetest"
+	"github.com/ByronGary/kunion/internal/audit"
+	"github.com/ByronGary/kunion/internal/incidents"
+	"github.com/ByronGary/kunion/internal/investigate"
+	"github.com/ByronGary/kunion/internal/investigate/investigatetest"
 )
 
 var quiet = slog.New(slog.NewTextHandler(io.Discard, nil))

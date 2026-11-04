@@ -7,8 +7,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/ByronGary/kubesentry/internal/model"
-	"github.com/ByronGary/kubesentry/internal/snapshot"
+	"github.com/ByronGary/kunion/internal/model"
+	"github.com/ByronGary/kunion/internal/snapshot"
 )
 
 // ViewDiff turns consecutive snapshot views into signals: restarts (with the

@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ByronGary/kubesentry/internal/audit"
+	"github.com/ByronGary/kunion/internal/audit"
 )
 
 // fakeAudit is an audit store whose reads can fail and are counted.

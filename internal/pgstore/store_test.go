@@ -17,12 +17,12 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/ByronGary/kubesentry/internal/audit"
-	"github.com/ByronGary/kubesentry/internal/audit/audittest"
+	"github.com/ByronGary/kunion/internal/audit"
+	"github.com/ByronGary/kunion/internal/audit/audittest"
 )
 
 // The tests need a Postgres: eval "$(hack/pg-test.sh)" sets the DSN.
-const dsnEnv = "KUBESENTRY_TEST_PG_DSN"
+const dsnEnv = "KUNION_TEST_PG_DSN"
 
 func testDSN(tb testing.TB) string {
 	dsn := os.Getenv(dsnEnv)

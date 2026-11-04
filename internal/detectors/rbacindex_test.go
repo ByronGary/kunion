@@ -4,8 +4,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/ByronGary/kubesentry/internal/auth"
-	"github.com/ByronGary/kubesentry/internal/model"
+	"github.com/ByronGary/kunion/internal/auth"
+	"github.com/ByronGary/kunion/internal/model"
 )
 
 func TestRBACIndex(t *testing.T) {
@@ -16,7 +16,7 @@ func TestRBACIndex(t *testing.T) {
 			{Kind: "ClusterRole", Name: "everything", Rules: []model.PolicyRule{{Verbs: []string{"*"}, APIGroups: []string{"*"}, Resources: []string{"*"}}}},
 			{Kind: "ClusterRole", Name: "one-pod", Rules: []model.PolicyRule{{Verbs: []string{"list"}, APIGroups: []string{""}, Resources: []string{"pods"}, ResourceNames: []string{"x"}}}},
 			{Kind: "ClusterRole", Name: "urls", Rules: []model.PolicyRule{{Verbs: []string{"get"}, NonResourceURLs: []string{"/metrics"}}}},
-			{Kind: "ClusterRole", Name: "procs", Rules: []model.PolicyRule{{Verbs: []string{"get"}, APIGroups: []string{"kubesentry.io"}, Resources: []string{"processes"}}}},
+			{Kind: "ClusterRole", Name: "procs", Rules: []model.PolicyRule{{Verbs: []string{"get"}, APIGroups: []string{"kunion.io"}, Resources: []string{"processes"}}}},
 			{Kind: "Role", Namespace: "team-a", Name: "lister", Rules: []model.PolicyRule{{Verbs: []string{"list"}, APIGroups: []string{"*"}, Resources: []string{"pods"}}}},
 			{Kind: "Role", Namespace: "team-b", Name: "lister", Rules: []model.PolicyRule{{Verbs: []string{"get"}, APIGroups: []string{""}, Resources: []string{"pods"}}}},
 		},

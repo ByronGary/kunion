@@ -1,4 +1,4 @@
-# kubesentry node agent: reports the processes inside pods to the server.
+# kunion node agent: reports the processes inside pods to the server.
 #
 # What it can see: pid, command name, redacted command line, CPU, memory and
 # thread count of processes that run in pods. It does not read environment
@@ -7,33 +7,33 @@
 # hostPID is what lets it see other pods' processes. It does not need to be
 # privileged, run as root, or mount anything from the host.
 #
-# Before applying: create the token secret, and set KUBESENTRY_SERVER.
-#   kubectl create namespace kubesentry
-#   kubectl -n kubesentry create secret generic kubesentry-agent --from-literal=token="$(openssl rand -hex 32)"
-# Start the server with the same value: -agent-token "$TOKEN" (or KUBESENTRY_AGENT_TOKEN).
+# Before applying: create the token secret, and set KUNION_SERVER.
+#   kubectl create namespace kunion
+#   kubectl -n kunion create secret generic kunion-agent --from-literal=token="$(openssl rand -hex 32)"
+# Start the server with the same value: -agent-token "$TOKEN" (or KUNION_AGENT_TOKEN).
 apiVersion: v1
 kind: ServiceAccount
 metadata:
-  name: kubesentry-agent
-  namespace: kubesentry
+  name: kunion-agent
+  namespace: kunion
 automountServiceAccountToken: false
 ---
 apiVersion: apps/v1
 kind: DaemonSet
 metadata:
-  name: kubesentry-agent
-  namespace: kubesentry
+  name: kunion-agent
+  namespace: kunion
 spec:
   selector:
-    matchLabels: {app: kubesentry-agent}
+    matchLabels: {app: kunion-agent}
   updateStrategy:
     type: RollingUpdate
     rollingUpdate: {maxUnavailable: 10%}
   template:
     metadata:
-      labels: {app: kubesentry-agent}
+      labels: {app: kunion-agent}
     spec:
-      serviceAccountName: kubesentry-agent
+      serviceAccountName: kunion-agent
       automountServiceAccountToken: false
       hostPID: true
       tolerations:
@@ -41,15 +41,15 @@ spec:
       priorityClassName: system-node-critical
       containers:
         - name: agent
-          image: ghcr.io/example/kubesentry-agent:latest   # build with: go build ./cmd/agent
-          args: ["-server=$(KUBESENTRY_SERVER)", "-interval=15s"]
+          image: ghcr.io/example/kunion-agent:latest   # build with: go build ./cmd/agent
+          args: ["-server=$(KUNION_SERVER)", "-interval=15s"]
           env:
-            - name: KUBESENTRY_SERVER
-              value: https://kubesentry.kubesentry.svc:8080   # change me; use https outside a trusted network
+            - name: KUNION_SERVER
+              value: https://kunion.kunion.svc:8080   # change me; use https outside a trusted network
             - name: NODE_NAME
               valueFrom: {fieldRef: {fieldPath: spec.nodeName}}
-            - name: KUBESENTRY_AGENT_TOKEN
-              valueFrom: {secretKeyRef: {name: kubesentry-agent, key: token}}
+            - name: KUNION_AGENT_TOKEN
+              valueFrom: {secretKeyRef: {name: kunion-agent, key: token}}
           securityContext:
             runAsNonRoot: true
             runAsUser: 65532

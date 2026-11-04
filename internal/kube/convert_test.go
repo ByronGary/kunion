@@ -15,7 +15,7 @@ import (
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
 	"k8s.io/apimachinery/pkg/runtime"
 
-	"github.com/ByronGary/kubesentry/internal/model"
+	"github.com/ByronGary/kunion/internal/model"
 )
 
 // fixture returns the fixture of type T with the given name.
@@ -229,12 +229,12 @@ func TestConvertNodePlacement(t *testing.T) {
 	}
 }
 
-// Namespaces keep kubesentry.io/* annotations (owner, routing hints) and an
-// owner annotation configured outside kubesentry.io/, and nothing else.
+// Namespaces keep kunion.io/* annotations (owner, routing hints) and an
+// owner annotation configured outside kunion.io/, and nothing else.
 func TestConvertNamespaceAnnotations(t *testing.T) {
 	ns := fixture[*corev1.Namespace](t, "app")
 	got := convertNamespace(ns, newNamespaceAnnotationFilter(nil))
-	want := map[string]string{"kubesentry.io/owner": "team-payments", "kubesentry.io/slack-channel": "#payments"}
+	want := map[string]string{"kunion.io/owner": "team-payments", "kunion.io/slack-channel": "#payments"}
 	if !reflect.DeepEqual(got.Annotations, want) || got.Labels["pod-security.kubernetes.io/enforce"] != "restricted" {
 		t.Errorf("namespace: %+v", got)
 	}

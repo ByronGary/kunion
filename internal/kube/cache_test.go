@@ -24,7 +24,7 @@ import (
 	"k8s.io/client-go/kubernetes/fake"
 	k8stesting "k8s.io/client-go/testing"
 
-	"github.com/ByronGary/kubesentry/internal/model"
+	"github.com/ByronGary/kunion/internal/model"
 )
 
 const eksVersion = "v1.33.4-eks-a737599"
@@ -508,7 +508,7 @@ func TestTargetGroupBindingsAppearLater(t *testing.T) {
 	}
 }
 
-// A served TargetGroupBinding API that kubesentry may not list is reported
+// A served TargetGroupBinding API that KUnion may not list is reported
 // unavailable by both the Cache (permission probe) and the Source.
 func TestTargetGroupBindingsForbidden(t *testing.T) {
 	deny := func(a *authorizationv1.ResourceAttributes) bool { return a.Resource == targetGroupBindingResource }

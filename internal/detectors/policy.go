@@ -2,15 +2,15 @@ package detectors
 
 import "time"
 
-// Policy is every judgement kubesentry makes that someone might want to tune.
+// Policy is every judgement KUnion makes that someone might want to tune.
 // Nothing in it is specific to one cluster: each field has a server flag and a
 // Helm value, and some can also be set from the cluster itself (the
-// kubesentry.io/system namespace label, the kubesentry.io/price-per-gib-month
-// StorageClass annotation). DefaultPolicy matches kubesentry's behaviour on
+// kunion.io/system namespace label, the kunion.io/price-per-gib-month
+// StorageClass annotation). DefaultPolicy matches KUnion's behaviour on
 // EKS and kind out of the box.
 type Policy struct {
 	// SystemNamespaces are cluster plumbing: their findings are marked System and
-	// hidden by default. kubesentry's own namespace is added at startup.
+	// hidden by default. KUnion's own namespace is added at startup.
 	SystemNamespaces map[string]bool
 	// SystemNamespaceLabel on a namespace overrides SystemNamespaces: "true"
 	// adds the namespace, "false" removes it.
@@ -43,7 +43,7 @@ type LabelMatch struct {
 }
 
 // DefaultOwnerAnnotation is the namespace annotation naming its owner.
-const DefaultOwnerAnnotation = "kubesentry.io/owner"
+const DefaultOwnerAnnotation = "kunion.io/owner"
 
 // DefaultProductionLabel marks production namespaces.
 var DefaultProductionLabel = LabelMatch{Key: "environment", Value: "production"}
@@ -72,7 +72,7 @@ type Thresholds struct {
 }
 
 // Pricing estimates what an unused volume costs. A price comes, in order, from
-// the StorageClass's kubesentry.io/price-per-gib-month annotation, then
+// the StorageClass's kunion.io/price-per-gib-month annotation, then
 // ClassPrices (keyed by StorageClass name), then EBSPrices (keyed by the EBS
 // parameters.type) for EBS provisioners, then DefaultPrice. Volumes from
 // UsageBilled provisioners (EFS, FSx) are billed on usage, not size, and get
@@ -105,7 +105,7 @@ func DefaultPolicy() Policy {
 			"local-path-storage": true, // kind
 			"amazon-cloudwatch":  true, "amazon-guardduty": true, "aws-observability": true, "karpenter": true,
 		},
-		SystemNamespaceLabel:    "kubesentry.io/system",
+		SystemNamespaceLabel:    "kunion.io/system",
 		SystemPrincipalPrefixes: []string{"system:", "eks:"},
 		BuiltinRBACPrefixes:     []string{"system:", "eks:", "kubeadm:"},
 		Thresholds: Thresholds{

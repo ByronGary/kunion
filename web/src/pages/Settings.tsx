@@ -32,7 +32,7 @@ const PATH = '/api/v1/settings/investigator'
 
 /**
  * Settings: the AI investigator, turned on and off live, its provider,
- * model and limits, how kubesentry reaches the model (and a test of it),
+ * model and limits, how KUnion reaches the model (and a test of it),
  * the setup steps for where it runs, and who changed what.
  */
 export function Settings({ info }: { info: Info }) {
@@ -41,7 +41,7 @@ export function Settings({ info }: { info: Info }) {
     <>
       <PageHead
         title="Settings"
-        lede="Changes apply at once on every kubesentry replica, without a restart, and are recorded with who made them. Helm gives the starting values."
+        lede="Changes apply at once on every KUnion replica, without a restart, and are recorded with who made them. Helm gives the starting values."
       />
       <Async state={state} what="the settings">
         {(s) => <InvestigatorPanel loaded={s} demo={info.demo} reload={state.reload} />}
@@ -694,7 +694,7 @@ function Connection({ s }: { s: InvestigatorSettings }) {
         <dd>{c.anthropicKey ? 'Set in the environment (from a Secret)' : 'Not set'}</dd>
       </dl>
       <p className="field-hint">
-        The test uses the saved settings: for Bedrock it asks STS who kubesentry is, then sends a one-token request to the model. kubesentry never reads or
+        The test uses the saved settings: for Bedrock it asks STS who KUnion is, then sends a one-token request to the model. KUnion never reads or
         stores AWS keys here.
       </p>
       <div aria-live="polite" className="set-test">
@@ -746,7 +746,7 @@ function Setup({ s }: { s: InvestigatorSettings }) {
     <section className="panel set-card" aria-labelledby="set-setup-title">
       <h2 id="set-setup-title">Set up</h2>
       <p className="muted small">
-        Steps for where kubesentry runs ({s.environment.label.toLowerCase()}). kubesentry never asks for AWS keys: in EKS it uses its pod role; elsewhere your
+        Steps for where KUnion runs ({s.environment.label.toLowerCase()}). KUnion never asks for AWS keys: in EKS it uses its pod role; elsewhere your
         AWS profile, or a Secret you manage.
       </p>
       <div className="set-tabs" role="tablist" aria-label="Setup" onKeyDown={onKey}>

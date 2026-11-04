@@ -8,8 +8,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ByronGary/kubesentry/internal/audit"
-	"github.com/ByronGary/kubesentry/internal/cloudwatch/cwfake"
+	"github.com/ByronGary/kunion/internal/audit"
+	"github.com/ByronGary/kunion/internal/cloudwatch/cwfake"
 )
 
 var start = time.Date(2026, 10, 10, 0, 0, 0, 0, time.UTC)

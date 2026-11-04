@@ -11,10 +11,10 @@ import (
 	"strings"
 	"time"
 
-	"github.com/ByronGary/kubesentry/internal/detectors"
-	"github.com/ByronGary/kubesentry/internal/model"
-	"github.com/ByronGary/kubesentry/internal/snapshot"
-	"github.com/ByronGary/kubesentry/internal/uilink"
+	"github.com/ByronGary/kunion/internal/detectors"
+	"github.com/ByronGary/kunion/internal/model"
+	"github.com/ByronGary/kunion/internal/snapshot"
+	"github.com/ByronGary/kunion/internal/uilink"
 )
 
 // attentionLimit is how many items the Overview lists.
@@ -151,7 +151,7 @@ func clip(s string) string {
 func utf8RuneStart(b byte) bool { return b&0xC0 != 0x80 }
 
 // The pages that explain an item (their hash routes are shared with the
-// alerts' kubesentry_url).
+// alerts' kunion_url).
 var (
 	workloadHref = uilink.Workload
 	podHref      = uilink.Pod

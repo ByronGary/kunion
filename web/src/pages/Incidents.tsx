@@ -177,14 +177,14 @@ export function Incidents({ route, info }: { route: Route; info: Info }) {
           </button>
         </p>
       )}
-      <Async state={list} what="incidents" busy="kubesentry is busy">
+      <Async state={list} what="incidents" busy="KUnion is busy">
         {() =>
           rows.length === 0 ? (
             isNarrowed(f) ? (
               <Empty title="No incidents match these filters">Widen the period or clear the filters.</Empty>
             ) : (
               <Empty title={`No incidents in the ${span}`}>
-                kubesentry opens one when a workload's requests, errors or memory spike, when it restarts, crash-loops or is OOM killed, or when an alert fires.
+                KUnion opens one when a workload's requests, errors or memory spike, when it restarts, crash-loops or is OOM killed, or when an alert fires.
               </Empty>
             )
           ) : (

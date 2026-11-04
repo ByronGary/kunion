@@ -4,7 +4,7 @@ import (
 	"context"
 	"time"
 
-	"github.com/ByronGary/kubesentry/internal/incidents"
+	"github.com/ByronGary/kunion/internal/incidents"
 )
 
 // Internals for the external tests (package investigate_test, which may

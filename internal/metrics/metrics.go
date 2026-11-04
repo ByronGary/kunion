@@ -2,7 +2,7 @@
 // Prometheus text exposition format. It has counters, gauges and histograms
 // with labels, plus Go runtime gauges read from runtime/metrics.
 //
-// The metric names kubesentry exposes are registered once, in names.go, on
+// The metric names KUnion exposes are registered once, in names.go, on
 // the Default registry; every package uses those variables so names and
 // labels stay consistent.
 package metrics

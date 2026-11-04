@@ -68,7 +68,7 @@ export function Agents({ onMissing }: { onMissing: () => void }) {
     return (
       <>
         <PageHead title="Agents" />
-        <Empty title="This server does not report agents">Agent status needs a newer kubesentry server with process monitoring turned on.</Empty>
+        <Empty title="This server does not report agents">Agent status needs a newer KUnion server with process monitoring turned on.</Empty>
       </>
     )
   }

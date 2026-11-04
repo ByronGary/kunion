@@ -4,15 +4,15 @@ import (
 	"context"
 	"time"
 
-	"github.com/ByronGary/kubesentry/internal/api"
-	"github.com/ByronGary/kubesentry/internal/investigate"
-	"github.com/ByronGary/kubesentry/internal/settings"
+	"github.com/ByronGary/kunion/internal/api"
+	"github.com/ByronGary/kunion/internal/investigate"
+	"github.com/ByronGary/kunion/internal/settings"
 )
 
-// The demo's AWS identity, as if kubesentry ran in EKS with IRSA.
+// The demo's AWS identity, as if KUnion ran in EKS with IRSA.
 const (
 	demoAccount = "111122223333"
-	demoRoleARN = "arn:aws:iam::" + demoAccount + ":role/kubesentry-investigator"
+	demoRoleARN = "arn:aws:iam::" + demoAccount + ":role/kunion-investigator"
 	demoRegion  = "us-east-1"
 )
 
@@ -73,7 +73,7 @@ func (d *demoSettings) Save(ctx context.Context, r settings.SaveRequest) (*setti
 // Context is EKS with IRSA: cluster demo-eks in us-east-1.
 func (d *demoSettings) Context(context.Context) (settings.Environment, settings.Credentials) {
 	return settings.Environment{Kind: settings.EnvEKS, Label: settings.EnvironmentLabel(settings.EnvEKS), Cluster: demoClusterName,
-			Region: demoRegion, Platform: "eks", Namespace: "kubesentry", ServiceAccount: "kubesentry"},
+			Region: demoRegion, Platform: "eks", Namespace: "kunion", ServiceAccount: "kunion"},
 		settings.Credentials{Kind: settings.CredIRSA, Label: "IRSA (IAM role for the service account)", RoleARN: demoRoleARN, AccountID: demoAccount}
 }
 
@@ -92,10 +92,10 @@ func (d *demoSettings) Test(ctx context.Context, v settings.Investigator) settin
 	case v.Provider == settings.ProviderAnthropic:
 		r.Endpoint = "https://api.anthropic.com"
 		r.Error = &settings.TestError{Kind: "auth", Message: "no Anthropic API key: ANTHROPIC_API_KEY is not set",
-			Hint: "Create a Secret with the key and set incidents.investigator.existingSecret, then restart kubesentry."}
+			Hint: "Create a Secret with the key and set incidents.investigator.existingSecret, then restart kunion."}
 	default:
 		r.Region, r.CredentialSource = region, settings.CredIRSA
-		r.IdentityARN, r.Account = "arn:aws:sts::"+demoAccount+":assumed-role/kubesentry-investigator/kubesentry-demo", demoAccount
+		r.IdentityARN, r.Account = "arn:aws:sts::"+demoAccount+":assumed-role/kunion-investigator/kunion-demo", demoAccount
 		r.Endpoint = "https://bedrock-mantle." + region + ".api.aws/anthropic"
 		if v.BedrockAPIOrDefault() == settings.BedrockRuntime {
 			r.Endpoint = "https://bedrock-runtime." + region + ".amazonaws.com"

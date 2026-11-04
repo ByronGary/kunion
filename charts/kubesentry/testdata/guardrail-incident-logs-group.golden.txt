@@ -1,3 +1,0 @@
-Error: execution error at (kubesentry/templates/deployment.yaml:1:4): kubesentry: incidents.logs.mode=cloudwatch needs incidents.logs.group, or clusterName (or eks.clusterName) for Container Insights' /aws/containerinsights/<name>/application.
-
-Use --debug flag to render out invalid YAML

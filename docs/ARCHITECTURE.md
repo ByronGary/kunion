@@ -1,6 +1,6 @@
-# kubesentry architecture
+# KUnion architecture
 
-kubesentry is a self-hosted Kubernetes observability and debugging dashboard. You run one instance per cluster (several replicas with the Postgres audit store). It covers four things cluster browsers such as Headlamp do not:
+KUnion is a self-hosted Kubernetes observability and debugging dashboard. You run one instance per cluster (several replicas with the Postgres audit store). It covers four things cluster browsers such as Headlamp do not:
 
 - audit-log user activity
 - OOMKilled and memory-leak detection
@@ -15,7 +15,7 @@ The UI is a per-pod "doctor" page backed by a findings worklist.
  kube-apiserver ── LIST+WATCH (informers), SubjectAccessReviews ──┐
    │ audit events: webhook, log file tail, CloudWatch Logs (EKS)  │
    ▼                                                              ▼
- node agent ── POST /agent/report ──▶  kubesentry server  ◀── queries ── Prometheus / AMP
+ node agent ── POST /agent/report ──▶  kunion server  ◀── queries ── Prometheus / AMP
  (DaemonSet, hostPID, /proc only)      ├ internal/kube       informer cache, conversions, reviews (only client-go importer)
                                        ├ internal/snapshot   precomputed view, rebuilt (debounced) as the cluster changes
                                        ├ internal/detectors  pure: association, PVC, OOM, leak, pod, security, RBAC index
@@ -51,7 +51,7 @@ The UI is a per-pod "doctor" page backed by a findings worklist.
 
 - kube-prometheus-stack in `monitoring`, with grafana and alertmanager off
 - API server audit logging to `/var/log/kubernetes/audit/audit.log` on the control-plane, using the policy in `deploy/audit-policy.yaml`
-- the kubesentry server on the control-plane node, tailing that log
+- the KUnion server on the control-plane node, tailing that log
 - the agent DaemonSet on every node
 - demo workloads in `demo-apps`
 
@@ -59,4 +59,4 @@ See the README section "Local cluster (kind)" for usage, and `deploy/kind/values
 
 ## Roadmap
 
-See CLAUDE.md "Next".
+Planned, in rough order: the scale fixes from the stress run (`docs/stress-notes.md`), process history and per-process memory trends, and EKS access entries.

@@ -6,7 +6,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/ByronGary/kubesentry/internal/model"
+	"github.com/ByronGary/kunion/internal/model"
 )
 
 // Check statuses. "unknown" means the data needed to judge is not available.

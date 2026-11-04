@@ -10,8 +10,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ByronGary/kubesentry/internal/audit"
-	"github.com/ByronGary/kubesentry/internal/audit/audittest"
+	"github.com/ByronGary/kunion/internal/audit"
+	"github.com/ByronGary/kunion/internal/audit/audittest"
 )
 
 // addAll feeds events the way the webhook does (400 per request), waiting out
@@ -48,12 +48,12 @@ func BenchmarkIngest(b *testing.B) {
 }
 
 // BenchmarkQuery1M measures dashboard queries over a million stored events.
-// It needs KUBESENTRY_TEST_PG_BIG=1; the data (schema kst_bench_1m) is loaded
+// It needs KUNION_TEST_PG_BIG=1; the data (schema kst_bench_1m) is loaded
 // once and kept for later runs.
 func BenchmarkQuery1M(b *testing.B) {
 	dsn := testDSN(b)
-	if os.Getenv("KUBESENTRY_TEST_PG_BIG") == "" {
-		b.Skip("set KUBESENTRY_TEST_PG_BIG=1 to load and query 1M events")
+	if os.Getenv("KUNION_TEST_PG_BIG") == "" {
+		b.Skip("set KUNION_TEST_PG_BIG=1 to load and query 1M events")
 	}
 	const n = 1_000_000
 	step := 100 * time.Millisecond

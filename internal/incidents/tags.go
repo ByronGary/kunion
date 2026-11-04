@@ -6,8 +6,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/ByronGary/kubesentry/internal/model"
-	"github.com/ByronGary/kubesentry/internal/snapshot"
+	"github.com/ByronGary/kunion/internal/model"
+	"github.com/ByronGary/kunion/internal/snapshot"
 )
 
 // TagsOf returns the app and service tags of a subject in the view, nil

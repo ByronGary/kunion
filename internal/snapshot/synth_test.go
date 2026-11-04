@@ -5,8 +5,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ByronGary/kubesentry/internal/detectors"
-	"github.com/ByronGary/kubesentry/internal/model"
+	"github.com/ByronGary/kunion/internal/detectors"
+	"github.com/ByronGary/kunion/internal/model"
 )
 
 var synthNow = time.Date(2026, 10, 11, 12, 0, 0, 0, time.UTC)

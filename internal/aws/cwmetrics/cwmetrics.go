@@ -22,10 +22,10 @@ import (
 
 	"github.com/aws/aws-sdk-go-v2/aws"
 
-	"github.com/ByronGary/kubesentry/internal/aws/awsjson"
-	"github.com/ByronGary/kubesentry/internal/awsauth"
-	"github.com/ByronGary/kubesentry/internal/incidents"
-	"github.com/ByronGary/kubesentry/internal/model"
+	"github.com/ByronGary/kunion/internal/aws/awsjson"
+	"github.com/ByronGary/kunion/internal/awsauth"
+	"github.com/ByronGary/kunion/internal/incidents"
+	"github.com/ByronGary/kunion/internal/model"
 )
 
 // Name is the source name in RateSample.Source, Series.Source and /info.

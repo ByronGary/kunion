@@ -1,8 +1,8 @@
 // Package personas defines the virtual users of the after run and the RBAC
 // that gives each its access: 5% admins (cluster-admin), 15% cluster viewers
-// (the built-in view ClusterRole bound cluster-wide, plus kubesentry's audit,
+// (the built-in view ClusterRole bound cluster-wide, plus KUnion's audit,
 // process and agents viewer roles), 80% team members (view in 1–5 namespaces
-// of their team, some with kubesentry's process and audit viewer roles there),
+// of their team, some with KUnion's process and audit viewer roles there),
 // a user in 300 groups and a user with no grants at all.
 package personas
 
@@ -14,7 +14,7 @@ import (
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/runtime"
 
-	"github.com/ByronGary/kubesentry/test/stress/internal/plan"
+	"github.com/ByronGary/kunion/test/stress/internal/plan"
 )
 
 // Kinds of persona.
@@ -44,9 +44,9 @@ type Persona struct {
 	Namespaces []string `json:"namespaces,omitempty"`
 }
 
-// ReleaseRoles are the kubesentry chart's virtual-resource ClusterRoles for
-// release name "kubesentry".
-var ReleaseRoles = struct{ Audit, Processes, Agents string }{"kubesentry-audit-viewer", "kubesentry-process-viewer", "kubesentry-agents-viewer"}
+// ReleaseRoles are the kunion chart's virtual-resource ClusterRoles for
+// release name "kunion".
+var ReleaseRoles = struct{ Audit, Processes, Agents string }{"kunion-audit-viewer", "kunion-process-viewer", "kunion-agents-viewer"}
 
 // Build returns n personas in the 5/15/80 mix, then the two edge cases.
 // teamNamespaces is the number of team namespaces of the level.
@@ -94,7 +94,7 @@ func Build(teamNamespaces, n int) []Persona {
 }
 
 func labels() map[string]string {
-	return map[string]string{"kubesentry.io/stress": "true", "kubesentry.io/stress-personas": "true"}
+	return map[string]string{"kunion.io/stress": "true", "kunion.io/stress-personas": "true"}
 }
 
 func group(name string) rbacv1.Subject {

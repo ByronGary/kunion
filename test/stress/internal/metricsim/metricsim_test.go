@@ -50,7 +50,7 @@ func TestPlanIsStableAndSized(t *testing.T) {
 	}
 }
 
-func TestLeakIsASawtoothKubesentryCanSee(t *testing.T) {
+func TestLeakIsASawtoothKUnionCanSee(t *testing.T) {
 	var leak *Series
 	for _, s := range Plan(cands(2000), 2000, 0.05, 3) {
 		if s.Leak {

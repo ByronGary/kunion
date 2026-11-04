@@ -1,11 +1,11 @@
-// Package auth decides who is calling kubesentry and what they may see.
+// Package auth decides who is calling kunion and what they may see.
 //
 // Authentication: in proxy mode an SSO proxy (oauth2-proxy) in front of
-// kubesentry signs users in and passes their identity in headers, which are
+// KUnion signs users in and passes their identity in headers, which are
 // trusted only from the proxy's address. Token mode keeps the shared API token
 // as a break-glass identity with cluster-wide scope.
 //
-// Authorization: kubesentry never decides access itself. It asks the
+// Authorization: KUnion never decides access itself. It asks the
 // Kubernetes API server with SubjectAccessReviews, so a user sees exactly what
 // their RBAC (and, on EKS, access entries mapped to Kubernetes groups) allows
 // them to list with kubectl. Results are cached per identity.
@@ -50,39 +50,39 @@ type Capability struct {
 	Namespaced  bool
 }
 
-// The capabilities kubesentry checks. The kubesentry.io resources are virtual:
+// The capabilities KUnion checks. The kunion.io resources are virtual:
 // no such API exists, but RBAC can grant them and SubjectAccessReviews
 // evaluate them. The Helm chart ships ClusterRoles for them.
 var (
 	ViewNamespace     = Capability{Verb: "list", Resource: "pods", Namespaced: true}
-	ViewProcesses     = Capability{Verb: "get", Group: "kubesentry.io", Resource: "processes", Namespaced: true}
-	ViewAudit         = Capability{Verb: "list", Group: "kubesentry.io", Resource: "auditevents", Namespaced: true}
-	ViewClusterAudit  = Capability{Verb: "list", Group: "kubesentry.io", Resource: "auditevents"}
+	ViewProcesses     = Capability{Verb: "get", Group: "kunion.io", Resource: "processes", Namespaced: true}
+	ViewAudit         = Capability{Verb: "list", Group: "kunion.io", Resource: "auditevents", Namespaced: true}
+	ViewClusterAudit  = Capability{Verb: "list", Group: "kunion.io", Resource: "auditevents"}
 	ViewNodes         = Capability{Verb: "list", Resource: "nodes"}
 	ViewPVs           = Capability{Verb: "list", Resource: "persistentvolumes"}
 	ViewStorageClass  = Capability{Verb: "list", Group: "storage.k8s.io", Resource: "storageclasses"}
 	ViewClusterRBAC   = Capability{Verb: "list", Group: "rbac.authorization.k8s.io", Resource: "clusterrolebindings"}
 	ViewRBAC          = Capability{Verb: "list", Group: "rbac.authorization.k8s.io", Resource: "rolebindings", Namespaced: true}
 	ViewClusterIssuer = Capability{Verb: "list", Group: "cert-manager.io", Resource: "clusterissuers"}
-	ViewAgents        = Capability{Verb: "list", Group: "kubesentry.io", Resource: "agents"}
+	ViewAgents        = Capability{Verb: "list", Group: "kunion.io", Resource: "agents"}
 	// ViewPodLogs is what kubectl logs needs; the built-in view role grants it.
 	ViewPodLogs = Capability{Verb: "get", Resource: "pods", Subresource: "log", Namespaced: true}
 	// ViewCloudTrail gates AWS CloudTrail events (cluster-wide).
-	ViewCloudTrail = Capability{Verb: "list", Group: "kubesentry.io", Resource: "cloudtrail"}
+	ViewCloudTrail = Capability{Verb: "list", Group: "kunion.io", Resource: "cloudtrail"}
 	// UpdateAlerts lets a caller acknowledge and silence the alert findings
 	// they can see in a namespace; cluster-scoped findings need it
-	// cluster-wide. kubesentry never writes to the cluster or to
+	// cluster-wide. KUnion never writes to the cluster or to
 	// Alertmanager's silences: this is its own actions log.
-	UpdateAlerts = Capability{Verb: "update", Group: "kubesentry.io", Resource: "alerts", Namespaced: true}
+	UpdateAlerts = Capability{Verb: "update", Group: "kunion.io", Resource: "alerts", Namespaced: true}
 	// InvestigateIncidents lets a caller start AI investigations of the
 	// incidents they can see in a namespace; node and cluster incidents
 	// need it cluster-wide. A run sends a redacted digest of the incident,
 	// and what the caller may read inside it, to the model provider.
-	InvestigateIncidents = Capability{Verb: "create", Group: "kubesentry.io", Resource: "investigations", Namespaced: true}
-	// EditSettings lets a caller read and change kubesentry's run-time
+	InvestigateIncidents = Capability{Verb: "create", Group: "kunion.io", Resource: "investigations", Namespaced: true}
+	// EditSettings lets a caller read and change KUnion's run-time
 	// settings (the Settings page: the AI investigator), cluster-wide.
 	// Reading needs it too: the page shows role ARNs and the settings audit.
-	EditSettings = Capability{Verb: "update", Group: "kubesentry.io", Resource: "settings"}
+	EditSettings = Capability{Verb: "update", Group: "kunion.io", Resource: "settings"}
 )
 
 // Scope is the set of namespaces a capability is granted in.

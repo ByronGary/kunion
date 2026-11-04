@@ -40,8 +40,8 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/ByronGary/kubesentry/internal/auth"
-	"github.com/ByronGary/kubesentry/internal/metrics"
+	"github.com/ByronGary/kunion/internal/auth"
+	"github.com/ByronGary/kunion/internal/metrics"
 )
 
 // Compose returns one middleware that applies mws in order, the first
@@ -545,9 +545,9 @@ func WithTimeout(d time.Duration) func(http.Handler) http.Handler {
 	}
 }
 
-// WithMetrics records kubesentry_http_requests_total{route,code},
-// kubesentry_http_request_duration_seconds{route} and
-// kubesentry_http_inflight. Wrap each route with its own fixed route name
+// WithMetrics records kunion_http_requests_total{route,code},
+// kunion_http_request_duration_seconds{route} and
+// kunion_http_inflight. Wrap each route with its own fixed route name
 // (never a raw path). An empty route uses the mux pattern when known.
 func WithMetrics(route string) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
@@ -1032,7 +1032,7 @@ func replay(w http.ResponseWriter, r *http.Request, cr *cachedResponse, state st
 	for k, vv := range cr.header {
 		dst[k] = vv
 	}
-	dst.Set("X-Kubesentry-Cache", state)
+	dst.Set("X-Kunion-Cache", state)
 	w.WriteHeader(http.StatusOK)
 	if r.Method != http.MethodHead {
 		_, _ = w.Write(cr.body)
@@ -1213,7 +1213,7 @@ func (c *ResponseCache) serve(w http.ResponseWriter, r *http.Request, next http.
 			cr.exp = c.now().Add(c.TTL)
 		}
 		c.put(cr)
-		rec.h.Set("X-Kubesentry-Cache", "miss")
+		rec.h.Set("X-Kunion-Cache", "miss")
 	}
 	release()
 	dst := w.Header()

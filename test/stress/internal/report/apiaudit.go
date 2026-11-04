@@ -10,7 +10,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/ByronGary/kubesentry/test/stress/internal/hist"
+	"github.com/ByronGary/kunion/test/stress/internal/hist"
 )
 
 // APILoad is the API server traffic of one user, from the audit log.

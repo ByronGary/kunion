@@ -10,13 +10,13 @@ It is **off by default**. When it is on, starting a run sends a redacted digest 
 
 An admin turns the investigator on and off, and changes its provider, model and limits, on the **Settings** page (bottom of the sidebar). Changes apply at once on every replica, without a restart; running investigations finish on what they started with, and turning it off keeps past runs. Every change is recorded with who made it, when, and the old and new values.
 
-1. **Get the role.** The page needs `update` on `settings.kubesentry.io`, cluster-wide (reading it too: it shows role ARNs and the audit). The chart's role is `<release>-settings-admin`; aggregate it with `rbac.viewerRoles.settingsAdmin.aggregateTo`, or bind it with a ClusterRoleBinding.
+1. **Get the role.** The page needs `update` on `settings.kunion.io`, cluster-wide (reading it too: it shows role ARNs and the audit). The chart's role is `<release>-settings-admin`; aggregate it with `rbac.viewerRoles.settingsAdmin.aggregateTo`, or bind it with a ClusterRoleBinding.
 2. **Turn incidents on** (`incidents.enabled`): the investigator investigates incidents.
-3. **Give kubesentry a way to reach the model.** The page detects where kubesentry runs and where its AWS credentials come from, and generates the steps, with Copy on every block. **You never type AWS credentials into kubesentry**, and kubesentry stores no long-lived AWS keys; the Anthropic API key only ever comes from a Kubernetes Secret.
-   - **In EKS: no keys.** Give kubesentry's service account a role, with **IRSA** (the role policy, the trust policy on the cluster's OIDC issuer and the `eks.amazonaws.com/role-arn` annotation) or **EKS Pod Identity** (the same role policy, a trust policy for `pods.eks.amazonaws.com`, and `aws eks create-pod-identity-association`). Reach Bedrock through an **interface VPC endpoint** (`com.amazonaws.<region>.bedrock-mantle`, or `.bedrock-runtime`) with private DNS, 443 from the nodes and an endpoint policy, and enable model access in the Bedrock console. Section 3 has the detail.
-   - **Outside EKS.** From a laptop in remote mode (`-kube-context`, `-eks-cluster`), kubesentry calls Bedrock as you: `aws sso login --profile <profile>` and `AWS_PROFILE=<profile>`, with the inference action in your permission set. In another cluster, put a dedicated least-privilege identity's keys in a Kubernetes Secret you manage and rotate, mounted through `extraEnv` (prefer short-lived credentials such as IAM Roles Anywhere).
+3. **Give KUnion a way to reach the model.** The page detects where KUnion runs and where its AWS credentials come from, and generates the steps, with Copy on every block. **You never type AWS credentials into KUnion**, and KUnion stores no long-lived AWS keys; the Anthropic API key only ever comes from a Kubernetes Secret.
+   - **In EKS: no keys.** Give KUnion's service account a role, with **IRSA** (the role policy, the trust policy on the cluster's OIDC issuer and the `eks.amazonaws.com/role-arn` annotation) or **EKS Pod Identity** (the same role policy, a trust policy for `pods.eks.amazonaws.com`, and `aws eks create-pod-identity-association`). Reach Bedrock through an **interface VPC endpoint** (`com.amazonaws.<region>.bedrock-mantle`, or `.bedrock-runtime`) with private DNS, 443 from the nodes and an endpoint policy, and enable model access in the Bedrock console. Section 3 has the detail.
+   - **Outside EKS.** From a laptop in remote mode (`-kube-context`, `-eks-cluster`), KUnion calls Bedrock as you: `aws sso login --profile <profile>` and `AWS_PROFILE=<profile>`, with the inference action in your permission set. In another cluster, put a dedicated least-privilege identity's keys in a Kubernetes Secret you manage and rotate, mounted through `extraEnv` (prefer short-lived credentials such as IAM Roles Anywhere).
    - **Anthropic API.** Create the Secret and set `incidents.investigator.existingSecret`; the chart mounts it as `ANTHROPIC_API_KEY` whether or not the investigator is on, so Settings can switch to it. A newly created Secret needs a restart.
-4. **Test connection.** It asks STS who kubesentry is (for Bedrock), then sends a one-token request to the model, and shows the identity ARN, the credential source, the region, the endpoint and the model, or what failed: no credentials, access denied (with the missing IAM action), model access not enabled, the model not available in the region, the endpoint unreachable (DNS: the VPC endpoint or its private DNS), or an Anthropic `401`. One test per person every 10 seconds.
+4. **Test connection.** It asks STS who KUnion is (for Bedrock), then sends a one-token request to the model, and shows the identity ARN, the credential source, the region, the endpoint and the model, or what failed: no credentials, access denied (with the missing IAM action), model access not enabled, the model not available in the region, the endpoint unreachable (DNS: the VPC endpoint or its private DNS), or an Anthropic `401`. One test per person every 10 seconds.
 5. **Turn it on.** The switch asks you to acknowledge that investigations send redacted incident data to the provider, and records your acknowledgement with your name (with `acknowledgeDataEgress: true` in the chart, the platform has acknowledged it already). Settings that cannot be built, for example Bedrock credentials that do not resolve, are refused and nothing is stored.
 
 Each value shows whether it comes from Helm or was changed on the page (by whom, when); **Reset to Helm values** drops every change. A value saved on the page wins over the chart's; values never changed on the page follow the chart on the next upgrade.
@@ -41,14 +41,14 @@ Each value shows whether it comes from Helm or was changed on the page (by whom,
 
 **Does:**
 - Starts from a digest of the incident (at most 64 KiB): its trigger and context signals, metric statistics with a peak-preserving downsample, Kubernetes events grouped by reason, log templates, audit writes and CloudTrail changes. Every record carries a ref such as `signal:<id>`, `log:<n>` or `metric:memory:<pod>/<container>`.
-- Asks for more evidence through read-only tools, each limited to the incident's namespace, pods, nodes and padded time window, and to what the person who started the run may see: `list_signals`, `get_logs`, `get_metric_series`, `get_k8s_events`, `get_audit_events`, `get_cloudtrail_events` (from what kubesentry already matched; no new AWS calls) and `get_workload_state` (the cluster as it is now).
-- Submits a structured report. kubesentry checks it: refs the model was never shown are marked "not verified", timeline entries far outside the window are dropped, every suggested command must be one of a short list of read-only forms, and lengths are capped.
+- Asks for more evidence through read-only tools, each limited to the incident's namespace, pods, nodes and padded time window, and to what the person who started the run may see: `list_signals`, `get_logs`, `get_metric_series`, `get_k8s_events`, `get_audit_events`, `get_cloudtrail_events` (from what KUnion already matched; no new AWS calls) and `get_workload_state` (the cluster as it is now).
+- Submits a structured report. KUnion checks it: refs the model was never shown are marked "not verified", timeline entries far outside the window are dropped, every suggested command must be one of a short list of read-only forms, and lengths are capped.
 
 **Does not:**
-- Change anything. It has no write tools and no network tools. kubesentry never runs the suggested commands; it shows them with Copy and "kubesentry does not run this; review before running".
+- Change anything. It has no write tools and no network tools. KUnion never runs the suggested commands; it shows them with Copy and "kunion does not run this; review before running".
 - Notify anyone, or run by itself. A person starts each run from the incident page (or the API).
 - Read anything outside the incident, or anything its starter could not read on the incident page.
-- Keep the conversation. kubesentry stores the run's steps, report, evidence index (the cited records, redacted, at most 300 characters each) and token counts; prompts and raw tool results are not stored or logged.
+- Keep the conversation. KUnion stores the run's steps, report, evidence index (the cited records, redacted, at most 300 characters each) and token counts; prompts and raw tool results are not stored or logged.
 
 ## 2. Data that leaves the cluster
 
@@ -65,11 +65,11 @@ On Bedrock the data stays in your AWS account and region: Bedrock does not use y
 
 ## 3. Recommended setup: Amazon Bedrock through a VPC endpoint
 
-With Bedrock, kubesentry calls Claude with its own pod role (IRSA or EKS Pod Identity), through an interface VPC endpoint in the cluster's VPC. No API key exists, no public egress is needed, and CloudTrail records who called what.
+With Bedrock, KUnion calls Claude with its own pod role (IRSA or EKS Pod Identity), through an interface VPC endpoint in the cluster's VPC. No API key exists, no public egress is needed, and CloudTrail records who called what.
 
 ### 3.1 Pick the Bedrock API
 
-kubesentry speaks the Anthropic Messages API to Bedrock through the official Go SDK. `-investigator-bedrock-api` (`incidents.investigator.bedrockAPI`) picks the endpoint:
+KUnion speaks the Anthropic Messages API to Bedrock through the official Go SDK. `-investigator-bedrock-api` (`incidents.investigator.bedrockAPI`) picks the endpoint:
 
 | `bedrockAPI` | Endpoint | VPC endpoint service | IAM action | Model ID |
 |---|---|---|---|---|
@@ -86,15 +86,15 @@ In the Bedrock console of the region you use, open **Model access** and request 
 
 Create an **interface VPC endpoint** for the service of the API you picked, in the cluster's VPC:
 - **Subnets:** the private subnets of the nodes (one per Availability Zone the nodes use).
-- **Private DNS: enabled.** The public hostname (`bedrock-mantle.<region>.api.aws` or `bedrock-runtime.<region>.amazonaws.com`) then resolves to the endpoint's private addresses inside the VPC, so kubesentry needs no `-investigator-endpoint`.
+- **Private DNS: enabled.** The public hostname (`bedrock-mantle.<region>.api.aws` or `bedrock-runtime.<region>.amazonaws.com`) then resolves to the endpoint's private addresses inside the VPC, so KUnion needs no `-investigator-endpoint`.
 - **Security group:** allow inbound TCP 443 from the nodes' security group, or from the pods' security group when you use security groups for pods.
-- **Endpoint policy:** allow only kubesentry's role and only the models it uses, for example (mantle):
+- **Endpoint policy:** allow only KUnion's role and only the models it uses, for example (mantle):
 
 ```json
 {
   "Statement": [{
     "Effect": "Allow",
-    "Principal": { "AWS": "arn:aws:iam::111122223333:role/kubesentry" },
+    "Principal": { "AWS": "arn:aws:iam::111122223333:role/kunion" },
     "Action": ["bedrock-mantle:CreateInference"],
     "Resource": "arn:aws:bedrock-mantle:us-east-1:111122223333:project/*"
   }]
@@ -109,7 +109,7 @@ Set `endpoint` (`-investigator-endpoint`) only when private DNS cannot be used: 
 
 ### 3.4 Grant the role
 
-kubesentry's role (the one the chart's ServiceAccount uses through IRSA or Pod Identity, [docs/deploy-eks.md](deploy-eks.md#irsa-or-eks-pod-identity)) needs the inference action of the chosen API. Keep the statement for the API you use:
+KUnion's role (the one the chart's ServiceAccount uses through IRSA or Pod Identity, [docs/deploy-eks.md](deploy-eks.md#irsa-or-eks-pod-identity)) needs the inference action of the chosen API. Keep the statement for the API you use:
 
 ```json
 {
@@ -134,11 +134,11 @@ kubesentry's role (the one the chart's ServiceAccount uses through IRSA or Pod I
 }
 ```
 
-Drop the `bedrock-mantle:Model` condition if your account's Mantle policy does not evaluate it. kubesentry streams every turn, so `bedrock:InvokeModel` is only there for tools you may run by hand. A Bedrock API key in `AWS_BEARER_TOKEN_BEDROCK` (through `extraEnv` from a Secret) is used instead of the role when set; the role is the better choice.
+Drop the `bedrock-mantle:Model` condition if your account's Mantle policy does not evaluate it. KUnion streams every turn, so `bedrock:InvokeModel` is only there for tools you may run by hand. A Bedrock API key in `AWS_BEARER_TOKEN_BEDROCK` (through `extraEnv` from a Secret) is used instead of the role when set; the role is the better choice.
 
 ### 3.5 Network policy
 
-The chart leaves egress open unless `networkPolicy.egress.enabled` is set, and even then allows 443 to `0.0.0.0/0` (`networkPolicy.egress.https.toCIDRs`), which covers the endpoint. If your team narrows `toCIDRs`, include the VPC CIDR, or at least the endpoint's network interfaces in each subnet, besides the API server and the other AWS endpoints kubesentry uses.
+The chart leaves egress open unless `networkPolicy.egress.enabled` is set, and even then allows 443 to `0.0.0.0/0` (`networkPolicy.egress.https.toCIDRs`), which covers the endpoint. If your team narrows `toCIDRs`, include the VPC CIDR, or at least the endpoint's network interfaces in each subnet, besides the API server and the other AWS endpoints KUnion uses.
 
 ### 3.6 Helm values
 
@@ -167,23 +167,23 @@ The region is `incidents.investigator.region`, else `eks.region` (`-aws-region`)
 2. **Startup log.** The server logs a warning `AI investigator on: investigations send redacted incident data to the model provider` with `provider=bedrock`, the model, `region`, `bedrockAPI` and the fallback.
 3. **`/info`.** `GET /api/v1/info` shows `"investigator": {"enabled": true, "provider": "bedrock", "model": "anthropic.claude-opus-5-5", "effort": "high", "perHour": 10}`.
 4. **DNS.** From a pod in the cluster, the Bedrock hostname resolves to private addresses in the VPC.
-5. **A test run.** As someone bound to `<release>-investigator`, start an investigation of a small, resolved incident. `kubesentry_llm_requests_total{provider="bedrock",code="200"}` rises and the run completes. A `403` names the missing IAM action or model access; a timeout usually means the endpoint's security group or the NetworkPolicy.
+5. **A test run.** As someone bound to `<release>-investigator`, start an investigation of a small, resolved incident. `kunion_llm_requests_total{provider="bedrock",code="200"}` rises and the run completes. A `403` names the missing IAM action or model access; a timeout usually means the endpoint's security group or the NetworkPolicy.
 
 ### 3.8 Keep it private: checklist
 
 - [ ] Interface VPC endpoint for `bedrock-mantle` (or `bedrock-runtime`) in the nodes' private subnets.
 - [ ] Private DNS on, so no `endpoint` override and no public hostname resolution to the internet.
 - [ ] No public egress needed: the investigator needs no NAT or internet route; with `networkPolicy.egress`, its 443 traffic stays inside the VPC CIDR.
-- [ ] Endpoint policy limited to kubesentry's role and the model (and inference-profile) ARNs.
+- [ ] Endpoint policy limited to KUnion's role and the model (and inference-profile) ARNs.
 - [ ] Role policy limited to the inference action of the chosen API and the models.
-- [ ] CloudTrail logs the Bedrock calls kubesentry's role makes; keep the trail, and check in the Bedrock documentation whether your API's inference calls are management or data events (data events must be enabled on the trail).
+- [ ] CloudTrail logs the Bedrock calls KUnion's role makes; keep the trail, and check in the Bedrock documentation whether your API's inference calls are management or data events (data events must be enabled on the trail).
 
 ## 4. Alternative: the Anthropic API
 
 `provider: anthropic` calls `https://api.anthropic.com` with an API key. The key comes only from the `ANTHROPIC_API_KEY` environment variable; the chart sets it from a Secret you create:
 
 ```bash
-kubectl -n kubesentry create secret generic kubesentry-anthropic --from-literal=api-key="$ANTHROPIC_API_KEY"
+kubectl -n kunion create secret generic kunion-anthropic --from-literal=api-key="$ANTHROPIC_API_KEY"
 ```
 
 ```yaml
@@ -192,7 +192,7 @@ incidents:
     enabled: true
     provider: anthropic
     acknowledgeDataEgress: true
-    existingSecret: kubesentry-anthropic
+    existingSecret: kunion-anthropic
     # apiKeyKey: api-key
 ```
 
@@ -220,7 +220,7 @@ The API is in [docs/contracts.md](contracts.md) ("AI investigator"): `POST /api/
 
 ## 6. Permissions
 
-- **Starting a run** needs the incident to be visible, then `create` on `investigations.kubesentry.io` (a virtual resource) in the incident's namespace; node and cluster incidents need it cluster-wide. The chart's role is `<release>-investigator`; aggregate it with `rbac.viewerRoles.investigator.aggregateTo` or bind it per namespace. The UI shows the button when `/info` reports the investigator and the `investigate` capability.
+- **Starting a run** needs the incident to be visible, then `create` on `investigations.kunion.io` (a virtual resource) in the incident's namespace; node and cluster incidents need it cluster-wide. The chart's role is `<release>-investigator`; aggregate it with `rbac.viewerRoles.investigator.aggregateTo` or bind it per namespace. The UI shows the button when `/info` reports the investigator and the `investigate` capability.
 - **What a run may read is frozen at start**: the starter's pod logs (`get pods/log`), audit (`ViewAudit`, or cluster audit for node incidents), CloudTrail and nodes. A tool the starter lacks answers "not permitted" without reading its source, and the section is listed as left out. A permission revoked during a run (at most `-investigator-timeout`) is not seen.
 - **Reading a run** needs the incident to be visible and every access the run used. Others do not see it; the list says how many runs are hidden.
 - **Cancelling** is for the starter only.
@@ -242,7 +242,7 @@ One run per incident runs at a time. The quotas count stored runs, so with Postg
 
 **Caching.** A completed run answers a new start with the same input for 24 hours: the same digest (without its timestamp), model, effort, prompt version and access. Cached answers make no model call and do not count against the quotas. Open incidents change as time passes, so they rarely hit the cache.
 
-**Cost.** Tokens are stored per run, shown on the run, and exported as `kubesentry_investigation_tokens_total{provider,model,kind}`. The system prompt, tools and the conversation so far are cached by the provider between turns, so most input tokens of later turns are cache reads. A first estimate is about $1.5 to $3 per run at effort `high`; **measured figures follow in M8** (one real run per backend).
+**Cost.** Tokens are stored per run, shown on the run, and exported as `kunion_investigation_tokens_total{provider,model,kind}`. The system prompt, tools and the conversation so far are cached by the provider between turns, so most input tokens of later turns are cache reads. A first estimate is about $1.5 to $3 per run at effort `high`; **measured figures will follow** (one real run per backend).
 
 **Storage.** With Postgres, runs are kept with their incident (deleted with it). With the memory store, the newest 1,000 runs are kept, and runs are lost on restart.
 
@@ -286,21 +286,21 @@ The run's steps note each turn a fallback model answered, and the report's last 
 | `-investigator-per-hour`, `-per-hour-total`, `-concurrency` | `limits.perHour`, `limits.perHourTotal`, `limits.concurrency` | 10, 60, 2 |
 | `ANTHROPIC_API_KEY` (environment) | `existingSecret`, `apiKeyKey` | none, `api-key` (mounted whenever `existingSecret` is set) |
 
-With `settings: ui` (the default) the flags are the starting values: an admin's changes on the Settings page win over them field by field and are applied live by every replica (each reads the stored version every 15 seconds; the saving replica at once). The chart passes the investigator's values even while `enabled: false`, so the page starts from them. `rbac.viewerRoles.settingsAdmin.aggregateTo` (default `[]`) aggregates `<release>-settings-admin` (`update settings.kubesentry.io`).
+With `settings: ui` (the default) the flags are the starting values: an admin's changes on the Settings page win over them field by field and are applied live by every replica (each reads the stored version every 15 seconds; the saving replica at once). The chart passes the investigator's values even while `enabled: false`, so the page starts from them. `rbac.viewerRoles.settingsAdmin.aggregateTo` (default `[]`) aggregates `<release>-settings-admin` (`update settings.kunion.io`).
 
-The investigator also needs `-incidents` (`incidents.enabled`). The chart refuses it without the acknowledgement, without incidents, and with `provider: anthropic` but no Secret. Metrics: `kubesentry_investigations_total{provider,result}`, `kubesentry_investigations_running`, `kubesentry_investigation_duration_seconds`, `kubesentry_investigation_tokens_total`, `kubesentry_investigation_tool_calls_total{tool,result}`, `kubesentry_llm_requests_total{provider,code}`.
+The investigator also needs `-incidents` (`incidents.enabled`). The chart refuses it without the acknowledgement, without incidents, and with `provider: anthropic` but no Secret. Metrics: `kunion_investigations_total{provider,result}`, `kunion_investigations_running`, `kunion_investigation_duration_seconds`, `kunion_investigation_tokens_total`, `kunion_investigation_tool_calls_total{tool,result}`, `kunion_llm_requests_total{provider,code}`.
 
 ## 11. Troubleshooting
 
 | What you see | Why, and what to do |
 |---|---|
 | No Investigate button | `/info` has no `investigator` (it is off, or `-incidents` is off), or you lack the `investigate` capability: bind `<release>-investigator`. An admin may turn it on in Settings. |
-| No Settings in the sidebar | You lack `update settings.kubesentry.io` cluster-wide: bind `<release>-settings-admin`. |
+| No Settings in the sidebar | You lack `update settings.kunion.io` cluster-wide: bind `<release>-settings-admin`. |
 | "Locked by Helm" on the Settings page | `incidents.investigator.settings: locked`: change the chart's values instead. |
 | Settings: "changed by someone else" | Another admin saved first (the version moved): reload and apply your change again. |
 | Settings: "could not be applied" | The settings could not be built on this replica, for example Bedrock credentials that do not resolve: run Test connection and follow its hint. Nothing was stored. |
 | Settings: "Not applied on this replica" | Another replica saved settings this one cannot build; it keeps what it ran before and retries every 15 seconds. |
-| "You may not investigate this incident" | You can see the incident but lack `create investigations.kubesentry.io` in its namespace (cluster-wide for node incidents). |
+| "You may not investigate this incident" | You can see the incident but lack `create investigations.kunion.io` in its namespace (cluster-wide for node incidents). |
 | "You have started 10 investigations in the last hour…" | The per-person quota; the message says when to try again. "Everyone together…" is the total quota. Cached answers are free. |
 | "This server is running as many investigations as it may" | `-investigator-concurrency` runs are busy on this replica, or it is shutting down; try again in 30 seconds. |
 | "An investigation of this incident is already running" | One run per incident; the page shows the running one. |

@@ -26,8 +26,8 @@ import (
 	"k8s.io/client-go/dynamic"
 	"k8s.io/client-go/kubernetes"
 
-	"github.com/ByronGary/kubesentry/test/stress/internal/gen"
-	"github.com/ByronGary/kubesentry/test/stress/internal/out"
+	"github.com/ByronGary/kunion/test/stress/internal/gen"
+	"github.com/ByronGary/kunion/test/stress/internal/out"
 )
 
 // Namespaces of the tricky cases.
@@ -35,11 +35,11 @@ const (
 	NS     = "stress-tricky"
 	WideNS = "stress-wide"
 	// CaseLabel names the case an object belongs to.
-	CaseLabel = "kubesentry.io/stress-case"
+	CaseLabel = "kunion.io/stress-case"
 	// Image is a small real image, kind-loaded by hack/stress-up.sh.
 	Image = "busybox:1.36"
 	// StaticNode is the worker that gets the static pod manifest.
-	StaticNode     = "kubesentry-worker"
+	StaticNode     = "kunion-worker"
 	staticManifest = "/etc/kubernetes/manifests/stress-static-web.yaml"
 )
 
@@ -86,7 +86,7 @@ var Cases = []Case{
 		}},
 	{ID: "orphan-replicaset", Namespace: NS, Description: "Deployment orphan-src deleted with propagationPolicy=Orphan: its ReplicaSet and pods remain, owned by nothing above the ReplicaSet.",
 		Expect: []Expectation{{Relation: "pod-owner", From: "ReplicaSet/stress-tricky/orphan-src-*", To: "orphan-src-", Count: 2}}},
-	{ID: "custom-owner", Namespace: NS, Description: "Pods widget-a-0/1 owned directly by a custom resource Widget/widget-a (widgets.stress.kubesentry.io).",
+	{ID: "custom-owner", Namespace: NS, Description: "Pods widget-a-0/1 owned directly by a custom resource Widget/widget-a (widgets.stress.kunion.io).",
 		Expect: []Expectation{{Relation: "pod-owner", From: "Widget/stress-tricky/widget-a", To: "widget-a-", Count: 2}}},
 	{ID: "rollout-like", Namespace: NS, Description: "A Rollout custom resource owns ReplicaSet checkout-rs, which owns 2 pods (as Argo Rollouts does).",
 		Expect: []Expectation{
@@ -123,10 +123,10 @@ var Cases = []Case{
 		}},
 	{ID: "bare-pod", Namespace: NS, Description: "Pod bare-1 with no owner.",
 		Expect: []Expectation{{Relation: "pod-owner", From: "", To: "bare-1", Count: 1, Note: "no owner"}}},
-	{ID: "static-pod", Namespace: NS, Description: "Static pod from a manifest in kubesentry-worker:/etc/kubernetes/manifests; its mirror pod is owned by the Node.",
+	{ID: "static-pod", Namespace: NS, Description: "Static pod from a manifest in kunion-worker:/etc/kubernetes/manifests; its mirror pod is owned by the Node.",
 		Expect: []Expectation{
-			{Relation: "pod-owner", From: "", To: "static-web-kubesentry-worker", Count: 1, Note: "mirror pod, owned by the Node: no workload"},
-			{Relation: "pod-node", From: "Pod/stress-tricky/static-web-kubesentry-worker", To: "Node/kubesentry-worker"},
+			{Relation: "pod-owner", From: "", To: "static-web-kunion-worker", Count: 1, Note: "mirror pod, owned by the Node: no workload"},
+			{Relation: "pod-node", From: "Pod/stress-tricky/static-web-kunion-worker", To: "Node/kunion-worker"},
 		}},
 	{ID: "succeeded-selected", Namespace: NS, Description: "Pod done-1 has Succeeded; Service done selects it. The EndpointSlice controller first keeps it as an endpoint that is neither ready nor serving, and drops it after a resync; either way it gets no traffic.",
 		Expect: []Expectation{{Relation: "service-pods", From: "Service/stress-tricky/done", To: "done-1", Count: -1, Note: "as many as the EndpointSlice lists (1 not ready and not serving, or 0)"}}},
@@ -157,7 +157,7 @@ var Cases = []Case{
 }
 
 func lbl(caseID string, kv ...string) map[string]string {
-	m := map[string]string{"kubesentry.io/stress": "true", CaseLabel: caseID}
+	m := map[string]string{"kunion.io/stress": "true", CaseLabel: caseID}
 	for i := 0; i+1 < len(kv); i += 2 {
 		m[kv[i]] = kv[i+1]
 	}
@@ -271,7 +271,7 @@ func baseObjects() []runtime.Object {
 	ip.Containers[0].Image = "registry.invalid/stress/does-not-exist:1"
 	add(deploy("image-pull", "imagepull", 1, map[string]string{"app": "imagepull"}, tpl("image-pull", ip, "app", "imagepull")))
 	un := realSpec()
-	un.NodeSelector = map[string]string{"kubesentry.io/nowhere": "true"}
+	un.NodeSelector = map[string]string{"kunion.io/nowhere": "true"}
 	add(deploy("unschedulable", "unschedulable", 1, map[string]string{"app": "unschedulable"}, tpl("unschedulable", un, "app", "unschedulable")))
 
 	// bare pod and a Succeeded pod selected by a Service
@@ -339,16 +339,16 @@ func baseObjects() []runtime.Object {
 
 var (
 	crdGVR    = schema.GroupVersionResource{Group: "apiextensions.k8s.io", Version: "v1", Resource: "customresourcedefinitions"}
-	widgetGVR = schema.GroupVersionResource{Group: "stress.kubesentry.io", Version: "v1", Resource: "widgets"}
-	rollGVR   = schema.GroupVersionResource{Group: "stress.kubesentry.io", Version: "v1", Resource: "rollouts"}
+	widgetGVR = schema.GroupVersionResource{Group: "stress.kunion.io", Version: "v1", Resource: "widgets"}
+	rollGVR   = schema.GroupVersionResource{Group: "stress.kunion.io", Version: "v1", Resource: "rollouts"}
 )
 
 func crd(kind, plural string) *unstructured.Unstructured {
 	return &unstructured.Unstructured{Object: map[string]any{
 		"apiVersion": "apiextensions.k8s.io/v1", "kind": "CustomResourceDefinition",
-		"metadata": map[string]any{"name": plural + ".stress.kubesentry.io", "labels": map[string]any{"kubesentry.io/stress": "true"}},
+		"metadata": map[string]any{"name": plural + ".stress.kunion.io", "labels": map[string]any{"kunion.io/stress": "true"}},
 		"spec": map[string]any{
-			"group": "stress.kubesentry.io", "scope": "Namespaced",
+			"group": "stress.kunion.io", "scope": "Namespaced",
 			"names": map[string]any{"kind": kind, "plural": plural, "singular": strings.ToLower(kind), "listKind": kind + "List"},
 			"versions": []any{map[string]any{"name": "v1", "served": true, "storage": true,
 				"schema": map[string]any{"openAPIV3Schema": map[string]any{"type": "object", "x-kubernetes-preserve-unknown-fields": true}}}},
@@ -359,7 +359,7 @@ func crd(kind, plural string) *unstructured.Unstructured {
 func cr(gvr schema.GroupVersionResource, kind, name string) *unstructured.Unstructured {
 	return &unstructured.Unstructured{Object: map[string]any{
 		"apiVersion": gvr.GroupVersion().String(), "kind": kind,
-		"metadata": map[string]any{"namespace": NS, "name": name, "labels": map[string]any{"kubesentry.io/stress": "true", CaseLabel: map[string]string{"Widget": "custom-owner", "Rollout": "rollout-like"}[kind]}},
+		"metadata": map[string]any{"namespace": NS, "name": name, "labels": map[string]any{"kunion.io/stress": "true", CaseLabel: map[string]string{"Widget": "custom-owner", "Rollout": "rollout-like"}[kind]}},
 		"spec":     map[string]any{"replicas": int64(2)},
 	}}
 }
@@ -372,7 +372,7 @@ func ownerRef(u *unstructured.Unstructured) metav1.OwnerReference {
 func Apply(ctx context.Context, cs kubernetes.Interface, dyn dynamic.Interface, a *gen.Applier, staticPod bool) error {
 	a.Apply(ctx, "tricky: CRDs", []runtime.Object{crd("Widget", "widgets"), crd("Rollout", "rollouts")})
 	for _, n := range []string{"widgets", "rollouts"} {
-		if err := waitCRD(ctx, dyn, n+".stress.kubesentry.io"); err != nil {
+		if err := waitCRD(ctx, dyn, n+".stress.kunion.io"); err != nil {
 			return err
 		}
 	}
@@ -516,7 +516,7 @@ func midRollout(ctx context.Context, cs kubernetes.Interface) error {
 	if err := waitAvailable(ctx, cs, "rollout", 3); err != nil {
 		return err
 	}
-	patch := `{"spec":{"template":{"metadata":{"annotations":{"kubesentry.io/revision":"2"}},"spec":{"containers":[{"name":"main","readinessProbe":{"exec":{"command":["false"]},"periodSeconds":10,"failureThreshold":1}}]}}}}`
+	patch := `{"spec":{"template":{"metadata":{"annotations":{"kunion.io/revision":"2"}},"spec":{"containers":[{"name":"main","readinessProbe":{"exec":{"command":["false"]},"periodSeconds":10,"failureThreshold":1}}]}}}}`
 	_, err = cs.AppsV1().Deployments(NS).Patch(ctx, "rollout", types.StrategicMergePatchType, []byte(patch), metav1.PatchOptions{})
 	return err
 }
@@ -570,8 +570,8 @@ metadata:
   namespace: stress-tricky
   labels:
     app: static
-    kubesentry.io/stress: "true"
-    kubesentry.io/stress-case: static-pod
+    kunion.io/stress: "true"
+    kunion.io/stress-case: static-pod
 spec:
   containers:
     - name: main

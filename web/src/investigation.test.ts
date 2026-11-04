@@ -271,7 +271,7 @@ describe('run texts', () => {
     expect(canCancel({ status: 'running', requestedBy: 'alice' }, 'alice', false)).toBe(true)
     expect(canCancel({ status: 'running', requestedBy: 'alice' }, 'bob', false)).toBe(false)
     expect(canCancel({ status: 'running', requestedBy: 'alice' }, 'bob', true)).toBe(true)
-    expect(canCancel({ status: 'running', requestedBy: 'kubesentry:anonymous' }, undefined, false)).toBe(true)
+    expect(canCancel({ status: 'running', requestedBy: 'kunion:anonymous' }, undefined, false)).toBe(true)
     expect(canCancel({ status: 'completed', requestedBy: 'alice' }, 'alice', true)).toBe(false)
   })
 })
@@ -293,8 +293,8 @@ describe('errors', () => {
     expect(startErrorText({ status: 409, message: 'an investigation of this incident is already running' })).toBe(
       'An investigation of this incident is already running.',
     )
-    expect(startErrorText({ status: 403, message: 'investigating incidents needs create on investigations.kubesentry.io in this namespace' })).toBe(
-      'You may not investigate this incident: investigating incidents needs create on investigations.kubesentry.io in this namespace.',
+    expect(startErrorText({ status: 403, message: 'investigating incidents needs create on investigations.kunion.io in this namespace' })).toBe(
+      'You may not investigate this incident: investigating incidents needs create on investigations.kunion.io in this namespace.',
     )
     expect(startErrorText({ status: 404, message: 'incident not found' })).toContain('no longer stored')
     expect(startErrorText({ status: 415, message: 'want application/json' })).toBe('The server refused the request: Want application/json.')

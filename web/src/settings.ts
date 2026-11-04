@@ -287,7 +287,7 @@ export function saveError(status: number, message: string, body?: Record<string,
   if (status === 400 && body?.egressAckRequired === true) {
     return { message: 'Turning the investigator on needs the data egress acknowledgement.', fields, egressAckRequired: true }
   }
-  if (status === 403) return { message: 'You may not change the settings: it needs the kubesentry settings admin role.', fields }
+  if (status === 403) return { message: 'You may not change the settings: it needs the KUnion settings admin role.', fields }
   if (status === 422) return { message: `The settings could not be applied: ${message}`, fields }
   if (status === 400 && Object.keys(fields).length > 0) return { message: 'Some values are not valid; see the fields marked below.', fields }
   return { message: message || `The save failed (HTTP ${status}).`, fields }

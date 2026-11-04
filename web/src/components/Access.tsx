@@ -45,7 +45,7 @@ export function RecheckButton({ className = 'btn' }: { className?: string }) {
       const lacking = missingCapabilities({ capabilities: r?.capabilities })
       setState({
         kind: 'done',
-        text: lacking.length === 0 ? 'Access rechecked. You can see everything kubesentry offers.' : 'Access rechecked. Pages now show what your current access allows.',
+        text: lacking.length === 0 ? 'Access rechecked. You can see everything KUnion offers.' : 'Access rechecked. Pages now show what your current access allows.',
       })
       bumpAuth()
     } catch (e) {
@@ -53,7 +53,7 @@ export function RecheckButton({ className = 'btn' }: { className?: string }) {
         wait(e.retryAfterMs ?? RECHECK_COOLDOWN_MS)
         setState({ kind: 'error', text: 'Access was rechecked less than a minute ago. Try again when the button is available.' })
       } else if (e instanceof ApiError && e.status === 404) {
-        setState({ kind: 'error', text: 'This kubesentry server cannot recheck access. Changes still show within a few minutes.' })
+        setState({ kind: 'error', text: 'This KUnion server cannot recheck access. Changes still show within a few minutes.' })
       } else if (e instanceof ApiError && e.reauth === 'reload') {
         setState({ kind: 'busy' })
       } else {
@@ -145,8 +145,8 @@ export function IdentityMenu({ info }: { info: Info }) {
   )
 }
 
-const DISMISS_KEY = 'kubesentry.dismissedUnavailable'
-const PROMETHEUS_DISMISS_KEY = 'kubesentry.dismissedPrometheus'
+const DISMISS_KEY = 'kunion.dismissedUnavailable'
+const PROMETHEUS_DISMISS_KEY = 'kunion.dismissedPrometheus'
 
 /**
  * Whether the notice for `sig` was dismissed, and how to dismiss it. Kept per
@@ -175,7 +175,7 @@ export function StatusBanners({ info, explained }: { info: Info; explained?: rea
       {stale && (
         <div className="notice warn banner" role="status">
           <p>
-            <strong>{stale}</strong> Pages show the last data kubesentry read.
+            <strong>{stale}</strong> Pages show the last data KUnion read.
           </p>
           {info.snapshot?.error && <p className="muted small">{info.snapshot.error}</p>}
         </div>
@@ -230,7 +230,7 @@ export function NoNamespaces() {
     <div className="empty">
       <h2>You can't see any namespaces yet</h2>
       <p>
-        kubesentry shows you what your Kubernetes access allows: a namespace appears once RBAC lets{' '}
+        KUnion shows you what your Kubernetes access allows: a namespace appears once RBAC lets{' '}
         <span className="id">{info.identity?.user ?? 'you'}</span> <code>list pods</code> in it. Ask a cluster admin for a
         RoleBinding in the namespaces you work in, then recheck.
       </p>
@@ -248,7 +248,7 @@ export function SignInStuck({ message }: { message?: string }) {
         <strong>Your sign-in could not be renewed.</strong> The page reloaded to sign you in again, but the server still does not
         accept the session{message ? `: ${message}` : '.'}
       </p>
-      <p className="muted small">If this keeps happening, sign out and in again, or ask whoever runs kubesentry to check the sign-in proxy.</p>
+      <p className="muted small">If this keeps happening, sign out and in again, or ask whoever runs KUnion to check the sign-in proxy.</p>
       <p className="actions">
         <button type="button" className="btn primary" onClick={() => reloadForSignIn()}>Sign in again</button>
         {info.signOutURL && <a className="btn" href={info.signOutURL}>Sign out</a>}

@@ -5,7 +5,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/ByronGary/kubesentry/internal/model"
+	"github.com/ByronGary/kunion/internal/model"
 )
 
 // Kinds an owner can have besides the workload kinds (Deployment,
@@ -14,7 +14,7 @@ const (
 	// KindReplicaSet is a ReplicaSet no Deployment owns: it has no controller,
 	// or its Deployment is gone.
 	KindReplicaSet = "ReplicaSet"
-	// KindController is an owner kubesentry does not model, such as an Argo
+	// KindController is an owner KUnion does not model, such as an Argo
 	// Rollout or a CRD-based operator. Its real kind is kept (ControllerKind).
 	KindController = "Controller"
 	// KindNode owns static pods: the kubelet's mirror pods point at their node.
@@ -31,7 +31,7 @@ const youngService = 30 * time.Second
 
 // Ref identifies the object that owns a pod: the workload (ReplicaSets are
 // collapsed into their Deployment), an orphaned ReplicaSet, a Node for static
-// pods, or a Controller of a kind kubesentry does not model.
+// pods, or a Controller of a kind KUnion does not model.
 type Ref struct {
 	Kind      string `json:"kind"`
 	Namespace string `json:"namespace,omitempty"`
@@ -648,7 +648,7 @@ func (a *Assoc) JobParent(ns, job string) (r Ref, how string, ok bool) {
 
 // Found reports whether the owner r is in the inventory. A pod can point at an
 // owner that is gone or not yet seen; its status is then unknown. Controllers
-// of kinds kubesentry does not model are never found.
+// of kinds KUnion does not model are never found.
 func (a *Assoc) Found(r Ref) bool {
 	switch r.Kind {
 	case KindController:

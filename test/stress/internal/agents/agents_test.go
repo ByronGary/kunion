@@ -44,7 +44,7 @@ func TestReportsHitTheTargetSizeAndNamePods(t *testing.T) {
 			t.Errorf("%d pods named, want 10", len(uids))
 		}
 		if procs > 20000 {
-			t.Errorf("%d processes exceed kubesentry's 20,000 cap", procs)
+			t.Errorf("%d processes exceed KUnion's 20,000 cap", procs)
 		}
 	}
 	// A node without pods sends an empty report.

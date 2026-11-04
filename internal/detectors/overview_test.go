@@ -4,7 +4,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ByronGary/kubesentry/internal/model"
+	"github.com/ByronGary/kunion/internal/model"
 )
 
 func TestPodState(t *testing.T) {
@@ -41,7 +41,7 @@ func TestPodState(t *testing.T) {
 // the objects that name one.
 func TestObjectOwner(t *testing.T) {
 	p := DefaultPolicy()
-	ns := model.Namespace{Name: "shop", Annotations: map[string]string{"kubesentry.io/owner": "team-shop"}}
+	ns := model.Namespace{Name: "shop", Annotations: map[string]string{"kunion.io/owner": "team-shop"}}
 	for _, c := range []struct {
 		object string
 		ns     *model.Namespace
@@ -86,7 +86,7 @@ func TestObjectOwner(t *testing.T) {
 func TestOwnerAndProductionPolicy(t *testing.T) {
 	p := DefaultPolicy()
 	ns := model.Namespace{Name: "shop", Labels: map[string]string{"environment": "production"},
-		Annotations: map[string]string{"kubesentry.io/owner": " team-shop ", "example.com/team": "shop@example.com"}}
+		Annotations: map[string]string{"kunion.io/owner": " team-shop ", "example.com/team": "shop@example.com"}}
 	if p.OwnerOf(ns) != "team-shop" || !p.IsProduction(ns) {
 		t.Errorf("default policy: owner %q, production %v", p.OwnerOf(ns), p.IsProduction(ns))
 	}
@@ -117,7 +117,7 @@ func TestOwnerAndProductionPolicy(t *testing.T) {
 			t.Errorf("ParseLabelMatch(%q) accepted", bad)
 		}
 	}
-	if !ValidLabelKey("kubesentry.io/owner") || ValidLabelKey("Bad.Prefix/owner") || ValidLabelKey("") {
+	if !ValidLabelKey("kunion.io/owner") || ValidLabelKey("Bad.Prefix/owner") || ValidLabelKey("") {
 		t.Error("ValidLabelKey")
 	}
 }

@@ -13,8 +13,8 @@ import (
 
 	"github.com/aws/aws-sdk-go-v2/service/cloudwatchlogs"
 
-	"github.com/ByronGary/kubesentry/internal/audit"
-	"github.com/ByronGary/kubesentry/internal/cloudwatch/cwfake"
+	"github.com/ByronGary/kunion/internal/audit"
+	"github.com/ByronGary/kunion/internal/cloudwatch/cwfake"
 )
 
 var t0 = time.Date(2026, 10, 10, 8, 0, 0, 0, time.UTC)

@@ -140,12 +140,12 @@ func TestURLCredentialsAreSentButNotShown(t *testing.T) {
 		w.Write([]byte(`{"status":"success","data":{"resultType":"vector","result":[]}}`))
 	}))
 	defer srv.Close()
-	raw := strings.Replace(srv.URL, "http://", "http://kubesentry:s3cret@", 1) + "/prom/"
+	raw := strings.Replace(srv.URL, "http://", "http://kunion:s3cret@", 1) + "/prom/"
 	c, err := NewClient(raw, Options{})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if strings.Contains(c.BaseURL(), "s3cret") || strings.Contains(c.BaseURL(), "kubesentry@") || !c.HasURLCredentials() {
+	if strings.Contains(c.BaseURL(), "s3cret") || strings.Contains(c.BaseURL(), "kunion@") || !c.HasURLCredentials() {
 		t.Errorf("BaseURL = %q, credentials %v", c.BaseURL(), c.HasURLCredentials())
 	}
 	if want := srv.URL + "/prom"; c.BaseURL() != want {
@@ -154,7 +154,7 @@ func TestURLCredentialsAreSentButNotShown(t *testing.T) {
 	if _, err := c.Query(context.Background(), "up", time.Now()); err != nil {
 		t.Fatal(err)
 	}
-	if !ok || user != "kubesentry" || pass != "s3cret" {
+	if !ok || user != "kunion" || pass != "s3cret" {
 		t.Errorf("basic auth = %q %q %v", user, pass, ok)
 	}
 	// A bearer token wins over URL credentials.

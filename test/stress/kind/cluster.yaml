@@ -9,7 +9,7 @@
 #   workloads stay off it, and labelled so the harness can target it.
 kind: Cluster
 apiVersion: kind.x-k8s.io/v1alpha4
-name: kubesentry
+name: kunion
 networking:
   podSubnet: 10.240.0.0/12
   serviceSubnet: 10.96.0.0/16
@@ -66,12 +66,12 @@ nodes:
   - role: worker
     image: kindest/node:v1.36.4@sha256:099e049362a1526b2db71494e1947aae99bd16290d7c895f2b7ea312e3cbfaed
     labels:
-      kubesentry.io/role: loadgen
+      kunion.io/role: loadgen
     kubeadmConfigPatches:
       - |
         kind: JoinConfiguration
         nodeRegistration:
           taints:
-            - key: kubesentry.io/loadgen
+            - key: kunion.io/loadgen
               value: "true"
               effect: NoSchedule

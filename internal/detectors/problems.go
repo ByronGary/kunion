@@ -6,7 +6,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/ByronGary/kubesentry/internal/model"
+	"github.com/ByronGary/kunion/internal/model"
 )
 
 // The helpers here name problems the same way wherever they are raised:

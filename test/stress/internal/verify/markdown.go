@@ -20,7 +20,7 @@ func (r *AssocResult) Markdown() string {
 	fmt.Fprintf(&b, "# Association verification\n\n")
 	fmt.Fprintf(&b, "Run %s, %.0fs. Ground truth: %v.\n\n", r.Started.Format("2006-01-02 15:04:05Z"), r.Seconds, r.TruthCounts)
 	fmt.Fprintf(&b, "Map checked for %d of %d namespaces with pods.\n\n", len(r.MapNamespaces), r.AllNamespaces)
-	fmt.Fprintf(&b, "## Precision and recall\n\nTruth is taken before and after kubesentry is queried: edges in both are required, edges in only one (churn, e.g. CronJob runs) are volatile and accepted either way.\n\n| Relation | Source | Truth | Volatile | Reported | Matched | Precision | Recall |\n|---|---|---:|---:|---:|---:|---:|---:|\n")
+	fmt.Fprintf(&b, "## Precision and recall\n\nTruth is taken before and after KUnion is queried: edges in both are required, edges in only one (churn, e.g. CronJob runs) are volatile and accepted either way.\n\n| Relation | Source | Truth | Volatile | Reported | Matched | Precision | Recall |\n|---|---|---:|---:|---:|---:|---:|---:|\n")
 	for _, s := range r.Relations {
 		fmt.Fprintf(&b, "| %s | %s | %d | %d | %d | %d | %s | %s |\n", s.Relation, s.Source, s.Truth, s.Volatile, s.Observed, s.Matched, pct(s.Precision), pct(s.Recall))
 	}
@@ -32,11 +32,11 @@ func (r *AssocResult) Markdown() string {
 	}
 	fmt.Fprintf(&b, " live pods truth %d, reported %d.\n\n", w.TruthPods, w.Observed)
 
-	fmt.Fprintf(&b, "## Tricky cases\n\n| Case | Relation | From | Want | Truth | | kubesentry | |\n|---|---|---|---|---|---|---|---|\n")
+	fmt.Fprintf(&b, "## Tricky cases\n\n| Case | Relation | From | Want | Truth | | kunion | |\n|---|---|---|---|---|---|---|---|\n")
 	for _, c := range r.Cases {
-		fmt.Fprintf(&b, "| %s | %s | %s %s | %s | %s | %s | %s | %s |\n", c.Case, c.Relation, c.From, c.To, c.Want, c.Truth, yes(c.TruthOK), c.Kubesentry, yes(c.OK))
+		fmt.Fprintf(&b, "| %s | %s | %s %s | %s | %s | %s | %s | %s |\n", c.Case, c.Relation, c.From, c.To, c.Want, c.Truth, yes(c.TruthOK), c.KUnion, yes(c.OK))
 	}
-	fmt.Fprintf(&b, "\nTruth columns check that the cluster really has the intended shape; kubesentry columns are the verdict.\n\n")
+	fmt.Fprintf(&b, "\nTruth columns check that the cluster really has the intended shape; kunion columns are the verdict.\n\n")
 
 	fmt.Fprintf(&b, "## Mismatches by case and category\n\n| Case | Category | Count | Sources | Example |\n|---|---|---:|---|---|\n")
 	for _, g := range r.Mismatches {
@@ -52,7 +52,7 @@ func (r *AssocResult) Markdown() string {
 			fmt.Fprintf(&b, "- %s\n", e)
 		}
 	}
-	fmt.Fprintf(&b, "\n## kubesentry calls made by the verifier\n\n| Path | ms | bytes | status |\n|---|---:|---:|---:|\n")
+	fmt.Fprintf(&b, "\n## KUnion calls made by the verifier\n\n| Path | ms | bytes | status |\n|---|---:|---:|---:|\n")
 	for _, c := range r.Calls {
 		fmt.Fprintf(&b, "| %s | %.0f | %d | %d |\n", c.Path, c.Ms, c.Bytes, c.Status)
 	}

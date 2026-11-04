@@ -9,8 +9,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/ByronGary/kubesentry/internal/model"
-	"github.com/ByronGary/kubesentry/internal/snapshot"
+	"github.com/ByronGary/kunion/internal/model"
+	"github.com/ByronGary/kunion/internal/snapshot"
 )
 
 // MetricsScan finds request spikes, error rates and memory spikes. Each scan

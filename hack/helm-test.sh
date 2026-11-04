@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# Tests for charts/kubesentry: helm lint for each profile, golden `helm template`
+# Tests for charts/kunion: helm lint for each profile, golden `helm template`
 # renders, and guardrails or schema rules that must refuse a configuration.
 #
-#   hack/helm-test.sh            compare against charts/kubesentry/testdata
+#   hack/helm-test.sh            compare against charts/kunion/testdata
 #   hack/helm-test.sh --update   rewrite the golden files after an intended change
 #
 # Renders use a fixed Kubernetes version and declare the prometheus-operator
@@ -11,10 +11,10 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-CHART=charts/kubesentry
+CHART=charts/kunion
 TESTDATA=$CHART/testdata
-RELEASE=kubesentry
-NAMESPACE=kubesentry
+RELEASE=kunion
+NAMESPACE=kunion
 KUBE_VERSION=1.33.0
 
 update=false
@@ -118,7 +118,7 @@ golden kind -f deploy/kind/values-kind.yaml
 golden eks -f "$CHART/examples/values-eks.yaml"
 # Grafana dashboard ConfigMaps, with the budget and queue lines filled from values.
 golden dashboards --set metrics.grafanaDashboards.enabled=true \
-  --set metrics.grafanaDashboards.annotations.grafana_folder=kubesentry --set auth.authzQPS=300
+  --set metrics.grafanaDashboards.annotations.grafana_folder=kunion --set auth.authzQPS=300
 # Alerts to an in-cluster Alertmanager pair: token Secret, CA, egress, the alerting rules.
 golden alerts -f "$TESTDATA/alerts.values.yaml"
 # Incidents with every value set: CloudWatch logs then pods/log, CloudTrail
@@ -135,7 +135,7 @@ golden investigator-bedrock -f "$TESTDATA/incidents.values.yaml" --set incidents
 # platform acknowledged the egress, the settings are locked (GitOps), and the
 # settings admin role is aggregated into admin.
 golden investigator-settings -f "$TESTDATA/incidents.values.yaml" --set incidents.investigator.settings=locked \
-  --set incidents.investigator.provider=anthropic --set incidents.investigator.existingSecret=kubesentry-anthropic \
+  --set incidents.investigator.provider=anthropic --set incidents.investigator.existingSecret=kunion-anthropic \
   --set incidents.investigator.acknowledgeDataEgress=true --set incidents.investigator.model=claude-opus-5-5 \
   --set incidents.investigator.effort=max --set 'rbac.viewerRoles.settingsAdmin.aggregateTo={admin}'
 

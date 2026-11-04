@@ -1,6 +1,6 @@
 package main
 
-// Remote mode: kubesentry running outside the cluster, on a laptop or on
+// Remote mode: KUnion running outside the cluster, on a laptop or on
 // EC2/ECS. It picks a kubeconfig context, signs in to EKS by itself when the
 // AWS CLI is missing, and reaches the in-cluster Prometheus through the API
 // server's service proxy, so nothing has to be exposed.
@@ -15,9 +15,9 @@ import (
 	"os"
 	"strconv"
 
-	"github.com/ByronGary/kubesentry/internal/awsauth"
-	"github.com/ByronGary/kubesentry/internal/kube"
-	"github.com/ByronGary/kubesentry/internal/metrics"
+	"github.com/ByronGary/kunion/internal/awsauth"
+	"github.com/ByronGary/kunion/internal/kube"
+	"github.com/ByronGary/kunion/internal/metrics"
 )
 
 // remoteConfig is the flags for running outside the cluster.
@@ -29,7 +29,7 @@ type remoteConfig struct {
 
 func (r *remoteConfig) register(fs *flag.FlagSet) {
 	fs.StringVar(&r.kubeContext, "kube-context", "", "kubeconfig context to use instead of the current one")
-	fs.StringVar(&r.eksCluster, "eks-cluster", "", "EKS cluster name: sign in with a token kubesentry mints from AWS credentials (no AWS CLI needed; region from -aws-region). "+
+	fs.StringVar(&r.eksCluster, "eks-cluster", "", "EKS cluster name: sign in with a token KUnion mints from AWS credentials (no AWS CLI needed; region from -aws-region). "+
 		"Without -kubeconfig or -kube-context the endpoint and CA come from eks:DescribeCluster. Also the default -cluster-name")
 	fs.Var(&r.promViaAPIServer, "prometheus-via-apiserver", "reach discovered Prometheus Services and -prometheus-service through the API server's service proxy: "+
 		"auto (when running outside the cluster), true or false")
@@ -74,12 +74,12 @@ func (a autoBool) on() bool          { return a == "true" }
 
 // connectKube builds the Kubernetes clients: in the cluster, from a
 // kubeconfig (-kubeconfig, -kube-context), or for -eks-cluster with
-// kubesentry's own EKS token. When the kubeconfig signs in through an EKS
+// KUnion's own EKS token. When the kubeconfig signs in through an EKS
 // exec plugin that is not installed (a container without the AWS CLI), the
 // token is minted the same way.
 func connectKube(ctx context.Context, cfg *config) (*kube.Clients, error) {
 	o := kube.ClientOptions{
-		QPS: float32(cfg.kubeQPS), Burst: cfg.kubeBurst, UserAgent: "kubesentry/" + version,
+		QPS: float32(cfg.kubeQPS), Burst: cfg.kubeBurst, UserAgent: "kunion/" + version,
 		Observe: func(verb, resource, code string) { metrics.KubeRequests.With(verb, resource, code).Inc() },
 		Context: cfg.remote.kubeContext,
 	}
@@ -97,11 +97,11 @@ func connectKube(ctx context.Context, cfg *config) (*kube.Clients, error) {
 			o.Server, o.CAData = c.Endpoint, c.CAData
 			slog.Info("EKS cluster", "name", name, "endpoint", c.Endpoint, "version", c.Version, "status", c.Status)
 		}
-		slog.Info("signing in to EKS with kubesentry's own token", "cluster", name, "region", src.Region())
+		slog.Info("signing in to EKS with KUnion's own token", "cluster", name, "region", src.Region())
 	} else {
 		o.ExecFallback = func(e kube.EKSExec) (kube.TokenSource, error) {
 			if e.RoleARN != "" {
-				return nil, fmt.Errorf("the plugin assumes role %s, which kubesentry's token does not: use an AWS profile that assumes it (AWS_PROFILE) with -eks-cluster", e.RoleARN)
+				return nil, fmt.Errorf("the plugin assumes role %s, which KUnion's token does not: use an AWS profile that assumes it (AWS_PROFILE) with -eks-cluster", e.RoleARN)
 			}
 			region := e.Region
 			if region == "" {
@@ -111,7 +111,7 @@ func connectKube(ctx context.Context, cfg *config) (*kube.Clients, error) {
 			if err != nil {
 				return nil, err
 			}
-			slog.Warn("the kubeconfig's credential plugin is not installed; kubesentry mints the EKS token itself",
+			slog.Warn("the kubeconfig's credential plugin is not installed; KUnion mints the EKS token itself",
 				"command", e.Command, "cluster", e.Cluster, "region", src.Region(), "profile", e.Profile)
 			return src.Token, nil
 		}

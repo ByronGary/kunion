@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ByronGary/kubesentry/internal/investigate"
+	"github.com/ByronGary/kunion/internal/investigate"
 )
 
 type demoRun struct {

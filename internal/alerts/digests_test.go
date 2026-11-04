@@ -7,7 +7,7 @@ import (
 	"time"
 	_ "time/tzdata" // the schedule tests load Europe/Berlin wherever they run
 
-	"github.com/ByronGary/kubesentry/internal/model"
+	"github.com/ByronGary/kunion/internal/model"
 )
 
 func mustSchedule(t *testing.T, at, tz string) DigestSchedule {
@@ -125,7 +125,7 @@ func digestNames(as []Alert) []string {
 // kind; a run is persisted, so a new leader does not send them again, and a
 // leader that missed slots catches up only the latest, once.
 func TestStandingDigestsScheduleAndCatchUp(t *testing.T) {
-	o := Options{ExternalURL: "https://kubesentry.example.com", Cluster: "prod-eks",
+	o := Options{ExternalURL: "https://kunion.example.com", Cluster: "prod-eks",
 		Digests: DigestOptions{Schedule: mustSchedule(t, "Mon 09:00", ""), PVCMinAge: 24 * time.Hour}}
 	h := newHarness(t, o)
 	o.Now = h.clk.now
@@ -149,7 +149,7 @@ func TestStandingDigestsScheduleAndCatchUp(t *testing.T) {
 		t.Errorf("counts %v", res.StandingDigests)
 	}
 	for _, a := range got {
-		if !a.StartsAt.Equal(h.clk.t) || !a.EndsAt.Equal(h.clk.t.Add(time.Hour)) || a.Labels["kubesentry_digest"] != "true" || a.Labels["severity"] != SeverityInfo {
+		if !a.StartsAt.Equal(h.clk.t) || !a.EndsAt.Equal(h.clk.t.Add(time.Hour)) || a.Labels["kunion_digest"] != "true" || a.Labels["severity"] != SeverityInfo {
 			t.Errorf("digest %v: %+v", digestNames([]Alert{a}), a)
 		}
 	}
@@ -182,7 +182,7 @@ func TestStandingDigestsScheduleAndCatchUp(t *testing.T) {
 
 // The digests' content, per owner (testdata/standing-digests.golden.json).
 func TestStandingDigestsGolden(t *testing.T) {
-	h := newHarness(t, Options{ExternalURL: "https://kubesentry.example.com", Cluster: "prod-eks",
+	h := newHarness(t, Options{ExternalURL: "https://kunion.example.com", Cluster: "prod-eks",
 		Digests: DigestOptions{Schedule: mustSchedule(t, "09:00", ""), PVCMinAge: 24 * time.Hour}})
 	h.inv = standingFixture()
 	h.at(0)

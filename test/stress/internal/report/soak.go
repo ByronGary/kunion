@@ -11,7 +11,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/ByronGary/kubesentry/test/stress/internal/users"
+	"github.com/ByronGary/kunion/test/stress/internal/users"
 )
 
 // SoakSeries is one tracked signal over the soak, at 1-minute resolution.
@@ -147,29 +147,29 @@ func ReadPGSamples(path string) ([]PGSample, error) {
 // and the users' 10-second buckets.
 func BuildSoak(ctx context.Context, p *Prom, u *users.Result, pg []PGSample, from, to time.Time, warmup time.Duration) *Soak {
 	s := &Soak{From: from, To: to, Warmup: warmup.String(), PG: pg}
-	const ks = `job="kubesentry-ops"`
-	const server = `namespace="kubesentry",container="server"`
-	const proxy = `namespace="kubesentry",container="oauth2-proxy"`
+	const ks = `job="kunion-ops"`
+	const server = `namespace="kunion",container="server"`
+	const proxy = `namespace="kunion",container="oauth2-proxy"`
 	const pgSel = `namespace="stress-pg",container="postgres"`
 	type spec struct {
 		name, unit, q, by string
 		expected          string // why growth is expected, if it is
 	}
 	specs := []spec{
-		{"kubesentry RSS", "MiB", `container_memory_rss{` + server + `} / 1048576`, "pod", ""},
-		{"kubesentry working set", "MiB", `container_memory_working_set_bytes{` + server + `} / 1048576`, "pod", ""},
-		{"kubesentry Go heap", "MiB", `go_memstats_heap_alloc_bytes{` + ks + `} / 1048576`, "pod", ""},
-		{"kubesentry goroutines", "", `go_goroutines{` + ks + `}`, "pod", ""},
-		{"kubesentry CPU", "cores", `rate(container_cpu_usage_seconds_total{` + server + `}[2m])`, "pod", ""},
-		{"snapshot age (worst replica)", "s", `max(kubesentry_snapshot_age_seconds{` + ks + `})`, "", ""},
-		{"kubesentry 5xx", "/s", `sum(rate(kubesentry_http_requests_total{code=~"5.."}[5m]))`, "", ""},
+		{"kunion RSS", "MiB", `container_memory_rss{` + server + `} / 1048576`, "pod", ""},
+		{"KUnion working set", "MiB", `container_memory_working_set_bytes{` + server + `} / 1048576`, "pod", ""},
+		{"kunion Go heap", "MiB", `go_memstats_heap_alloc_bytes{` + ks + `} / 1048576`, "pod", ""},
+		{"kunion goroutines", "", `go_goroutines{` + ks + `}`, "pod", ""},
+		{"kunion CPU", "cores", `rate(container_cpu_usage_seconds_total{` + server + `}[2m])`, "pod", ""},
+		{"snapshot age (worst replica)", "s", `max(kunion_snapshot_age_seconds{` + ks + `})`, "", ""},
+		{"kunion 5xx", "/s", `sum(rate(kunion_http_requests_total{code=~"5.."}[5m]))`, "", ""},
 		{"oauth2-proxy working set", "MiB", `container_memory_working_set_bytes{` + proxy + `} / 1048576`, "pod", ""},
 		{"oauth2-proxy CPU", "cores", `rate(container_cpu_usage_seconds_total{` + proxy + `}[2m])`, "pod", ""},
 		{"Postgres working set", "MiB", `sum(container_memory_working_set_bytes{` + pgSel + `}) / 1048576`, "", "page cache of a growing table"},
 		{"Postgres CPU", "cores", `sum(rate(container_cpu_usage_seconds_total{` + pgSel + `}[2m]))`, "", ""},
-		{"CloudWatch lag", "s", `max(kubesentry_cloudwatch_lag_seconds{` + ks + `})`, "", ""},
-		{"audit queue depth", "", `max(kubesentry_audit_queue_depth{` + ks + `})`, "", ""},
-		{"informer objects", "", `max(sum by (pod) (kubesentry_informer_objects{` + ks + `}))`, "", ""},
+		{"CloudWatch lag", "s", `max(kunion_cloudwatch_lag_seconds{` + ks + `})`, "", ""},
+		{"audit queue depth", "", `max(kunion_audit_queue_depth{` + ks + `})`, "", ""},
+		{"informer objects", "", `max(sum by (pod) (kunion_informer_objects{` + ks + `}))`, "", ""},
 	}
 	start := from.Add(warmup)
 	for _, sp := range specs {
@@ -320,7 +320,7 @@ func (s *Soak) Markdown() string {
 		}
 		return out
 	}
-	rss, gor, heap := find("kubesentry RSS"), find("kubesentry goroutines"), find("kubesentry Go heap")
+	rss, gor, heap := find("kunion RSS"), find("kunion goroutines"), find("kunion Go heap")
 	age, proxy := find("snapshot age"), find("oauth2-proxy working set")
 	dbs, parts := find("Postgres database size"), find("audit partitions")
 	b.WriteString("\n## Every ten minutes\n\n| Time | users | req/s | errors | p99 (worst 10s) | RSS MiB per replica | heap MiB | goroutines | snapshot age | oauth2-proxy MiB | Postgres DB MiB | partitions |\n|---|---:|---:|---:|---:|---|---|---|---:|---|---:|---:|\n")

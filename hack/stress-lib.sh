@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # Shared helpers for hack/stress-up.sh and hack/stress-run.sh. Source it.
-STRESS_CLUSTER=${STRESS_CLUSTER:-kubesentry}
+STRESS_CLUSTER=${STRESS_CLUSTER:-kunion}
 CTX=${CTX:-kind-$STRESS_CLUSTER}
 LOADGEN_NODE=${LOADGEN_NODE:-$STRESS_CLUSTER-worker5}
 CONTROL_PLANE=${CONTROL_PLANE:-$STRESS_CLUSTER-control-plane}
 STRESS_RESULTS=${STRESS_RESULTS:-test/stress/results}
 STRESS_BIN=${STRESS_BIN:-.kind/stress}
-HOST_RESULTS=/var/lib/kubesentry-stress
+HOST_RESULTS=/var/lib/kunion-stress
 
 k() { kubectl --context "$CTX" "$@"; }
 log() { echo "$(date -u +%H:%M:%S) ==> $*" >&2; }
@@ -47,24 +47,24 @@ kind: Job
 metadata:
   name: $name
   namespace: stress-load
-  labels: {kubesentry.io/stress: "true", kubesentry.io/stress-load: "true"}
+  labels: {kunion.io/stress: "true", kunion.io/stress-load: "true"}
 spec:
   backoffLimit: 0
   activeDeadlineSeconds: $deadline
   ttlSecondsAfterFinished: 86400
   template:
     metadata:
-      labels: {kubesentry.io/stress: "true", kubesentry.io/stress-load: "true", stress-job: $name}
+      labels: {kunion.io/stress: "true", kunion.io/stress-load: "true", stress-job: $name}
     spec:
       serviceAccountName: stress-runner
       restartPolicy: Never
-      nodeSelector: {kubesentry.io/role: loadgen}
+      nodeSelector: {kunion.io/role: loadgen}
       tolerations:
-        - {key: kubesentry.io/loadgen, operator: Exists, effect: NoSchedule}
+        - {key: kunion.io/loadgen, operator: Exists, effect: NoSchedule}
       securityContext: {runAsUser: 0}
       containers:
         - name: stress
-          image: kubesentry-stress:dev
+          image: kunion-stress:dev
           imagePullPolicy: Never
           args: $(json_args "$@")
           env:
@@ -100,28 +100,28 @@ EOF
   [ "${status%%/*}" = 1 ]
 }
 
-# The kustomize manifests label the server app=kubesentry; the Helm chart
+# The kustomize manifests label the server app=kunion; the Helm chart
 # app.kubernetes.io/component=server. Container "server" either way.
 ks_selector() {
-  if k -n kubesentry get pods -l app=kubesentry -o name 2>/dev/null | grep -q .; then
-    echo app=kubesentry
+  if k -n kunion get pods -l app=kunion -o name 2>/dev/null | grep -q .; then
+    echo app=kunion
   else
     echo app.kubernetes.io/component=server
   fi
 }
 
-kubesentry_restarts() {
-  k -n kubesentry get pods -l "$(ks_selector)" -o jsonpath='{range .items[*]}{.status.containerStatuses[?(@.name=="server")].restartCount}{"\n"}{end}' 2>/dev/null |
+kunion_restarts() {
+  k -n kunion get pods -l "$(ks_selector)" -o jsonpath='{range .items[*]}{.status.containerStatuses[?(@.name=="server")].restartCount}{"\n"}{end}' 2>/dev/null |
     awk '{s += $1} END {print s + 0}'
 }
 
-kubesentry_last_reason() {
-  k -n kubesentry get pods -l "$(ks_selector)" -o jsonpath='{range .items[*]}{.status.containerStatuses[?(@.name=="server")].lastState.terminated.reason}{"\n"}{end}' 2>/dev/null |
+kunion_last_reason() {
+  k -n kunion get pods -l "$(ks_selector)" -o jsonpath='{range .items[*]}{.status.containerStatuses[?(@.name=="server")].lastState.terminated.reason}{"\n"}{end}' 2>/dev/null |
     grep -m1 . || true
 }
 
-kubesentry_memory_limit() {
-  k -n kubesentry get deploy kubesentry -o jsonpath='{.spec.template.spec.containers[?(@.name=="server")].resources.limits.memory}'
+kunion_memory_limit() {
+  k -n kunion get deploy kunion -o jsonpath='{.spec.template.spec.containers[?(@.name=="server")].resources.limits.memory}'
 }
 
 # step NAME RUN CMD...: runs CMD and appends a line to results/RUN/steps.tsv.
@@ -135,18 +135,18 @@ step() {
     return 1
   fi
   local start r0 rc
-  [ "$name" = gen ] || wait_kubesentry
+  [ "$name" = gen ] || wait_kunion
   # The cautions collector labels its snapshots with the running step.
   echo "$name" >.kind/cautions.label 2>/dev/null || true
   start=$(date +%s)
-  r0=$(kubesentry_restarts)
+  r0=$(kunion_restarts)
   log "step $name ($run)"
   "$@"
   rc=$?
   local status=ok
   [ $rc = 0 ] || status=failed
   guard_stopped && status=guard-stopped
-  printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$name" "$start" "$(date +%s)" "$status" "$r0" "$(kubesentry_restarts)" "$(kubesentry_last_reason)" "limit=$(kubesentry_memory_limit)" >>"$dir/steps.tsv"
+  printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$name" "$start" "$(date +%s)" "$status" "$r0" "$(kunion_restarts)" "$(kunion_last_reason)" "limit=$(kunion_memory_limit)" >>"$dir/steps.tsv"
   log "step $name: $status ($(( $(date +%s) - start ))s)"
   echo "idle" >.kind/cautions.label 2>/dev/null || true
   return $rc
@@ -154,20 +154,20 @@ step() {
 
 # reload_stress_image rebuilds the harness image and binary after harness changes.
 reload_stress_image() {
-  nice -n 19 docker build -q -t kubesentry-stress:dev -f test/stress/Dockerfile . >/dev/null &&
-    kind load docker-image --name "$STRESS_CLUSTER" --nodes "$LOADGEN_NODE" kubesentry-stress:dev >/dev/null &&
+  nice -n 19 docker build -q -t kunion-stress:dev -f test/stress/Dockerfile . >/dev/null &&
+    kind load docker-image --name "$STRESS_CLUSTER" --nodes "$LOADGEN_NODE" kunion-stress:dev >/dev/null &&
     build_stress_bin
 }
 
-# wait_kubesentry waits (up to 6 minutes) until the kubesentry pod is Ready, e.g.
+# wait_kunion waits (up to 6 minutes) until the kunion pod is Ready, e.g.
 # after OOM kills left it in CrashLoopBackOff.
-wait_kubesentry() {
+wait_kunion() {
   local i
   for i in $(seq 1 72); do
-    k -n kubesentry get pods -l "$(ks_selector)" -o jsonpath='{range .items[*]}{.status.containerStatuses[?(@.name=="server")].ready}{"\n"}{end}' 2>/dev/null | grep -q true && return 0
-    [ "$i" = 1 ] && log "waiting for kubesentry to become ready"
+    k -n kunion get pods -l "$(ks_selector)" -o jsonpath='{range .items[*]}{.status.containerStatuses[?(@.name=="server")].ready}{"\n"}{end}' 2>/dev/null | grep -q true && return 0
+    [ "$i" = 1 ] && log "waiting for kunion to become ready"
     sleep 5
   done
-  log "kubesentry still not ready"
+  log "KUnion still not ready"
   return 1
 }

@@ -10,19 +10,19 @@ import (
 	"strings"
 	"time"
 
-	"github.com/ByronGary/kubesentry/internal/api"
-	"github.com/ByronGary/kubesentry/internal/incidents"
-	"github.com/ByronGary/kubesentry/internal/investigate"
-	"github.com/ByronGary/kubesentry/internal/investigate/viewstate"
-	"github.com/ByronGary/kubesentry/internal/llm"
-	"github.com/ByronGary/kubesentry/internal/metrics"
-	"github.com/ByronGary/kubesentry/internal/pgstore"
-	"github.com/ByronGary/kubesentry/internal/settings"
-	"github.com/ByronGary/kubesentry/internal/snapshot"
+	"github.com/ByronGary/kunion/internal/api"
+	"github.com/ByronGary/kunion/internal/incidents"
+	"github.com/ByronGary/kunion/internal/investigate"
+	"github.com/ByronGary/kunion/internal/investigate/viewstate"
+	"github.com/ByronGary/kunion/internal/llm"
+	"github.com/ByronGary/kunion/internal/metrics"
+	"github.com/ByronGary/kunion/internal/pgstore"
+	"github.com/ByronGary/kunion/internal/settings"
+	"github.com/ByronGary/kunion/internal/snapshot"
 )
 
 // investigatorConfig is the AI investigator's flags (-investigator*;
-// docs/contracts.md "AI investigator" and "Settings (M7b)"). They are the
+// docs/contracts.md "AI investigator" and "Settings"). They are the
 // Helm values the Settings page starts from.
 type investigatorConfig struct {
 	provider        string // off, anthropic or bedrock

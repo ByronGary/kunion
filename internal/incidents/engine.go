@@ -10,7 +10,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/ByronGary/kubesentry/internal/snapshot"
+	"github.com/ByronGary/kunion/internal/snapshot"
 )
 
 // Engine turns signals into incidents. One engine runs on the lease holder

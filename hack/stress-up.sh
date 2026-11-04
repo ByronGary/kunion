@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
 # Brings up the stress-test cluster: kind with 1 control plane and 5 workers
-# (test/stress/kind/cluster.yaml), KWOK for fake nodes, the kubesentry stack,
+# (test/stress/kind/cluster.yaml), KWOK for fake nodes, the kunion stack,
 # the stress harness image and the metrics simulator. Safe to re-run.
 #
-# kubesentry itself is deployed by hack/kind-up.sh only when it is not there
+# KUnion itself is deployed by hack/kind-up.sh only when it is not there
 # yet (or FORCE_KIND_UP=1), because kind-up.sh rebuilds the images from this
 # working tree and restarts them. To run a specific version, set
-# KUBESENTRY_SRC to a checkout; its images are built, kind-loaded and rolled out:
+# KUNION_SRC to a checkout; its images are built, kind-loaded and rolled out:
 #
-#   KUBESENTRY_SRC=../kunion-baseline hack/stress-up.sh   # baseline (git tag "baseline")
+#   KUNION_SRC=../kunion-baseline hack/stress-up.sh   # baseline (git tag "baseline")
 #
 # The "after" variant installs this tree's build through the Helm chart in the
 # enterprise configuration under test (test/stress/deploy/values-after.yaml):
@@ -46,16 +46,16 @@ k -n kube-system rollout status deployment/kwok-controller --timeout 3m
 VARIANT=${VARIANT:-baseline}
 KPS_VERSION=${KPS_VERSION:-92.3.0}
 
-if [ "${FORCE_KIND_UP:-0}" = 1 ] || ! k -n kubesentry get deployment kubesentry >/dev/null 2>&1; then
-  log "kubesentry stack (hack/kind-up.sh with test/stress/kind/kps-values.yaml)"
+if [ "${FORCE_KIND_UP:-0}" = 1 ] || ! k -n kunion get deployment kunion >/dev/null 2>&1; then
+  log "kunion stack (hack/kind-up.sh with test/stress/kind/kps-values.yaml)"
   KPS_VALUES=test/stress/kind/kps-values.yaml hack/kind-up.sh
 else
-  log "kubesentry already deployed: not running hack/kind-up.sh (FORCE_KIND_UP=1 to redeploy)"
+  log "KUnion already deployed: not running hack/kind-up.sh (FORCE_KIND_UP=1 to redeploy)"
 fi
 
-log "harness image (kubesentry-stress) and binary"
-docker build -t kubesentry-stress:dev -f test/stress/Dockerfile .
-kind load docker-image --name "$STRESS_CLUSTER" --nodes "$LOADGEN_NODE" kubesentry-stress:dev
+log "harness image (kunion-stress) and binary"
+docker build -t kunion-stress:dev -f test/stress/Dockerfile .
+kind load docker-image --name "$STRESS_CLUSTER" --nodes "$LOADGEN_NODE" kunion-stress:dev
 build_stress_bin
 
 if [ "$VARIANT" = after ]; then
@@ -69,11 +69,11 @@ if [ "$VARIANT" = after ]; then
   k apply -f test/stress/deploy/postgres.yaml >/dev/null
   if ! k -n stress-pg get secret postgres >/dev/null 2>&1; then
     k -n stress-pg create secret generic postgres --from-literal=password="$(openssl rand -hex 16)" >/dev/null
-    k -n stress-pg label secret postgres kubesentry.io/stress=true >/dev/null
+    k -n stress-pg label secret postgres kunion.io/stress=true >/dev/null
   fi
   pgpw=$(k -n stress-pg get secret postgres -o jsonpath='{.data.password}' | base64 -d)
-  k -n kubesentry create secret generic kubesentry-pg \
-    --from-literal=dsn="postgres://kubesentry:${pgpw}@postgres.stress-pg.svc.cluster.local:5432/kubesentry?sslmode=disable" \
+  k -n kunion create secret generic kunion-pg \
+    --from-literal=dsn="postgres://kunion:${pgpw}@postgres.stress-pg.svc.cluster.local:5432/kunion?sslmode=disable" \
     --dry-run=client -o yaml | k apply -f - >/dev/null
   k -n stress-pg rollout status statefulset/postgres --timeout 5m
 
@@ -82,8 +82,8 @@ if [ "$VARIANT" = after ]; then
   "$STRESS_BIN" oidc-key --context "$CTX"
   k -n stress-oidc rollout restart deployment/oidc >/dev/null
   k -n stress-oidc rollout status deployment/oidc --timeout 3m
-  k -n kubesentry get secret kubesentry-oauth2-proxy >/dev/null 2>&1 ||
-    k -n kubesentry create secret generic kubesentry-oauth2-proxy --from-literal=client-secret="$(openssl rand -hex 16)" \
+  k -n kunion get secret kunion-oauth2-proxy >/dev/null 2>&1 ||
+    k -n kunion create secret generic kunion-oauth2-proxy --from-literal=client-secret="$(openssl rand -hex 16)" \
       --from-literal=cookie-secret="$(openssl rand -base64 32 | tr -- '+/' '-_' | head -c 32)" >/dev/null
 
   log "cwfake: a live CloudWatch tail from now (stress-cw)"
@@ -98,42 +98,42 @@ if [ "$VARIANT" = after ]; then
   k -n stress-cw rollout status deployment/cwfake --timeout 3m
 
   if [ "${BUILD_IMAGES:-1}" = 1 ]; then
-    log "kubesentry images from this tree"
+    log "kunion images from this tree"
     nice -n 19 hack/build-images.sh --kind --go-jobs 4
   fi
 
-  if ! k -n kubesentry get deployment kubesentry -o jsonpath='{.metadata.labels.app\.kubernetes\.io/managed-by}' 2>/dev/null | grep -qx Helm; then
-    log "switching kubesentry from the kustomize manifests to the chart"
-    k -n kubesentry delete --ignore-not-found deployment/kubesentry service/kubesentry \
-      serviceaccount/kubesentry daemonset/kubesentry-agent serviceaccount/kubesentry-agent
-    k delete --ignore-not-found clusterrole/kubesentry clusterrolebinding/kubesentry
-    for s in kubesentry-api kubesentry-agent kubesentry-audit; do
-      k -n kubesentry label secret "$s" app.kubernetes.io/managed-by=Helm --overwrite >/dev/null
-      k -n kubesentry annotate secret "$s" --overwrite meta.helm.sh/release-name=kubesentry meta.helm.sh/release-namespace=kubesentry >/dev/null
+  if ! k -n kunion get deployment kunion -o jsonpath='{.metadata.labels.app\.kubernetes\.io/managed-by}' 2>/dev/null | grep -qx Helm; then
+    log "switching kunion from the kustomize manifests to the chart"
+    k -n kunion delete --ignore-not-found deployment/kunion service/kunion \
+      serviceaccount/kunion daemonset/kunion-agent serviceaccount/kunion-agent
+    k delete --ignore-not-found clusterrole/kunion clusterrolebinding/kunion
+    for s in kunion-api kunion-agent kunion-audit; do
+      k -n kunion label secret "$s" app.kubernetes.io/managed-by=Helm --overwrite >/dev/null
+      k -n kunion annotate secret "$s" --overwrite meta.helm.sh/release-name=kunion meta.helm.sh/release-namespace=kunion >/dev/null
     done
   fi
-  log "kubesentry (Helm, values-kind + values-after)"
-  helm upgrade --install kubesentry charts/kubesentry --kube-context "$CTX" -n kubesentry \
+  log "kunion (Helm, values-kind + values-after)"
+  helm upgrade --install kunion charts/kunion --kube-context "$CTX" -n kunion \
     -f deploy/kind/values-kind.yaml -f test/stress/deploy/values-after.yaml --wait --timeout 10m
   if [ "${BUILD_IMAGES:-1}" = 1 ]; then
     # The tag stays "dev": restart to pick up the rebuilt images.
-    k -n kubesentry rollout restart deployment/kubesentry daemonset/kubesentry-agent >/dev/null
-    k -n kubesentry rollout status deployment/kubesentry --timeout 10m
-    k -n kubesentry rollout status daemonset/kubesentry-agent --timeout 5m || true
+    k -n kunion rollout restart deployment/kunion daemonset/kunion-agent >/dev/null
+    k -n kunion rollout status deployment/kunion --timeout 10m
+    k -n kunion rollout status daemonset/kunion-agent --timeout 5m || true
   fi
 
   log "persona RBAC for JWT users"
   "$STRESS_BIN" personas --context "$CTX" --level "${PERSONA_LEVEL:-L3}" --n 100 --apply
 fi
 
-if [ "$VARIANT" != after ] && [ -n "${KUBESENTRY_SRC:-}" ]; then
-  log "building kubesentry images from $KUBESENTRY_SRC"
-  docker build -t kubesentry:dev --build-arg CMD=server "$KUBESENTRY_SRC"
-  docker build -t kubesentry-agent:dev --build-arg CMD=agent "$KUBESENTRY_SRC"
-  kind load docker-image --name "$STRESS_CLUSTER" kubesentry:dev kubesentry-agent:dev
-  k -n kubesentry rollout restart deployment/kubesentry daemonset/kubesentry-agent
-  k -n kubesentry rollout status deployment/kubesentry --timeout 3m
-  k -n kubesentry rollout status daemonset/kubesentry-agent --timeout 5m || true
+if [ "$VARIANT" != after ] && [ -n "${KUNION_SRC:-}" ]; then
+  log "building kunion images from $KUNION_SRC"
+  docker build -t kunion:dev --build-arg CMD=server "$KUNION_SRC"
+  docker build -t kunion-agent:dev --build-arg CMD=agent "$KUNION_SRC"
+  kind load docker-image --name "$STRESS_CLUSTER" kunion:dev kunion-agent:dev
+  k -n kunion rollout restart deployment/kunion daemonset/kunion-agent
+  k -n kunion rollout status deployment/kunion --timeout 3m
+  k -n kunion rollout status daemonset/kunion-agent --timeout 5m || true
 fi
 
 log "images for the real-node cases (busybox, agnhost)"

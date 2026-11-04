@@ -2,8 +2,8 @@
 # Builds either binary as a static, non-root, multi-arch image. The Go
 # toolchain runs on the build host's platform and cross-compiles, so arm64
 # images build without emulation. hack/build-images.sh wraps this:
-#   docker build -t kubesentry:dev .
-#   docker build -t kubesentry-agent:dev --build-arg CMD=agent .
+#   docker build -t kunion:dev .
+#   docker build -t kunion-agent:dev --build-arg CMD=agent .
 #   docker buildx build --platform linux/amd64,linux/arm64 --build-arg VERSION=v0.1.0 ...
 FROM --platform=$BUILDPLATFORM golang:1.27 AS build
 ARG TARGETOS TARGETARCH
@@ -27,10 +27,10 @@ ARG CMD=server
 ARG VERSION=dev
 ARG REVISION=""
 ARG CREATED=""
-LABEL org.opencontainers.image.title="kubesentry-${CMD}" \
-      org.opencontainers.image.description="kubesentry ${CMD}: self-hosted Kubernetes observability dashboard" \
-      org.opencontainers.image.source="https://github.com/ByronGary/kubesentry" \
-      org.opencontainers.image.url="https://github.com/ByronGary/kubesentry" \
+LABEL org.opencontainers.image.title="kunion-${CMD}" \
+      org.opencontainers.image.description="kunion ${CMD}: self-hosted Kubernetes observability dashboard" \
+      org.opencontainers.image.source="https://github.com/ByronGary/kunion" \
+      org.opencontainers.image.url="https://github.com/ByronGary/kunion" \
       org.opencontainers.image.version="${VERSION}" \
       org.opencontainers.image.revision="${REVISION}" \
       org.opencontainers.image.created="${CREATED}" \

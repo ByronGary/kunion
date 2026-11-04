@@ -1,0 +1,3 @@
+Error: execution error at (kunion/templates/deployment.yaml:1:4): kunion: incidents.investigator sends a redacted digest of each investigated incident, and the logs, events, audit and CloudTrail records the starting user may see, to bedrock. Set incidents.investigator.acknowledgeDataEgress=true to accept that.
+
+Use --debug flag to render out invalid YAML

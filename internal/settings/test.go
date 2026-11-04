@@ -3,7 +3,7 @@ package settings
 import "time"
 
 // TestResult is a connection test's outcome (internal/llm's ProbeResult as
-// the Settings page shows it): who kubesentry is to AWS, where the request
+// the Settings page shows it): who KUnion is to AWS, where the request
 // went, and what failed. It never holds a provider's response body beyond
 // the API's short error message.
 type TestResult struct {

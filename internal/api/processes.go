@@ -7,9 +7,9 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/ByronGary/kubesentry/internal/auth"
-	"github.com/ByronGary/kubesentry/internal/metrics"
-	"github.com/ByronGary/kubesentry/internal/procmon"
+	"github.com/ByronGary/kunion/internal/auth"
+	"github.com/ByronGary/kunion/internal/metrics"
+	"github.com/ByronGary/kunion/internal/procmon"
 )
 
 // ProcessBackend stores reports from node agents and answers per-pod queries.
@@ -151,7 +151,7 @@ func (s *Server) agents(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, out)
 }
 
-// countReports feeds kubesentry_agent_reports_total{code}, including
+// countReports feeds kunion_agent_reports_total{code}, including
 // reports the token guard refuses.
 func countReports(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

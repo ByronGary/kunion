@@ -11,13 +11,13 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ByronGary/kubesentry/internal/alerts"
-	"github.com/ByronGary/kubesentry/internal/audit"
-	"github.com/ByronGary/kubesentry/internal/auth"
-	"github.com/ByronGary/kubesentry/internal/detectors"
-	"github.com/ByronGary/kubesentry/internal/model"
-	"github.com/ByronGary/kubesentry/internal/procmon"
-	"github.com/ByronGary/kubesentry/internal/snapshot"
+	"github.com/ByronGary/kunion/internal/alerts"
+	"github.com/ByronGary/kunion/internal/audit"
+	"github.com/ByronGary/kunion/internal/auth"
+	"github.com/ByronGary/kunion/internal/detectors"
+	"github.com/ByronGary/kunion/internal/model"
+	"github.com/ByronGary/kunion/internal/procmon"
+	"github.com/ByronGary/kunion/internal/snapshot"
 )
 
 // grantReviewer answers SubjectAccessReviews from a fixed table of
@@ -63,7 +63,7 @@ func tenantInventory() model.Inventory {
 		owners := map[string]string{"team-a": "team-alpha", "team-b": "team-beta"}
 		n := model.Namespace{Name: ns}
 		if o := owners[ns]; o != "" {
-			n.Annotations = map[string]string{"kubesentry.io/owner": o}
+			n.Annotations = map[string]string{"kunion.io/owner": o}
 		}
 		if ns == "team-b" {
 			n.Labels = map[string]string{"environment": "production"}
@@ -107,8 +107,8 @@ func tenantInventory() model.Inventory {
 	inv.RBAC = model.RBAC{
 		Roles: []model.Role{
 			{Kind: "ClusterRole", Name: "view", Rules: []model.PolicyRule{{APIGroups: []string{""}, Resources: []string{"pods"}, Verbs: []string{"get", "list"}}}},
-			{Kind: "ClusterRole", Name: "kubesentry-viewer", Rules: []model.PolicyRule{
-				{APIGroups: []string{"kubesentry.io"}, Resources: []string{"auditevents", "processes"}, Verbs: []string{"get", "list"}}}},
+			{Kind: "ClusterRole", Name: "kunion-viewer", Rules: []model.PolicyRule{
+				{APIGroups: []string{"kunion.io"}, Resources: []string{"auditevents", "processes"}, Verbs: []string{"get", "list"}}}},
 			{Kind: "ClusterRole", Name: "cluster-admin", Rules: []model.PolicyRule{{APIGroups: []string{"*"}, Resources: []string{"*"}, Verbs: []string{"*"}}}},
 			{Kind: "ClusterRole", Name: "rbac-reader", Rules: []model.PolicyRule{
 				{APIGroups: []string{"rbac.authorization.k8s.io"}, Resources: []string{"rolebindings"}, Verbs: []string{"list"}}}},
@@ -117,7 +117,7 @@ func tenantInventory() model.Inventory {
 			// The reviewer confirms this one only where a test grants it.
 			{Kind: "RoleBinding", Namespace: "team-a", Name: "alice-rbac", RoleKind: "ClusterRole", RoleName: "rbac-reader", Subjects: []model.Subject{{Kind: "User", Name: "alice"}}},
 			{Kind: "RoleBinding", Namespace: "team-a", Name: "alice-view", RoleKind: "ClusterRole", RoleName: "view", Subjects: []model.Subject{{Kind: "User", Name: "alice"}}},
-			{Kind: "RoleBinding", Namespace: "team-a", Name: "alice-ks", RoleKind: "ClusterRole", RoleName: "kubesentry-viewer", Subjects: []model.Subject{{Kind: "User", Name: "alice"}}},
+			{Kind: "RoleBinding", Namespace: "team-a", Name: "alice-ks", RoleKind: "ClusterRole", RoleName: "kunion-viewer", Subjects: []model.Subject{{Kind: "User", Name: "alice"}}},
 			{Kind: "RoleBinding", Namespace: "team-b", Name: "alice-stale", RoleKind: "ClusterRole", RoleName: "view", Subjects: []model.Subject{{Kind: "User", Name: "alice"}}},
 			{Kind: "RoleBinding", Namespace: "team-b", Name: "bob-view", RoleKind: "ClusterRole", RoleName: "view", Subjects: []model.Subject{{Kind: "User", Name: "bob"}}},
 			{Kind: "ClusterRoleBinding", Name: "erin-admin", RoleKind: "ClusterRole", RoleName: "cluster-admin", Subjects: []model.Subject{{Kind: "User", Name: "erin"}}},
@@ -623,7 +623,7 @@ func TestResponseCacheIsolatesCallers(t *testing.T) {
 	for _, path := range []string{"/api/v1/pods", "/api/v1/workloads", "/api/v1/storage", "/api/v1/security", "/api/v1/nodes", "/api/v1/certificates", "/api/v1/overview"} {
 		for i := 0; i < 2; i++ {
 			rec := getAs(t, h, "alice", path, nil)
-			if i == 1 && rec.Header().Get("X-Kubesentry-Cache") != "hit" {
+			if i == 1 && rec.Header().Get("X-Kunion-Cache") != "hit" {
 				t.Errorf("%s: second request was not served from the cache", path)
 			}
 		}

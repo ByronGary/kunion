@@ -113,7 +113,7 @@ func TestNodesFollowTheFakeNodeConvention(t *testing.T) {
 		if o.Status.Addresses[0].Type != corev1.NodeInternalIP || o.Status.Addresses[0].Address != n.IP {
 			t.Fatalf("node %s: InternalIP must be set at creation", o.Name)
 		}
-		if o.Annotations["kwok.x-k8s.io/node"] != "fake" || o.Labels["type"] != "kwok" || o.Labels["kubesentry.io/stress"] != "true" {
+		if o.Annotations["kwok.x-k8s.io/node"] != "fake" || o.Labels["type"] != "kwok" || o.Labels["kunion.io/stress"] != "true" {
 			t.Fatalf("node %s: missing KWOK annotation or labels", o.Name)
 		}
 		if o.Spec.Taints[0] != KwokTaint || !strings.HasPrefix(o.Spec.ProviderID, "aws:///us-east-1") {

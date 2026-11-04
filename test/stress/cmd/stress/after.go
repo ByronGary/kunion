@@ -12,16 +12,16 @@ import (
 
 	"k8s.io/apimachinery/pkg/runtime"
 
-	"github.com/ByronGary/kubesentry/test/stress/internal/chaos"
-	"github.com/ByronGary/kubesentry/test/stress/internal/cwserve"
-	"github.com/ByronGary/kubesentry/test/stress/internal/gen"
-	"github.com/ByronGary/kubesentry/test/stress/internal/kc"
-	"github.com/ByronGary/kubesentry/test/stress/internal/ks"
-	"github.com/ByronGary/kubesentry/test/stress/internal/oidc"
-	"github.com/ByronGary/kubesentry/test/stress/internal/out"
-	"github.com/ByronGary/kubesentry/test/stress/internal/personas"
-	"github.com/ByronGary/kubesentry/test/stress/internal/plan"
-	"github.com/ByronGary/kubesentry/test/stress/internal/verify"
+	"github.com/ByronGary/kunion/test/stress/internal/chaos"
+	"github.com/ByronGary/kunion/test/stress/internal/cwserve"
+	"github.com/ByronGary/kunion/test/stress/internal/gen"
+	"github.com/ByronGary/kunion/test/stress/internal/kc"
+	"github.com/ByronGary/kunion/test/stress/internal/ks"
+	"github.com/ByronGary/kunion/test/stress/internal/oidc"
+	"github.com/ByronGary/kunion/test/stress/internal/out"
+	"github.com/ByronGary/kunion/test/stress/internal/personas"
+	"github.com/ByronGary/kunion/test/stress/internal/plan"
+	"github.com/ByronGary/kunion/test/stress/internal/verify"
 )
 
 // cmdOIDC serves the test issuer's discovery and JWKS.
@@ -110,7 +110,7 @@ func cmdPersonas(ctx context.Context, args []string) error {
 
 func cwOptions(fs *flag.FlagSet) *cwserve.Options {
 	o := &cwserve.Options{}
-	fs.StringVar(&o.LogGroup, "log-group", "/aws/eks/kind-kubesentry/cluster", "log group")
+	fs.StringVar(&o.LogGroup, "log-group", "/aws/eks/kind-kunion/cluster", "log group")
 	fs.Int64Var(&o.Events, "events", 1_000_000, "audit events")
 	fs.Float64Var(&o.Rate, "rate", 500, "events per second")
 	fs.Float64Var(&o.Duplicates, "duplicates", 0.005, "share logged twice")
@@ -139,7 +139,7 @@ func cmdVerifyCloudWatch(ctx context.Context, args []string) error {
 	fs := flag.NewFlagSet("verify-cloudwatch", flag.ExitOnError)
 	o := cwOptions(fs)
 	start := fs.String("start", "", "RFC 3339 time of event 0 (as given to cwfake)")
-	kctx := fs.String("context", "kind-kubesentry", "kube context")
+	kctx := fs.String("context", "kind-kunion", "kube context")
 	grace := fs.Duration("grace", 4*time.Minute, "ignore events newer than this (ingest delay, late delivery)")
 	window := fs.Duration("window", 2*time.Hour, "check only events of the last window (0: all; an endless tail is held in memory)")
 	dir := fs.String("out", "", "write cloudwatch.json here")
@@ -150,7 +150,7 @@ func cmdVerifyCloudWatch(ctx context.Context, args []string) error {
 		return err
 	}
 	o.Start = t
-	res, err := cwserve.Verify(ctx, *o, *kctx, "stress-pg", "postgres-0", "kubesentry", *grace, *window)
+	res, err := cwserve.Verify(ctx, *o, *kctx, "stress-pg", "postgres-0", "kunion", *grace, *window)
 	if err != nil {
 		return err
 	}
@@ -249,9 +249,9 @@ func cmdChaos(ctx context.Context, args []string) error {
 	rate := fs.Float64("firehose-rate", 1000, "audit events per second during the Postgres outage")
 	dur := fs.Duration("firehose-for", 4*time.Minute, "firehose duration")
 	name := fs.String("name", "chaos", "result file name (chaos.json, chaos.md)")
-	stopNode := fs.String("stop-node", "kubesentry-worker", "workerstop: kind node container to stop")
+	stopNode := fs.String("stop-node", "kunion-worker", "workerstop: kind node container to stop")
 	stopFor := fs.Duration("stop-for", 3*time.Minute, "workerstop: how long it stays stopped")
-	drainNode := fs.String("drain-node", "kubesentry-worker3", "drain: real worker to drain")
+	drainNode := fs.String("drain-node", "kunion-worker3", "drain: real worker to drain")
 	drainSel := fs.String("drain-selector", "app!=kwok-controller", "drain: pods kubectl drain may evict (KWOK's controller stays)")
 	level := fs.String("level", "L3", "rbacstorm: level whose team namespaces get the RoleBindings")
 	stormN := fs.Int("storm", 2000, "rbacstorm: RoleBindings")
@@ -280,8 +280,8 @@ func cmdChaos(ctx context.Context, args []string) error {
 			return err
 		}
 	}
-	agentTok, _ := kc.Secret(ctx, c.CS, "kubesentry", "kubesentry-agent", "token")
-	auditTok, _ := kc.Secret(ctx, c.CS, "kubesentry", "kubesentry-audit", "token")
+	agentTok, _ := kc.Secret(ctx, c.CS, "kunion", "kunion-agent", "token")
+	auditTok, _ := kc.Secret(ctx, c.CS, "kunion", "kunion-audit", "token")
 	l, err := plan.Get(*level)
 	if err != nil {
 		return err
@@ -308,7 +308,7 @@ func cmdChaos(ctx context.Context, args []string) error {
 		}
 	}
 	res, err := chaos.Run(ctx, chaos.Options{
-		CS: c.CS, Context: kf.Context, ProbeNode: "kubesentry-worker5", ControlPlane: "kubesentry-control-plane", Namespace: "kubesentry",
+		CS: c.CS, Context: kf.Context, ProbeNode: "kunion-worker5", ControlPlane: "kunion-control-plane", Namespace: "kunion",
 		AdminToken: mint("admin0@corp.example", []string{personas.GroupAdmins}), NobodyToken: mint("nobody@corp.example", nil),
 		AgentToken: strings.TrimSpace(agentTok), AuditToken: strings.TrimSpace(auditTok), CW: *cw,
 		Scenarios: splitList(*scen), PGDown: *pgDown, FirehoseRate: *rate, FirehoseFor: *dur,

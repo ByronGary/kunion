@@ -1,4 +1,4 @@
-// Command stress is kubesentry's stress and verification harness.
+// Command stress is KUnion's stress and verification harness.
 //
 //	stress gen          --level L1 [--delete]       create (or delete) a load level
 //	stress expected     --out DIR                   write expected.json for the tricky cases
@@ -29,21 +29,21 @@ import (
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/runtime/schema"
 
-	"github.com/ByronGary/kubesentry/test/stress/internal/agents"
-	"github.com/ByronGary/kubesentry/test/stress/internal/conn"
-	"github.com/ByronGary/kubesentry/test/stress/internal/firehose"
-	"github.com/ByronGary/kubesentry/test/stress/internal/gen"
-	"github.com/ByronGary/kubesentry/test/stress/internal/kc"
-	"github.com/ByronGary/kubesentry/test/stress/internal/ks"
-	"github.com/ByronGary/kubesentry/test/stress/internal/metricsim"
-	"github.com/ByronGary/kubesentry/test/stress/internal/oidc"
-	"github.com/ByronGary/kubesentry/test/stress/internal/out"
-	"github.com/ByronGary/kubesentry/test/stress/internal/personas"
-	"github.com/ByronGary/kubesentry/test/stress/internal/plan"
-	"github.com/ByronGary/kubesentry/test/stress/internal/report"
-	"github.com/ByronGary/kubesentry/test/stress/internal/tricky"
-	"github.com/ByronGary/kubesentry/test/stress/internal/users"
-	"github.com/ByronGary/kubesentry/test/stress/internal/verify"
+	"github.com/ByronGary/kunion/test/stress/internal/agents"
+	"github.com/ByronGary/kunion/test/stress/internal/conn"
+	"github.com/ByronGary/kunion/test/stress/internal/firehose"
+	"github.com/ByronGary/kunion/test/stress/internal/gen"
+	"github.com/ByronGary/kunion/test/stress/internal/kc"
+	"github.com/ByronGary/kunion/test/stress/internal/ks"
+	"github.com/ByronGary/kunion/test/stress/internal/metricsim"
+	"github.com/ByronGary/kunion/test/stress/internal/oidc"
+	"github.com/ByronGary/kunion/test/stress/internal/out"
+	"github.com/ByronGary/kunion/test/stress/internal/personas"
+	"github.com/ByronGary/kunion/test/stress/internal/plan"
+	"github.com/ByronGary/kunion/test/stress/internal/report"
+	"github.com/ByronGary/kunion/test/stress/internal/tricky"
+	"github.com/ByronGary/kunion/test/stress/internal/users"
+	"github.com/ByronGary/kunion/test/stress/internal/verify"
 )
 
 func usage() {
@@ -128,13 +128,13 @@ type common struct {
 
 func (c *common) register(fs *flag.FlagSet, qps float64, burst int) {
 	c.kube.Register(fs, qps, burst)
-	fs.StringVar(&c.base, "base", "http://kubesentry.kubesentry.svc:8080", "kubesentry base URL")
+	fs.StringVar(&c.base, "base", "http://kunion.kunion.svc:8080", "kunion base URL")
 	fs.StringVar(&c.outDir, "out", "/results", "results directory")
-	fs.StringVar(&c.apiToken, "api-token", "", "API token (default $KUBESENTRY_API_TOKEN, else secret kubesentry/kubesentry-api)")
-	fs.StringVar(&c.auditToken, "audit-token", "", "audit webhook token (default $KUBESENTRY_AUDIT_TOKEN, else secret kubesentry/kubesentry-audit)")
-	fs.StringVar(&c.agentToken, "agent-token", "", "agent token (default $KUBESENTRY_AGENT_TOKEN, else secret kubesentry/kubesentry-agent)")
+	fs.StringVar(&c.apiToken, "api-token", "", "API token (default $KUNION_API_TOKEN, else secret kunion/kunion-api)")
+	fs.StringVar(&c.auditToken, "audit-token", "", "audit webhook token (default $KUNION_AUDIT_TOKEN, else secret kunion/kunion-audit)")
+	fs.StringVar(&c.agentToken, "agent-token", "", "agent token (default $KUNION_AGENT_TOKEN, else secret kunion/kunion-agent)")
 	fs.DurationVar(&c.timeout, "timeout", 120*time.Second, "per-request timeout")
-	fs.StringVar(&c.ingest, "ingest", "", "base URL for /agent/report and /audit/webhook (default: --base); the chart's is http://kubesentry-ingest.kubesentry.svc:8081")
+	fs.StringVar(&c.ingest, "ingest", "", "base URL for /agent/report and /audit/webhook (default: --base); the chart's is http://kunion-ingest.kunion.svc:8081")
 	fs.StringVar(&c.auth, "auth", "token", "how the harness authenticates to /api/: token (the shared API token) or jwt (a bearer JWT from the test issuer, through oauth2-proxy)")
 	fs.StringVar(&c.asEmail, "as", "admin0@corp.example", "with --auth=jwt: the email claim")
 	fs.StringVar(&c.asGroups, "as-groups", "stress:admins", "with --auth=jwt: comma-separated groups claim")
@@ -149,7 +149,7 @@ func (c *common) apiID(ctx context.Context, cl *kc.Clients) ks.Identity {
 		}
 		return id
 	}
-	return ks.Bearer{Token: c.token(ctx, cl, c.apiToken, "KUBESENTRY_API_TOKEN", "kubesentry-api")}
+	return ks.Bearer{Token: c.token(ctx, cl, c.apiToken, "KUNION_API_TOKEN", "kunion-api")}
 }
 
 func (c *common) jwt(ctx context.Context, cl *kc.Clients, email string, groups []string) (oidc.Bearer, error) {
@@ -187,7 +187,7 @@ func (c *common) token(ctx context.Context, cl *kc.Clients, flagVal, env, secret
 		return strings.TrimSpace(v)
 	}
 	if cl != nil {
-		if v, err := kc.Secret(ctx, cl.CS, "kubesentry", secret, "token"); err == nil {
+		if v, err := kc.Secret(ctx, cl.CS, "kunion", secret, "token"); err == nil {
 			return strings.TrimSpace(v)
 		}
 	}
@@ -291,15 +291,15 @@ func cmdConn(ctx context.Context, args []string) error {
 	fs := flag.NewFlagSet("connectivity", flag.ExitOnError)
 	var c common
 	c.register(fs, 20, 40)
-	svc := fs.String("kubesentry-svc", "kubesentry.kubesentry.svc.cluster.local:8080", "kubesentry web Service host:port probed from every node (the chart with oauth2-proxy: :4180)")
-	ops := fs.String("ops", "", "kubesentry ops base URL (/readyz, /metrics), e.g. http://kubesentry-ops.kubesentry.svc:9090")
+	svc := fs.String("kunion-svc", "kunion.kunion.svc.cluster.local:8080", "kunion web Service host:port probed from every node (the chart with oauth2-proxy: :4180)")
+	ops := fs.String("ops", "", "kunion ops base URL (/readyz, /metrics), e.g. http://kunion-ops.kunion.svc:9090")
 	prom := fs.String("prometheus", "http://kps-kube-prometheus-stack-prometheus.monitoring.svc:9090", "Prometheus URL")
 	_ = fs.Parse(args)
 	cl, err := c.kube.Connect()
 	if err != nil {
 		return err
 	}
-	res, err := conn.Run(ctx, cl.CS, conn.Options{Client: c.client(16), APIID: c.apiID(ctx, cl), KubesentrySvc: *svc, PrometheusURL: *prom, Timeout: 10 * time.Second,
+	res, err := conn.Run(ctx, cl.CS, conn.Options{Client: c.client(16), APIID: c.apiID(ctx, cl), KUnionSvc: *svc, PrometheusURL: *prom, Timeout: 10 * time.Second,
 		IngestURL: c.ingest, OpsURL: *ops})
 	if err != nil {
 		return err
@@ -377,7 +377,7 @@ func cmdUsers(ctx context.Context, args []string) error {
 		out.Logf("users: %d personas (JWT through oauth2-proxy)", len(ps))
 	} else {
 		// One shared token, as the baseline has.
-		tok := c.token(ctx, cl, c.apiToken, "KUBESENTRY_API_TOKEN", "kubesentry-api")
+		tok := c.token(ctx, cl, c.apiToken, "KUNION_API_TOKEN", "kunion-api")
 		opts.Identities = func(int) ks.Identity { return ks.Bearer{Token: tok} }
 	}
 	res := users.Run(ctx, opts)
@@ -459,7 +459,7 @@ func cmdAudit(ctx context.Context, args []string) error {
 		}
 	}
 	res := firehose.Run(ctx, firehose.Options{
-		Client: c.client(64), Ingest: c.ingestClient(64), AuditID: ks.Bearer{Label: "audit", Token: c.token(ctx, cl, c.auditToken, "KUBESENTRY_AUDIT_TOKEN", "kubesentry-audit")},
+		Client: c.client(64), Ingest: c.ingestClient(64), AuditID: ks.Bearer{Label: "audit", Token: c.token(ctx, cl, c.auditToken, "KUNION_AUDIT_TOKEN", "kunion-audit")},
 		APIID: c.apiID(ctx, cl), APIIDs: readers,
 		Total: *events, Rate: *rate, BatchSize: *batch, Workers: *workers, Namespaces: p.Stats.TeamNamespaces,
 		QueryReps: *reps, QueryConc: *conc, Seed: plan.Seed, Timeout: c.timeout, MaxRun: *maxRun,
@@ -480,7 +480,7 @@ func cmdAgents(ctx context.Context, args []string) error {
 	maxKB := fs.Int("max-kb", 150, "maximum report size")
 	check := fs.Int("check-pods", 100, "fake pods whose processes are fetched afterwards")
 	name := fs.String("name", "agents", "result file name")
-	fanout := fs.String("fanout", "", "headless ingest Service to post every report to each replica, as the chart's agents do (e.g. kubesentry-ingest-headless.kubesentry.svc)")
+	fanout := fs.String("fanout", "", "headless ingest Service to post every report to each replica, as the chart's agents do (e.g. kunion-ingest-headless.kunion.svc)")
 	gz := fs.Bool("gzip", false, "gzip report bodies (the new agent's default)")
 	_ = fs.Parse(args)
 	cl, err := c.kube.Connect()
@@ -488,7 +488,7 @@ func cmdAgents(ctx context.Context, args []string) error {
 		return err
 	}
 	res, err := agents.Run(ctx, cl.CS, agents.Options{
-		Client: c.client(2000), Ingest: c.ingestClient(2000), ID: ks.Bearer{Label: "agent", Token: c.token(ctx, cl, c.agentToken, "KUBESENTRY_AGENT_TOKEN", "kubesentry-agent")},
+		Client: c.client(2000), Ingest: c.ingestClient(2000), ID: ks.Bearer{Label: "agent", Token: c.token(ctx, cl, c.agentToken, "KUNION_AGENT_TOKEN", "kunion-agent")},
 		APIID: c.apiID(ctx, cl), Fanout: *fanout, Gzip: *gz,
 		Agents: *n, Interval: *interval, Jitter: *jitter, Surge: *surge, Duration: *dur,
 		MinBytes: *minKB << 10, MaxBytes: *maxKB << 10, Timeout: c.timeout, CheckPods: *check, Seed: plan.Seed,
@@ -531,8 +531,8 @@ func cmdReport(ctx context.Context, args []string) error {
 	dir := fs.String("dir", "", "run directory (results/<run>)")
 	level := fs.String("level", "", "level")
 	variant := fs.String("variant", "baseline", "baseline or after")
-	mem := fs.String("memory-limit", "", "kubesentry memory limit during the run")
-	cp := fs.String("control-plane", "kubesentry-control-plane", "kind control-plane container (API server audit log)")
+	mem := fs.String("memory-limit", "", "kunion memory limit during the run")
+	cp := fs.String("control-plane", "kunion-control-plane", "kind control-plane container (API server audit log)")
 	guard := fs.String("guard", "", "guard CSV (default <dir>/../guard.csv)")
 	skipAudit := fs.Bool("skip-audit-log", false, "do not read the API server audit log")
 	_ = fs.Parse(args)
@@ -560,7 +560,7 @@ func cmdReport(ctx context.Context, args []string) error {
 func cmdSummary(args []string) error {
 	fs := flag.NewFlagSet("summary", flag.ExitOnError)
 	outFile := fs.String("out", "test/stress/results/summary-tables.md", "output markdown")
-	title := fs.String("title", "kubesentry baseline stress test", "title")
+	title := fs.String("title", "kunion baseline stress test", "title")
 	_ = fs.Parse(args)
 	var reps []*report.Report
 	for _, d := range fs.Args() {

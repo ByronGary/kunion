@@ -22,7 +22,7 @@ const (
 const (
 	// TagApp is the display app: the first of the custom key,
 	// app.kubernetes.io/name, app, or the workload's name. Query.App matches it.
-	TagApp = "kubesentry.io/app"
+	TagApp = "kunion.io/app"
 	// TagService and TagIngress list the subject's Services and the Ingresses
 	// routing to them, comma-separated and sorted.
 	TagService = "service"

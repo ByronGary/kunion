@@ -66,7 +66,7 @@ export function IncidentDetail({ id, route, info }: { id: string; route: Route; 
           </Empty>
         </>
       ) : (
-        <Async state={state} what="the incident" busy="kubesentry is busy">
+        <Async state={state} what="the incident" busy="KUnion is busy">
           {(d) => <Body d={d} id={id} route={route} info={info} />}
         </Async>
       )}
@@ -356,7 +356,7 @@ function Body({ d, id, route, info }: { d: Detail; id: string; route: Route; inf
         {noCharts ? (
           <p className="muted">
             {seriesState === 'absent'
-              ? 'No metrics source is set up, so there are no charts: kubesentry draws memory and request rates from Prometheus.'
+              ? 'No metrics source is set up, so there are no charts: KUnion draws memory and request rates from Prometheus.'
               : seriesState?.startsWith('error')
                 ? `The metric series could not be read: ${seriesState.replace(/^error:?\s*/, '')}.`
                 : 'No metric samples for this workload in the window.'}

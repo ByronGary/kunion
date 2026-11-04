@@ -10,9 +10,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/ByronGary/kubesentry/internal/audit"
-	"github.com/ByronGary/kubesentry/internal/incidents"
-	"github.com/ByronGary/kubesentry/internal/model"
+	"github.com/ByronGary/kunion/internal/audit"
+	"github.com/ByronGary/kunion/internal/incidents"
+	"github.com/ByronGary/kunion/internal/model"
 )
 
 // IncidentSource is what the tools read about an incident.
@@ -191,7 +191,7 @@ var tools = []*tool{
 	},
 	{
 		name: ToolGetCloudTrailEvents,
-		desc: "Read the AWS CloudTrail write events kubesentry matched to this incident's resources (no new AWS calls), with the raw " +
+		desc: "Read the AWS CloudTrail write events KUnion matched to this incident's resources (no new AWS calls), with the raw " +
 			"record cut to 1 KiB. Filter by event name and time. Refs: cloudtrail:<id>.",
 		in: &schema{Type: "object", Props: []prop{
 			{"event_name", &schema{Type: "string", MaxLength: 128, Description: "e.g. AuthorizeSecurityGroupIngress."}},

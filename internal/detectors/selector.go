@@ -3,7 +3,7 @@ package detectors
 import (
 	"slices"
 
-	"github.com/ByronGary/kubesentry/internal/model"
+	"github.com/ByronGary/kunion/internal/model"
 )
 
 // MatchSelector reports whether labels satisfy sel, with Kubernetes semantics:

@@ -3,7 +3,7 @@ package snapshot
 import (
 	"time"
 
-	"github.com/ByronGary/kubesentry/internal/detectors"
+	"github.com/ByronGary/kunion/internal/detectors"
 )
 
 // The Overview's tiles and its history share these counters, so a tile and

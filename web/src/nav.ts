@@ -293,7 +293,7 @@ export function navReducer(s: NavState, a: NavAction): NavState {
   }
 }
 
-export const NAV_PREFS_KEY = 'kubesentry.sidebar'
+export const NAV_PREFS_KEY = 'kunion.sidebar'
 
 const FOLDABLE = new Set<string>(['cluster', 'health', 'security'])
 

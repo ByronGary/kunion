@@ -56,7 +56,7 @@ func TestSetupGoldens(t *testing.T) {
 	runtime.BedrockAPI, runtime.Model, runtime.Region = BedrockRuntime, "us.anthropic.claude-opus-5-5", "us-west-2"
 	anthropic := bedrock
 	anthropic.Provider = ProviderAnthropic
-	eks := Environment{Kind: EnvEKS, Cluster: "prod-eks", Region: "us-east-1", Platform: "eks", Namespace: "kubesentry", ServiceAccount: "kubesentry"}
+	eks := Environment{Kind: EnvEKS, Cluster: "prod-eks", Region: "us-east-1", Platform: "eks", Namespace: "kunion", ServiceAccount: "kunion"}
 	for _, tc := range []struct {
 		name string
 		in   SetupInput
@@ -65,7 +65,7 @@ func TestSetupGoldens(t *testing.T) {
 		// EKS with IRSA, the issuer unknown: the describe-cluster command
 		// and a placeholder.
 		{"eks-irsa-mantle", SetupInput{Env: eks, Settings: bedrock, DefaultRegion: "us-east-1",
-			Creds: Credentials{Kind: CredIRSA, RoleARN: "arn:aws:iam::111122223333:role/kubesentry", AccountID: "111122223333"}}, TabIRSA},
+			Creds: Credentials{Kind: CredIRSA, RoleARN: "arn:aws:iam::111122223333:role/kunion", AccountID: "111122223333"}}, TabIRSA},
 		// EKS with Pod Identity, InvokeModel through an inference profile,
 		// the issuer known.
 		{"eks-pod-identity-runtime", SetupInput{Env: func() Environment {
@@ -98,7 +98,7 @@ func TestSetupGoldens(t *testing.T) {
 }
 
 func TestSetupContent(t *testing.T) {
-	in := SetupInput{Env: Environment{Kind: EnvEKS, Cluster: "prod-eks", Namespace: "kubesentry", ServiceAccount: "kubesentry"},
+	in := SetupInput{Env: Environment{Kind: EnvEKS, Cluster: "prod-eks", Namespace: "kunion", ServiceAccount: "kunion"},
 		Settings: helmDefaults(), DefaultRegion: "us-east-1", Creds: Credentials{Kind: CredIRSA}}
 	all := func(tb Tab) string {
 		var b strings.Builder
@@ -110,8 +110,8 @@ func TestSetupContent(t *testing.T) {
 	irsa := all(tab(Setup(in), TabIRSA))
 	for _, want := range []string{"bedrock-mantle:CreateInference", "arn:aws:bedrock-mantle:us-east-1:<ACCOUNT_ID>:project/*",
 		"com.amazonaws.us-east-1.bedrock-mantle", "--private-dns-enabled", "--port 443", "aws eks describe-cluster --name prod-eks",
-		"cluster.identity.oidc.issuer", "<OIDC_ISSUER>:sub", "system:serviceaccount:kubesentry:kubesentry", "sts:AssumeRoleWithWebIdentity",
-		"eks.amazonaws.com/role-arn: arn:aws:iam::<ACCOUNT_ID>:role/kubesentry-investigator", "anthropic.claude-opus-5\""} {
+		"cluster.identity.oidc.issuer", "<OIDC_ISSUER>:sub", "system:serviceaccount:kunion:kunion", "sts:AssumeRoleWithWebIdentity",
+		"eks.amazonaws.com/role-arn: arn:aws:iam::<ACCOUNT_ID>:role/kunion-investigator", "anthropic.claude-opus-5\""} {
 		if !strings.Contains(irsa, want) {
 			t.Errorf("IRSA steps lack %q", want)
 		}
@@ -120,7 +120,7 @@ func TestSetupContent(t *testing.T) {
 	pi := all(tab(Setup(in), TabPodIdentity))
 	for _, want := range []string{"bedrock:InvokeModelWithResponseStream", "arn:aws:bedrock:us-east-1::foundation-model/anthropic.claude-opus-5-5",
 		"com.amazonaws.us-east-1.bedrock-runtime", "pods.eks.amazonaws.com", "sts:TagSession",
-		"aws eks create-pod-identity-association --region us-east-1 --cluster-name prod-eks", "--service-account kubesentry"} {
+		"aws eks create-pod-identity-association --region us-east-1 --cluster-name prod-eks", "--service-account kunion"} {
 		if !strings.Contains(pi, want) {
 			t.Errorf("Pod Identity steps lack %q", want)
 		}
@@ -129,13 +129,13 @@ func TestSetupContent(t *testing.T) {
 		t.Error("fallback off, but the fallback model is in the policy")
 	}
 	out := all(tab(Setup(in), TabOutsideEKS))
-	for _, want := range []string{"aws sso login --profile <PROFILE>", "kubectl -n kubesentry create secret generic kubesentry-aws", "secretKeyRef"} {
+	for _, want := range []string{"aws sso login --profile <PROFILE>", "kubectl -n kunion create secret generic kunion-aws", "secretKeyRef"} {
 		if !strings.Contains(out, want) {
 			t.Errorf("outside-EKS steps lack %q", want)
 		}
 	}
 	an := all(tab(Setup(in), TabAnthropic))
-	for _, want := range []string{"kubesentry-anthropic", "existingSecret: kubesentry-anthropic", "api.anthropic.com"} {
+	for _, want := range []string{"kunion-anthropic", "existingSecret: kunion-anthropic", "api.anthropic.com"} {
 		if !strings.Contains(an, want) {
 			t.Errorf("Anthropic steps lack %q", want)
 		}

@@ -9,11 +9,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ByronGary/kubesentry/internal/audit"
-	"github.com/ByronGary/kubesentry/internal/auth"
-	"github.com/ByronGary/kubesentry/internal/detectors"
-	"github.com/ByronGary/kubesentry/internal/model"
-	"github.com/ByronGary/kubesentry/internal/snapshot"
+	"github.com/ByronGary/kunion/internal/audit"
+	"github.com/ByronGary/kunion/internal/auth"
+	"github.com/ByronGary/kunion/internal/detectors"
+	"github.com/ByronGary/kunion/internal/model"
+	"github.com/ByronGary/kunion/internal/snapshot"
 )
 
 // leakMetrics adds the background leak report to fakeMetrics.
@@ -189,10 +189,10 @@ func TestOverviewResponseCacheIsolatesCallers(t *testing.T) {
 	s := tenantServer(t)
 	h := s.Handler()
 	_, rec := getOverview(t, h, "alice", "/api/v1/overview")
-	if rec.Header().Get("X-Kubesentry-Cache") != "miss" {
-		t.Errorf("first request: cache %q", rec.Header().Get("X-Kubesentry-Cache"))
+	if rec.Header().Get("X-Kunion-Cache") != "miss" {
+		t.Errorf("first request: cache %q", rec.Header().Get("X-Kunion-Cache"))
 	}
-	if _, rec := getOverview(t, h, "alice", "/api/v1/overview"); rec.Header().Get("X-Kubesentry-Cache") != "hit" {
+	if _, rec := getOverview(t, h, "alice", "/api/v1/overview"); rec.Header().Get("X-Kunion-Cache") != "hit" {
 		t.Error("the second request was not served from the cache")
 	}
 	for _, user := range []string{"bob", "carol"} {
@@ -214,7 +214,7 @@ func TestOverviewResponseCacheIsolatesCallers(t *testing.T) {
 	// A cached overview ages out with its window, so health and activity stay fresh.
 	later := now.Add(overviewCacheWindow)
 	s.Now = func() time.Time { return later }
-	if _, rec := getOverview(t, h, "alice", "/api/v1/overview"); rec.Header().Get("X-Kubesentry-Cache") != "miss" {
+	if _, rec := getOverview(t, h, "alice", "/api/v1/overview"); rec.Header().Get("X-Kunion-Cache") != "miss" {
 		t.Error("an overview from an earlier window was served")
 	}
 }
@@ -230,7 +230,7 @@ func attentionServer() *Server {
 		{Name: "n-up", Ready: true},
 		{Name: "n-down", Ready: false, Conditions: []model.Condition{{Type: "Ready", Status: "Unknown", Message: "Kubelet stopped posting node status.", LastTransition: now.Add(-2 * time.Hour)}}},
 	}
-	inv.Namespaces = []model.Namespace{{Name: "shop", Annotations: map[string]string{"kubesentry.io/owner": "team-shop"}}}
+	inv.Namespaces = []model.Namespace{{Name: "shop", Annotations: map[string]string{"kunion.io/owner": "team-shop"}}}
 	dep := func(ns, name string, desired, ready int32) {
 		inv.Workloads = append(inv.Workloads, model.Workload{Kind: "Deployment", Namespace: ns, Name: name, Desired: desired, Ready: ready,
 			Updated: desired, Available: ready, Selector: &model.LabelSelector{MatchLabels: map[string]string{"app": name}}, Created: old})

@@ -14,7 +14,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ByronGary/kubesentry/internal/investigate"
+	"github.com/ByronGary/kunion/internal/investigate"
 )
 
 // ---- a fake Messages API ----

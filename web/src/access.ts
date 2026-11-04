@@ -84,10 +84,10 @@ const HIDDEN: Record<Capability, string> = {
   clusterAudit: 'Events without a namespace (cluster-scoped objects) are hidden: they need cluster-wide audit access.',
   agents: 'Agent status is hidden: it needs cluster-wide access.',
   podLogs: 'Logs are hidden: your access does not include pod logs (get pods/log) in this namespace.',
-  cloudtrail: 'CloudTrail changes are hidden: they need the kubesentry CloudTrail viewer role.',
-  alertsUpdate: 'Ack and silence are unavailable: they need the kubesentry alerts responder role.',
-  investigate: 'Investigate is unavailable: it needs the kubesentry investigator role.',
-  settings: 'Settings are hidden: they need the kubesentry settings admin role (update settings.kubesentry.io, cluster-wide).',
+  cloudtrail: 'CloudTrail changes are hidden: they need the KUnion CloudTrail viewer role.',
+  alertsUpdate: 'Ack and silence are unavailable: they need the KUnion alerts responder role.',
+  investigate: 'Investigate is unavailable: it needs the KUnion investigator role.',
+  settings: 'Settings are hidden: they need the KUnion settings admin role (update settings.kunion.io, cluster-wide).',
 }
 
 /** Note for a section hidden because the user lacks a capability. */
@@ -121,7 +121,7 @@ export function seesNothing(info: Info | undefined, count: number, complete: boo
 
 // Map default namespace.
 
-export const MAP_NS_KEY = 'kubesentry.mapNamespace'
+export const MAP_NS_KEY = 'kunion.mapNamespace'
 
 /** Per-namespace numbers a server may send with the map (proposed contract). */
 export interface NamespaceStat {

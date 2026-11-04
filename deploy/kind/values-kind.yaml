@@ -1,10 +1,10 @@
-# kubesentry on the local kind cluster from hack/kind-up.sh, through the Helm
-# chart. Reproduces deploy/kind/kubesentry.yaml + deploy/agent-daemonset.yaml:
+# kunion on the local kind cluster from hack/kind-up.sh, through the Helm
+# chart. Reproduces deploy/kind/kunion.yaml + deploy/agent-daemonset.yaml:
 #
-#   hack/build-images.sh --kind            # kubesentry:dev and kubesentry-agent:dev into kind
-#   kubectl create namespace kubesentry
-#   kubectl label namespace kubesentry pod-security.kubernetes.io/enforce=privileged
-#   helm upgrade --install kubesentry charts/kubesentry -n kubesentry -f deploy/kind/values-kind.yaml
+#   hack/build-images.sh --kind            # kunion:dev and kunion-agent:dev into kind
+#   kubectl create namespace kunion
+#   kubectl label namespace kunion pod-security.kubernetes.io/enforce=privileged
+#   helm upgrade --install kunion charts/kunion -n kunion -f deploy/kind/values-kind.yaml
 #
 # Dev-cluster settings, not for production:
 #   - The server runs on the control-plane node as uid 0 with a hostPath mount,
@@ -15,19 +15,19 @@
 # Switching a cluster that runs the kustomize manifests: remove what they
 # created, except the Namespace and the token Secrets, then let Helm adopt the
 # Secrets so the tokens stay the same (the chart's lookup keeps their values):
-#   kubectl -n kubesentry delete --ignore-not-found deployment/kubesentry service/kubesentry \
-#     serviceaccount/kubesentry daemonset/kubesentry-agent serviceaccount/kubesentry-agent
-#   kubectl delete --ignore-not-found clusterrole/kubesentry clusterrolebinding/kubesentry
-#   for s in kubesentry-api kubesentry-agent kubesentry-audit; do
-#     kubectl -n kubesentry label secret "$s" app.kubernetes.io/managed-by=Helm --overwrite
-#     kubectl -n kubesentry annotate secret "$s" --overwrite \
-#       meta.helm.sh/release-name=kubesentry meta.helm.sh/release-namespace=kubesentry
+#   kubectl -n kunion delete --ignore-not-found deployment/kunion service/kunion \
+#     serviceaccount/kunion daemonset/kunion-agent serviceaccount/kunion-agent
+#   kubectl delete --ignore-not-found clusterrole/kunion clusterrolebinding/kunion
+#   for s in kunion-api kunion-agent kunion-audit; do
+#     kubectl -n kunion label secret "$s" app.kubernetes.io/managed-by=Helm --overwrite
+#     kubectl -n kunion annotate secret "$s" --overwrite \
+#       meta.helm.sh/release-name=kunion meta.helm.sh/release-namespace=kunion
 #   done
 
-clusterName: kind-kubesentry
+clusterName: kind-kunion
 
 image:
-  repository: kubesentry
+  repository: kunion
   tag: dev
   pullPolicy: IfNotPresent
 
@@ -88,7 +88,7 @@ thresholds:
 agent:
   enabled: true
   image:
-    repository: kubesentry-agent
+    repository: kunion-agent
     tag: dev
     pullPolicy: IfNotPresent
   # KWOK fake nodes have no kubelet; an agent pod there would never run.

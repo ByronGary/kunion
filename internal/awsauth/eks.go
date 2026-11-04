@@ -29,7 +29,7 @@ const (
 	// presigned URL, base64url-encoded without padding.
 	EKSTokenPrefix = "k8s-aws-v1."
 	// EKSTokenLifetime is how long a token is reported valid. EKS accepts it
-	// for 15 minutes after it was signed; like `aws eks get-token`, kubesentry
+	// for 15 minutes after it was signed; like `aws eks get-token`, kunion
 	// counts a minute less, and replaces it a minute before that.
 	EKSTokenLifetime = 14 * time.Minute
 
@@ -136,7 +136,7 @@ func dnsSuffix(region string) string {
 	return "amazonaws.com"
 }
 
-// EKSCluster is what kubesentry needs from DescribeCluster to reach a
+// EKSCluster is what KUnion needs from DescribeCluster to reach a
 // cluster's API server.
 type EKSCluster struct {
 	Name, Endpoint, Version, Status string
@@ -149,7 +149,7 @@ const eksMaxResponse = 1 << 20
 
 // DescribeEKSCluster calls the EKS DescribeCluster API (GET /clusters/<name>,
 // IAM eks:DescribeCluster) for the API server endpoint and CA. It is a single
-// SigV4-signed request, so kubesentry needs no EKS SDK module for it.
+// SigV4-signed request, so KUnion needs no EKS SDK module for it.
 // opts.Service is ignored; opts.Base, when set, sends the request.
 func DescribeEKSCluster(ctx context.Context, name string, opts Options) (EKSCluster, error) {
 	if !eksClusterName.MatchString(name) {

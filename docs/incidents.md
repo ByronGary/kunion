@@ -2,7 +2,7 @@
 
 An incident is a workload in trouble, and everything around it on one time axis: its request rate, error ratio and memory, its restarts and OOM kills, its Kubernetes events, the deploys and edits made to it, the AWS changes that touch it, and its container logs. Only critical and warning problems open one.
 
-Take an app that receives too many requests while its memory climbs. kubesentry opens one incident for its Deployment with a `request-spike` and a `memory-spike`. It attaches the deploy made 20 minutes earlier and a security group change from CloudTrail, then shows the error lines the pods wrote a few minutes after the spike.
+Take an app that receives too many requests while its memory climbs. KUnion opens one incident for its Deployment with a `request-spike` and a `memory-spike`. It attaches the deploy made 20 minutes earlier and a security group change from CloudTrail, then shows the error lines the pods wrote a few minutes after the spike.
 
 Incidents are **dashboard only**: they never notify anyone. The alert findings (`docs/alerts.md`) keep notifying per finding, and each finding's episode shows up in its workload's incident as an `alert` signal. Once it has, the alert links to the incident: the Alertmanager annotation `incident_url` (with `-external-url`, from the next resend on) and `incidentId` in `GET /api/v1/alerts`. Each incident can be downloaded as an **agent-ready bundle**, a redacted, size-capped JSON or NDJSON file for an agent (or a person with `jq`). The optional AI investigator reads an incident and writes a report with cited evidence ([docs/investigator.md](investigator.md)).
 
@@ -72,7 +72,7 @@ Resolved incidents are kept for `retention` (7 days) and raw Kubernetes events f
 
 **How often each source is read:** metrics every minute (`interval`), alert episodes every 15 seconds, the audit store every minute, CloudTrail every 2 minutes, error-log counts every 2 minutes, and events as they arrive. The cluster view is compared after each rebuild. The first view after a replica takes over only sets a baseline, so it does not report every existing restart again.
 
-**CloudTrail matching.** An AWS change attaches when it names one of these identifiers, which kubesentry derives from the cluster:
+**CloudTrail matching.** An AWS change attaches when it names one of these identifiers, which KUnion derives from the cluster:
 
 - an EC2 instance ID, from a node's provider ID: the node and the workloads of the pods on it
 - a target group ARN, from a TargetGroupBinding (AWS Load Balancer Controller): the workloads behind the bound Service
@@ -87,7 +87,7 @@ Other events are dropped. Read-only calls are never fetched.
 - **Probes.** Every replica probes the request sources, the event permission (`list` and `watch` on `events`), each log source and CloudTrail at startup and every 10 minutes.
 - **Recovery.** `events` returns to `ok` on a successful probe, when the watch delivers events, or once the watch has stayed up 30 seconds. On the replica running the engine, a successful probe does not hide a watch that keeps failing; a failed watch is retried after 10 seconds, waiting twice as long after each quick failure, up to 5 minutes. `cloudtrail` returns to `ok` after a successful poll.
 - **Leadership.** Sources only the engine's replica updates (memory, audit, alerts, and the watch's and polls' errors) go back to their last probe, or their initial state, when that replica stops leading.
-- **Metrics.** `kubesentry_incident_source_up{source}` is 1 for `ok` and 0 for an error; an `absent` source has no sample. `kubesentry_incidents_leader` is 1 on the replica running the engine.
+- **Metrics.** `kunion_incident_source_up{source}` is 1 for `ok` and 0 for an error; an `absent` source has no sample. `kunion_incidents_leader` is 1 on the replica running the engine.
 
 ## 3. App and service tags, and related incidents
 
@@ -96,7 +96,7 @@ Each incident carries tags that tie it to an app:
 - **Label keys:** `app.kubernetes.io/name`, `app.kubernetes.io/instance`, `app.kubernetes.io/part-of`, `app.kubernetes.io/component`, `app` and `k8s-app`, plus a custom key of your own (`incidents.appLabel`, for example `example.com/system`). `incidents.appLabels` replaces the default keys; a trailing `*` keeps every key with that prefix on the workloads.
 - **Values** come from the workload's own labels, or else the most common value across its live pods.
 - **`service`** lists the Services that select the workload's pods (from EndpointSlices), and **`ingress`** the Ingresses routing to them.
-- **`kubesentry.io/app`** is the display app: the custom key's value, else `app.kubernetes.io/name`, else `app`, else the workload's name. The list's `app` filter matches it.
+- **`kunion.io/app`** is the display app: the custom key's value, else `app.kubernetes.io/name`, else `app`, else the workload's name. The list's `app` filter matches it.
 
 **Related incidents.** Two incidents are related when their time ranges overlap and they share the value of `app.kubernetes.io/part-of`, `app.kubernetes.io/instance` or the custom key, or a Service in the same namespace. The detail page lists them. A checkout API and its worker that both fail in the same minute are each an incident, and each points to the other.
 
@@ -165,16 +165,16 @@ A lane you may not see says so instead of looking empty. Each item adds what its
 
 ```bash
 curl -sS -H "Authorization: Bearer $TOKEN" \
-  "https://kubesentry.example.com/api/v1/incidents/$ID/bundle?format=ndjson" > incident.ndjson
+  "https://kunion.example.com/api/v1/incidents/$ID/bundle?format=ndjson" > incident.ndjson
 ```
 
-`GET /api/v1/incidents/{id}/bundle` returns everything kubesentry knows about one incident, for an agent to read: one JSON document, or with `?format=ndjson` one record per line. The schema is `kubesentry.io/incident-bundle/v1`. Responses carry `Content-Disposition: attachment` and `Cache-Control: no-store`. kubesentry's own AI investigator (off by default) builds its digest from the same bundle: see [docs/investigator.md](investigator.md).
+`GET /api/v1/incidents/{id}/bundle` returns everything KUnion knows about one incident, for an agent to read: one JSON document, or with `?format=ndjson` one record per line. The schema is `kunion.io/incident-bundle/v1`. Responses carry `Content-Disposition: attachment` and `Cache-Control: no-store`. KUnion's own AI investigator (off by default) builds its digest from the same bundle: see [docs/investigator.md](investigator.md).
 
 **The header** (the JSON document's top level, and the first NDJSON line):
 
 | Field | Meaning |
 |---|---|
-| `schema` | `kubesentry.io/incident-bundle/v1` |
+| `schema` | `kunion.io/incident-bundle/v1` |
 | `generatedAt`, `cluster` | when, and which cluster |
 | `incident` | the incident, as the list returns it |
 | `window` | `{from, to}`, the padded window, in UTC |
@@ -185,7 +185,7 @@ curl -sS -H "Authorization: Bearer $TOKEN" \
 **Records.** The JSON form has arrays `signals`, `metrics`, `events`, `logs`, `audit` and `cloudtrail`. In NDJSON each record is one line with a `kind`:
 
 ```json
-{"schema":"kubesentry.io/incident-bundle/v1","generatedAt":"2026-10-16T09:30:00Z","cluster":"prod-eks","incident":{"id":"…","subject":{"kind":"Deployment","namespace":"payments","name":"api"},"severity":"critical","peakSeverity":"critical","state":"open","pods":["api-7d9f8c6b5-x2x4z"],"types":["deploy","memory-spike","request-spike"],"counts":{"deploy":1,"memory-spike":2,"request-spike":1}},"window":{"from":"2026-10-16T08:55:00Z","to":"2026-10-16T09:30:00Z"},"complete":true}
+{"schema":"kunion.io/incident-bundle/v1","generatedAt":"2026-10-16T09:30:00Z","cluster":"prod-eks","incident":{"id":"…","subject":{"kind":"Deployment","namespace":"payments","name":"api"},"severity":"critical","peakSeverity":"critical","state":"open","pods":["api-7d9f8c6b5-x2x4z"],"types":["deploy","memory-spike","request-spike"],"counts":{"deploy":1,"memory-spike":2,"request-spike":1}},"window":{"from":"2026-10-16T08:55:00Z","to":"2026-10-16T09:30:00Z"},"complete":true}
 {"kind":"signal","id":"…","type":"request-spike","source":"metrics","role":"trigger","severity":"critical","start":"2026-10-16T09:00:00Z","subject":{…},"object":{"kind":"Service","namespace":"payments","name":"api"},"title":"api requests at 412.0/s, 4.6x the baseline of 90.0/s","value":412,"baseline":90,"threshold":180,"attrs":{"source":"nginx","ratio":"4.6","window":"5m0s","baselineWindow":"1h0m0s"}}
 {"kind":"metric","metric":"memory","label":"api-7d9f8c6b5-x2x4z/api","unit":"bytes","source":"prometheus","points":[[1792141200000,512000000],…]}
 {"kind":"event","uid":"…","type":"Warning","reason":"Unhealthy","message":"Readiness probe failed: …","count":14,"firstSeen":"…","lastSeen":"…","regarding":{"kind":"Pod","namespace":"payments","name":"api-7d9f8c6b5-x2x4z"}}
@@ -224,7 +224,7 @@ Keys appear only when they have a value. Signals do not carry the PromQL they ca
 
 ## 7. Permissions
 
-kubesentry only reads. Users see incidents through their own Kubernetes RBAC, checked with SubjectAccessReviews as everywhere else:
+KUnion only reads. Users see incidents through their own Kubernetes RBAC, checked with SubjectAccessReviews as everywhere else:
 
 | To see | They need |
 |---|---|
@@ -232,16 +232,16 @@ kubesentry only reads. Users see incidents through their own Kubernetes RBAC, ch
 | node incidents, and events about nodes | `list nodes`, cluster-wide |
 | an incident's container logs | **`get pods/log` in its namespace**: what `kubectl logs` needs, whichever source the lines come from. The built-in `view`, `edit` and `admin` roles already grant it. The chart also creates `<release>-logs-viewer` for users with narrower roles |
 | changes by people (audit) | `<release>-audit-viewer` in the namespace (`docs/deploy-eks.md`, section 8) |
-| AWS changes (CloudTrail) | **`<release>-cloudtrail-viewer`**, bound with a ClusterRoleBinding: `list cloudtrail.kubesentry.io`, a virtual resource |
+| AWS changes (CloudTrail) | **`<release>-cloudtrail-viewer`**, bound with a ClusterRoleBinding: `list cloudtrail.kunion.io`, a virtual resource |
 
 ```bash
-kubectl create clusterrolebinding kubesentry-cloudtrail-platform \
-  --clusterrole=kubesentry-cloudtrail-viewer --group=platform-admins
+kubectl create clusterrolebinding kunion-cloudtrail-platform \
+  --clusterrole=kunion-cloudtrail-viewer --group=platform-admins
 ```
 
 CloudTrail records name AWS principals and resources across the account. The viewer role is therefore cluster-wide, and not part of `view` unless you add it: `rbac.viewerRoles.cloudtrailViewer.aggregateTo: [admin]` lets cluster-wide admins see them. An unknown incident ID, or one in a namespace you may not see, answers 404 without revealing whether it exists.
 
-**kubesentry's own ServiceAccount** gets these read-only additions from the chart:
+**KUnion's own ServiceAccount** gets these read-only additions from the chart:
 
 | Rule | When | Why |
 |---|---|---|
@@ -256,7 +256,7 @@ AWS permissions (CloudWatch Logs, CloudWatch metrics, CloudTrail) are in `docs/d
 
 ### EKS with Container Insights, the ALB and CloudTrail
 
-The setup in `charts/kubesentry/examples/values-eks.yaml`:
+The setup in `charts/kunion/examples/values-eks.yaml`:
 
 - Container logs go to CloudWatch through Container Insights (the `amazon-cloudwatch-observability` add-on).
 - Traffic arrives through the AWS Load Balancer Controller's ALB.
@@ -281,7 +281,7 @@ incidents:
 - **Memory** comes from Prometheus or AMP (`container_memory_working_set_bytes`), as for leak detection. The built-in `nginx` and `app` request profiles are read too, and are reported `absent` where those metrics do not exist.
 - **ALB metrics** come from `GetMetricData` with a `SEARCH` over `AWS/ApplicationELB` per target group of each TargetGroupBinding. The controller creates the bindings for Ingresses with `target-type: ip` or `instance`. They are read with a 2-minute lag (ALB metrics arrive 1 to 3 minutes late) and cached for 60 seconds.
 - **Logs from CloudWatch** stay readable after a pod is deleted. With `logs.mode: auto` and `logs.group` set, CloudWatch is read first and `pods/log` serves `source=kubernetes`. Streams named per pod can be read by prefix with `logs.streamPrefix`, for example `{namespace}.{pod}`; otherwise a filter pattern on `kubernetes.namespace_name` and `kubernetes.pod_name` selects the records.
-- **CloudTrail lookup** allows about 2 calls per second per account and region, shared with every other tool. kubesentry uses 1 (`cloudtrail.qps`) and backs off when throttled.
+- **CloudTrail lookup** allows about 2 calls per second per account and region, shared with every other tool. KUnion uses 1 (`cloudtrail.qps`) and backs off when throttled.
 - **A trail delivered to CloudWatch Logs** (an organization trail, say) is read instead with `cloudtrail.mode: logs` and `cloudtrail.logGroup`, filtered to `{ $.readOnly IS FALSE }` at the source. It counts against the `FilterLogEvents` quota instead of `LookupEvents`, and backs off together with the audit reader and the container logs. `cloudtrail.region` reads another region's CloudTrail.
 - **IAM:** `logs:FilterLogEvents` on the application (and trail) log group, `cloudwatch:GetMetricData` and `cloudwatch:ListMetrics`, and `cloudtrail:LookupEvents`. The policy is in `docs/deploy-eks.md`, section 3. With a restrictive network policy, egress on 443 must reach CloudWatch, CloudWatch Logs and CloudTrail, or their VPC endpoints.
 
@@ -300,7 +300,7 @@ incidents:
 - **`nginx`** reads `nginx_ingress_controller_requests` per backend Service. The namespace comes from `exported_namespace`, else `namespace`, and the status from `status`. Turn on the controller's metrics and ServiceMonitor (`controller.metrics.enabled=true`, `controller.metrics.serviceMonitor.enabled=true`).
 - **`app`** reads `http_requests_total` per pod, with the `namespace`, `pod` and `code` labels a ServiceMonitor or PodMonitor adds.
 - **`-prometheus-selector`** (`prometheus.selector`) applies to every request query, as to the memory queries.
-- **Other counters** need a profile. kubesentry builds the query from label names, never from PromQL you write:
+- **Other counters** need a profile. KUnion builds the query from label names, never from PromQL you write:
 
   ```yaml
   incidents:
@@ -323,10 +323,10 @@ incidents:
 
 ### Remote mode, from a laptop
 
-kubesentry runs incidents outside the cluster too (`docs/run-remote.md`, "Incidents"). The memory store is used, so incidents last as long as the process:
+KUnion runs incidents outside the cluster too (`docs/run-remote.md`, "Incidents"). The memory store is used, so incidents last as long as the process:
 
 ```bash
-kubesentry -kube-context prod-eks -auth-mode none -aws-region us-east-1 -cluster-name prod-eks \
+kunion -kube-context prod-eks -auth-mode none -aws-region us-east-1 -cluster-name prod-eks \
   -prometheus-url https://aps-workspaces.us-east-1.amazonaws.com/workspaces/ws-12345678-abcd-1234-abcd-123456789012 \
   -incidents -incident-alb -incident-logs cloudwatch -cloudtrail lookup
 ```
@@ -374,17 +374,17 @@ Incidents without an owner annotation on their namespace belong to `alerts.defau
 
 **Postgres connections.** The replica that holds a lock (CloudWatch reader, alerts, incidents) keeps one connection per lock besides `-pg-max-conns`. Size `max_connections` for replicas × `maxConns` + 3.
 
-**Monitoring kubesentry itself.** With `metrics.prometheusRule.enabled`, four rules watch the incidents' inputs: `KubesentryCloudTrailFailing`, `KubesentryIncidentEventsFailing`, `KubesentryIncidentLogsFailing` and `KubesentryIncidentSourceDown` (any other source in error on the replica running the engine for 15 minutes). Their runbooks are in `docs/monitoring-eks.md`, which also describes the dashboard's Incidents row. The metrics are `kubesentry_incidents{severity}`, `kubesentry_incident_signals_total{type}`, `kubesentry_k8s_events_total{result}`, `kubesentry_cloudtrail_events_total{result}`, `kubesentry_incident_log_fetches_total{source,result}`, `kubesentry_incident_source_up{source}`, `kubesentry_incidents_leader` and `kubesentry_dependency_up{dependency="cloudtrail"}`.
+**Monitoring KUnion itself.** With `metrics.prometheusRule.enabled`, four rules watch the incidents' inputs: `KUnionCloudTrailFailing`, `KUnionIncidentEventsFailing`, `KUnionIncidentLogsFailing` and `KUnionIncidentSourceDown` (any other source in error on the replica running the engine for 15 minutes). Their runbooks are in `docs/monitoring-eks.md`, which also describes the dashboard's Incidents row. The metrics are `kunion_incidents{severity}`, `kunion_incident_signals_total{type}`, `kunion_k8s_events_total{result}`, `kunion_cloudtrail_events_total{result}`, `kunion_incident_log_fetches_total{source,result}`, `kunion_incident_source_up{source}`, `kunion_incidents_leader` and `kunion_dependency_up{dependency="cloudtrail"}`.
 
 ## 10. Known limits
 
 Some of these only real AWS and EKS can settle:
 
 1. **ALB metrics.** `GetMetricData` with `SEARCH` is used over its JSON protocol, and whether `SEARCH` also needs `cloudwatch:ListMetrics` varies, so grant both. ALB metrics arrive 1 to 3 minutes late, so an ALB spike opens an incident a few minutes after it starts.
-2. **CloudTrail.** `LookupEvents` allows about 2 calls per second, shared by everything in the account and region; heavy use elsewhere slows kubesentry's reads. CloudTrail delivers events up to about 15 minutes late, which is why late changes still attach. Organization trails can be very large: read them from CloudWatch Logs (`cloudtrail.mode: logs`), where the filter runs at the source.
-3. **Container log formats** differ between Fluent Bit, Container Insights, the CloudWatch Observability add-on and Fluentd, and Fargate differs again. kubesentry reads the common fields (`log`, `kubernetes.pod_name`, `kubernetes.container_name`, `time` or `@timestamp`). For other layouts, `logs.streamPrefix` reads streams named per pod, or use `pods/log`.
+2. **CloudTrail.** `LookupEvents` allows about 2 calls per second, shared by everything in the account and region; heavy use elsewhere slows KUnion's reads. CloudTrail delivers events up to about 15 minutes late, which is why late changes still attach. Organization trails can be very large: read them from CloudWatch Logs (`cloudtrail.mode: logs`), where the filter runs at the source.
+3. **Container log formats** differ between Fluent Bit, Container Insights, the CloudWatch Observability add-on and Fluentd, and Fargate differs again. KUnion reads the common fields (`log`, `kubernetes.pod_name`, `kubernetes.container_name`, `time` or `@timestamp`). For other layouts, `logs.streamPrefix` reads streams named per pod, or use `pods/log`.
 4. **EKS Pod Identity** associations are not visible in Kubernetes, so CloudTrail changes to a role used through Pod Identity do not match a workload. Roles used through IRSA do.
-5. **Kubernetes events** expire after their TTL (one hour by default) and are rate-limited by the API server, so some are never seen, and only the replica running the engine watches them. Bursts are batched and de-duplicated by UID. A failed write is counted (`kubesentry_k8s_events_total{result="error"}`).
+5. **Kubernetes events** expire after their TTL (one hour by default) and are rate-limited by the API server, so some are never seen, and only the replica running the engine watches them. Bursts are batched and de-duplicated by UID. A failed write is counted (`kunion_k8s_events_total{result="error"}`).
 6. **Postgres connections:** each held lock takes one connection (section 9).
 7. **Redaction is best effort** (section 6).
 8. **Clocks** differ between Prometheus, CloudWatch and the Kubernetes nodes. Each source keeps its own timestamps, and the padding absorbs small offsets.

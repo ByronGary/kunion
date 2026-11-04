@@ -6,9 +6,9 @@ import (
 	"sync"
 	"time"
 
-	"github.com/ByronGary/kubesentry/internal/detectors"
-	"github.com/ByronGary/kubesentry/internal/model"
-	"github.com/ByronGary/kubesentry/internal/snapshot"
+	"github.com/ByronGary/kunion/internal/detectors"
+	"github.com/ByronGary/kunion/internal/model"
+	"github.com/ByronGary/kunion/internal/snapshot"
 )
 
 // t0 is the fixtures' clock.
@@ -58,7 +58,7 @@ func fixture() model.Inventory {
 	inv := model.Inventory{Unavailable: map[string]string{}}
 	inv.Namespaces = []model.Namespace{
 		{Name: "payments", Labels: map[string]string{"environment": "production"},
-			Annotations: map[string]string{"kubesentry.io/owner": "payments", "kubesentry.io/slack-channel": "#payments-alerts", "kubesentry.io/digest": "true"}},
+			Annotations: map[string]string{"kunion.io/owner": "payments", "kunion.io/slack-channel": "#payments-alerts", "kunion.io/digest": "true"}},
 		{Name: "team-a"},
 		{Name: "kube-system"},
 	}

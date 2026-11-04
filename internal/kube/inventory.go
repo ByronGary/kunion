@@ -18,7 +18,7 @@ import (
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 
-	"github.com/ByronGary/kubesentry/internal/model"
+	"github.com/ByronGary/kunion/internal/model"
 )
 
 // paginate calls list until the server stops returning a continue token.
@@ -524,7 +524,7 @@ func (s *Source) ListNamespaces(ctx context.Context) ([]model.Namespace, error) 
 }
 
 // convertNamespace keeps the namespace's labels and only the annotations
-// ann allows (kubesentry.io/* and the owner annotation).
+// ann allows (kunion.io/* and the owner annotation).
 func convertNamespace(n *corev1.Namespace, ann labelFilter) model.Namespace {
 	return model.Namespace{Name: n.Name, Phase: string(n.Status.Phase), Labels: n.Labels, Annotations: ann.filter(n.Annotations),
 		Created: n.CreationTimestamp.Time}

@@ -15,7 +15,7 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/ByronGary/kubesentry/internal/incidents"
+	"github.com/ByronGary/kunion/internal/incidents"
 )
 
 // Service defaults (docs/contracts.md: -investigator-per-hour,
@@ -38,7 +38,7 @@ const (
 	writeTimeout = 10 * time.Second
 )
 
-// Results counted by Hooks.OnResult (kubesentry_investigations_total).
+// Results counted by Hooks.OnResult (kunion_investigations_total).
 const (
 	ResultCompleted = "completed"
 	ResultRefused   = "refused"
@@ -55,19 +55,19 @@ const (
 // be nil. They must not block.
 type Hooks struct {
 	// OnResult counts each start that ended, or was turned away:
-	// kubesentry_investigations_total{provider,result}.
+	// kunion_investigations_total{provider,result}.
 	OnResult func(provider, result string)
 	// OnDuration observes a finished run's length:
-	// kubesentry_investigation_duration_seconds.
+	// kunion_investigation_duration_seconds.
 	OnDuration func(d time.Duration)
 	// OnRunning reports this replica's running jobs:
-	// kubesentry_investigations_running.
+	// kunion_investigations_running.
 	OnRunning func(n int)
 	// OnTokens counts each turn's tokens:
-	// kubesentry_investigation_tokens_total{provider,model,kind}.
+	// kunion_investigation_tokens_total{provider,model,kind}.
 	OnTokens func(provider, model string, u Usage)
 	// OnToolCall counts tool calls by result (ok, error, denied, invalid):
-	// kubesentry_investigation_tool_calls_total{tool,result}.
+	// kunion_investigation_tool_calls_total{tool,result}.
 	OnToolCall func(tool, result string)
 }
 

@@ -5,8 +5,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ByronGary/kubesentry/internal/metrics"
-	"github.com/ByronGary/kubesentry/internal/snapshot"
+	"github.com/ByronGary/kunion/internal/metrics"
+	"github.com/ByronGary/kunion/internal/snapshot"
 )
 
 func TestDependencyUpAndSnapshotHealth(t *testing.T) {

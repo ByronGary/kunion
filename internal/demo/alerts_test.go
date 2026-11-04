@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/ByronGary/kubesentry/internal/alerts"
+	"github.com/ByronGary/kunion/internal/alerts"
 )
 
 type demoAlertItem struct {

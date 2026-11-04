@@ -9,8 +9,8 @@ import (
 	"math/rand"
 	"time"
 
-	"github.com/ByronGary/kubesentry/internal/incidents"
-	"github.com/ByronGary/kubesentry/internal/model"
+	"github.com/ByronGary/kunion/internal/incidents"
+	"github.com/ByronGary/kunion/internal/model"
 )
 
 // Base is the reference time random data is spread after.

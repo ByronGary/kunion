@@ -126,7 +126,7 @@ func (n NodeSpec) Object() *corev1.Node {
 	p := n.Pool
 	labels := map[string]string{
 		"type":                             "kwok",
-		"kubesentry.io/stress":             "true",
+		"kunion.io/stress":                 "true",
 		"kubernetes.io/hostname":           n.Name,
 		"kubernetes.io/arch":               n.Instance.Arch,
 		"kubernetes.io/os":                 p.OS,

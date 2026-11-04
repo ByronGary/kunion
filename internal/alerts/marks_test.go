@@ -266,7 +266,7 @@ func TestEvaluatorOwnerBudget(t *testing.T) {
 	var alone []string
 	var digest *Alert
 	for i, a := range sent {
-		if a.Labels["kubesentry_digest"] == "true" {
+		if a.Labels["kunion_digest"] == "true" {
 			digest = &sent[i]
 			continue
 		}
@@ -319,7 +319,7 @@ func TestEvaluatorPromotionAndSilencedDigest(t *testing.T) {
 	_, sent = h.at(time.Minute)
 	var digest *Alert
 	for i, a := range sent {
-		if a.Labels["kubesentry_digest"] == "true" {
+		if a.Labels["kunion_digest"] == "true" {
 			digest = &sent[i]
 		}
 	}
@@ -362,7 +362,7 @@ func TestEvaluatorObjectOwners(t *testing.T) {
 		"workload-unhealthy/Pod/team-a/huge":       {"platform", false},
 	} {
 		f := h.finding(key)
-		_, hint := f.Labels["kubesentry_slack_channel"]
+		_, hint := f.Labels["kunion_slack_channel"]
 		if f.Owner != want.owner || f.Labels["owner"] != want.owner || hint != want.hint {
 			t.Errorf("%s: owner %q (label %q), hint %v; want %+v", key, f.Owner, f.Labels["owner"], hint, want)
 		}

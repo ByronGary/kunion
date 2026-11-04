@@ -1,4 +1,4 @@
-// Package verify compares what kubesentry reports with ground truth computed
+// Package verify compares what KUnion reports with ground truth computed
 // from the API server, and checks connectivity.
 package verify
 
@@ -7,11 +7,11 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/ByronGary/kubesentry/test/stress/internal/ks"
-	"github.com/ByronGary/kubesentry/test/stress/internal/truth"
+	"github.com/ByronGary/kunion/test/stress/internal/ks"
+	"github.com/ByronGary/kunion/test/stress/internal/truth"
 )
 
-// RelStats is precision and recall of one relation from one kubesentry source.
+// RelStats is precision and recall of one relation from one kunion source.
 type RelStats struct {
 	Relation  string   `json:"relation"`
 	Source    string   `json:"source"` // map, nodes, workloads, security
@@ -28,7 +28,7 @@ type RelStats struct {
 const sampleCap = 15
 
 // Compare scores observed edges against truth taken twice, before and after
-// kubesentry was queried, so objects that churned in between (CronJob runs,
+// KUnion was queried, so objects that churned in between (CronJob runs,
 // restarts) neither count against nor for it. req holds the edges in both
 // snapshots (recall is measured against them), all the edges in either
 // (an observed edge in all is correct). Sets hold "from|to" keys; only edges
@@ -126,7 +126,7 @@ func EdgeNamespace(e string) string {
 	return NamespaceOf(to)
 }
 
-// Observed is what kubesentry reported, as relations.
+// Observed is what kunion reported, as relations.
 type Observed struct {
 	Relations    map[string]map[string]bool // by source then relation: key "source/relation"
 	WorkloadPods map[string]int
@@ -260,7 +260,7 @@ func (o *Observed) AddWorkloads(w *ks.WorkloadsResponse) {
 
 // SecurityCheck is the pod check used to verify grouping: it fires for any
 // container without allowPrivilegeEscalation=false, so its subjects are
-// exactly the owners kubesentry groups pods under.
+// exactly the owners KUnion groups pods under.
 const SecurityCheck = "privilege-escalation"
 
 // AddSecurity records the subjects of pod findings for SecurityCheck.
@@ -279,7 +279,7 @@ type CountStats struct {
 	Accuracy  float64           `json:"accuracy"`
 	TruthPods int               `json:"truthPods"`
 	Observed  int               `json:"observedPods"`
-	Missing   int               `json:"missingWorkloads"` // listed by truth, absent from kubesentry
+	Missing   int               `json:"missingWorkloads"` // listed by truth, absent from kunion
 	Volatile  int               `json:"volatile"`         // count changed between the truth snapshots
 	ByKind    map[string][2]int `json:"byKind"`           // kind → [exact, total]
 	Wrong     []CountMismatch   `json:"wrongSample,omitempty"`
@@ -293,7 +293,7 @@ type CountMismatch struct {
 	Observed int    `json:"observed"`
 }
 
-// listedKinds are the workload kinds kubesentry's Workloads page lists today;
+// listedKinds are the workload kinds KUnion's Workloads page lists today;
 // other owners (ReplicaSets, custom resources) are compared through pod-owner.
 var listedKinds = map[string]bool{"Deployment": true, "StatefulSet": true, "DaemonSet": true, "Job": true, "CronJob": true}
 

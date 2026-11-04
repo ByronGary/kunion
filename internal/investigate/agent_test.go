@@ -8,9 +8,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ByronGary/kubesentry/internal/incidents"
-	"github.com/ByronGary/kubesentry/internal/investigate"
-	"github.com/ByronGary/kubesentry/internal/investigate/investigatetest"
+	"github.com/ByronGary/kunion/internal/incidents"
+	"github.com/ByronGary/kunion/internal/investigate"
+	"github.com/ByronGary/kunion/internal/investigate/investigatetest"
 )
 
 func run(t *testing.T, llm *investigatetest.ScriptedLLM, src *fakeSource, a investigate.Access, o investigate.Options) investigate.AgentResult {

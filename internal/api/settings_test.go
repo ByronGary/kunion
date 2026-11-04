@@ -10,9 +10,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ByronGary/kubesentry/internal/auth"
-	"github.com/ByronGary/kubesentry/internal/investigate"
-	"github.com/ByronGary/kubesentry/internal/settings"
+	"github.com/ByronGary/kunion/internal/auth"
+	"github.com/ByronGary/kunion/internal/investigate"
+	"github.com/ByronGary/kunion/internal/settings"
 )
 
 // fakeSettings is SettingsService over a real manager, with a canned
@@ -29,14 +29,14 @@ func (f *fakeSettings) Save(ctx context.Context, r settings.SaveRequest) (*setti
 	return f.m.Save(ctx, r)
 }
 func (f *fakeSettings) Context(context.Context) (settings.Environment, settings.Credentials) {
-	return settings.Environment{Kind: settings.EnvEKS, Cluster: "prod-eks", Region: "us-east-1", Namespace: "kubesentry", ServiceAccount: "kubesentry"},
-		settings.Credentials{Kind: settings.CredIRSA, RoleARN: "arn:aws:iam::111122223333:role/kubesentry", AccountID: "111122223333"}
+	return settings.Environment{Kind: settings.EnvEKS, Cluster: "prod-eks", Region: "us-east-1", Namespace: "kunion", ServiceAccount: "kunion"},
+		settings.Credentials{Kind: settings.CredIRSA, RoleARN: "arn:aws:iam::111122223333:role/kunion", AccountID: "111122223333"}
 }
 func (f *fakeSettings) Test(_ context.Context, s settings.Investigator) settings.TestResult {
 	f.mu.Lock()
 	f.tests = append(f.tests, s)
 	f.mu.Unlock()
-	return settings.TestResult{OK: true, Provider: s.Provider, Model: s.ModelID(), IdentityARN: "arn:aws:sts::111122223333:assumed-role/kubesentry/x"}
+	return settings.TestResult{OK: true, Provider: s.Provider, Model: s.ModelID(), IdentityARN: "arn:aws:sts::111122223333:assumed-role/kunion/x"}
 }
 
 func helmSettings() settings.Investigator {

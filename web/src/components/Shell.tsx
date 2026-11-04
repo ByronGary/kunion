@@ -25,21 +25,21 @@ import { IdentityMenu } from './Access'
 import { Icon } from './Icons'
 import { GlyphShape, Logo } from './ui'
 
-/** /info, plus the kubesentry version a newer server may send (not in the contract yet). */
+/** /info, plus the KUnion version a newer server may send (not in the contract yet). */
 type ServerInfo = Info & { version?: string }
 
 export type Theme = 'light' | 'dark' | 'auto'
 
 export function useTheme(): [Theme, () => void] {
   const [theme, setTheme] = useState<Theme>(() => {
-    const t = readString(localStore(), 'kubesentry.theme')
+    const t = readString(localStore(), 'kunion.theme')
     return t === 'light' || t === 'dark' ? t : 'auto'
   })
   useEffect(() => {
     const el = document.documentElement
     if (theme === 'auto') el.removeAttribute('data-theme')
     else el.setAttribute('data-theme', theme)
-    writeString(localStore(), 'kubesentry.theme', theme)
+    writeString(localStore(), 'kunion.theme', theme)
   }, [theme])
   const next = () => setTheme((t) => (t === 'auto' ? 'dark' : t === 'dark' ? 'light' : 'auto'))
   return [theme, next]
@@ -227,9 +227,9 @@ export function Sidebar({
       onClick={onClick}
     >
       <div className="side-head">
-        <a className="brand" href="#/" title={rail ? 'kubesentry' : undefined}>
+        <a className="brand" href="#/" title={rail ? 'KUnion' : undefined}>
           <Logo />
-          <span className={rail ? 'sr-only' : 'brand-name'}>kubesentry</span>
+          <span className={rail ? 'sr-only' : 'brand-name'}>KUnion</span>
         </a>
         {drawer ? (
           <button type="button" className="icon-btn" data-autofocus aria-label="Close menu" onClick={() => dispatch({ type: 'closeDrawer' })}>
@@ -295,7 +295,7 @@ export function Sidebar({
           <Icon name="theme" />
           <span className={rail ? 'sr-only' : undefined}>{themeText}</span>
         </button>
-        {version && !rail && <p className="side-version">kubesentry {version}</p>}
+        {version && !rail && <p className="side-version">KUnion {version}</p>}
       </div>
     </div>
   )
@@ -335,9 +335,9 @@ export function AppHeader({
           >
             <Icon name="menu" />
           </button>
-          <a className="brand" href="#/" title="kubesentry">
+          <a className="brand" href="#/" title="KUnion">
             <Logo />
-            <span className="sr-only">kubesentry</span>
+            <span className="sr-only">KUnion</span>
           </a>
         </>
       )}

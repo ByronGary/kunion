@@ -20,7 +20,7 @@ import (
 	"k8s.io/apimachinery/pkg/util/intstr"
 )
 
-// The fixtures carry everything a real API server sends that kubesentry
+// The fixtures carry everything a real API server sends that kunion
 // does not read (managed fields, last-applied annotations, env, probes, node
 // images, CSRs, ...) next to every field the conversions do read, so the
 // transform tests can show the first is dropped and the second survives.
@@ -239,10 +239,10 @@ func fixtureObjects() []runtime.Object {
 	}
 	nsApp := &corev1.Namespace{ObjectMeta: meta("", "app", "ns-app"), Spec: corev1.NamespaceSpec{Finalizers: []corev1.FinalizerName{"kubernetes"}},
 		Status: corev1.NamespaceStatus{Phase: corev1.NamespaceActive}}
-	nsApp.Labels["kubesentry.io/system"] = "false"
+	nsApp.Labels["kunion.io/system"] = "false"
 	nsApp.Labels["pod-security.kubernetes.io/enforce"] = "restricted"
-	nsApp.Annotations["kubesentry.io/owner"] = "team-payments"
-	nsApp.Annotations["kubesentry.io/slack-channel"] = "#payments"
+	nsApp.Annotations["kunion.io/owner"] = "team-payments"
+	nsApp.Annotations["kunion.io/slack-channel"] = "#payments"
 	nsApp.Annotations["example.com/owner"] = "payments@example.com"
 	nsSys := &corev1.Namespace{ObjectMeta: meta("", "kube-system", "ns-sys"), Status: corev1.NamespaceStatus{Phase: corev1.NamespaceActive}}
 
@@ -475,7 +475,7 @@ func certObjects() []runtime.Object {
 }
 
 // tgbObjects are AWS Load Balancer Controller TargetGroupBindings: one by
-// port number, one by port name, with the fields kubesentry does not read.
+// port number, one by port name, with the fields KUnion does not read.
 func tgbObjects() []runtime.Object {
 	tgb := func(ns, name, uid, arn string, port any) *unstructured.Unstructured {
 		return &unstructured.Unstructured{Object: map[string]any{

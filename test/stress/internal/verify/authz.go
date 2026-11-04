@@ -15,12 +15,12 @@ import (
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/client-go/kubernetes"
 
-	"github.com/ByronGary/kubesentry/test/stress/internal/ks"
-	"github.com/ByronGary/kubesentry/test/stress/internal/out"
-	"github.com/ByronGary/kubesentry/test/stress/internal/personas"
+	"github.com/ByronGary/kunion/test/stress/internal/ks"
+	"github.com/ByronGary/kunion/test/stress/internal/out"
+	"github.com/ByronGary/kunion/test/stress/internal/personas"
 )
 
-// capability mirrors kubesentry's auth capabilities (internal/auth/auth.go).
+// capability mirrors KUnion's auth capabilities (internal/auth/auth.go).
 type capability struct {
 	name       string
 	verb       string
@@ -31,10 +31,10 @@ type capability struct {
 
 var (
 	capPods        = capability{"pods", "list", "", "pods", true}
-	capProcesses   = capability{"processes", "get", "kubesentry.io", "processes", true}
-	capAudit       = capability{"audit", "list", "kubesentry.io", "auditevents", true}
+	capProcesses   = capability{"processes", "get", "kunion.io", "processes", true}
+	capAudit       = capability{"audit", "list", "kunion.io", "auditevents", true}
 	capRBAC        = capability{"rbac", "list", "rbac.authorization.k8s.io", "rolebindings", true}
-	clusterCaps    = []capability{{"nodes", "list", "", "nodes", false}, {"pvs", "list", "", "persistentvolumes", false}, {"storageClasses", "list", "storage.k8s.io", "storageclasses", false}, {"clusterRBAC", "list", "rbac.authorization.k8s.io", "clusterrolebindings", false}, {"clusterIssuers", "list", "cert-manager.io", "clusterissuers", false}, {"agents", "list", "kubesentry.io", "agents", false}, {"clusterAudit", "list", "kubesentry.io", "auditevents", false}}
+	clusterCaps    = []capability{{"nodes", "list", "", "nodes", false}, {"pvs", "list", "", "persistentvolumes", false}, {"storageClasses", "list", "storage.k8s.io", "storageclasses", false}, {"clusterRBAC", "list", "rbac.authorization.k8s.io", "clusterrolebindings", false}, {"clusterIssuers", "list", "cert-manager.io", "clusterissuers", false}, {"agents", "list", "kunion.io", "agents", false}, {"clusterAudit", "list", "kunion.io", "auditevents", false}}
 	namespacedCaps = []capability{capPods, capProcesses, capAudit, capRBAC}
 )
 
@@ -257,7 +257,7 @@ func Authz(ctx context.Context, cs kubernetes.Interface, o AuthzOptions) (*Authz
 	}
 	sort.Strings(namespaces)
 	// Pods per node and per namespace, for the node view's degradation rules.
-	// Like kubesentry's node view, finished pods count while they are recent
+	// Like KUnion's node view, finished pods count while they are recent
 	// (-recent-pod, 24h).
 	podsByNode := map[string]map[string]bool{} // node → namespaces of its pods
 	opts := metav1.ListOptions{Limit: 2000}
@@ -660,7 +660,7 @@ func out2ms(d time.Duration) float64 { return out.Ms(d) }
 func (r *AuthzResult) Markdown() string {
 	var b strings.Builder
 	fmt.Fprintf(&b, "# Authorization leaks (verify authz)\n\n%d personas checked in %.0fs: **%d leaks**, %d other problems.\n\n", len(r.Personas), r.Seconds, r.Leaks, r.Problems)
-	fmt.Fprintf(&b, "Truth comes from SubjectAccessReviews as each persona (list pods per namespace for namespaced data; kubesentry.io auditevents/processes; list rolebindings for RBAC findings; cluster-wide nodes, persistentvolumes, storageclasses, clusterrolebindings, clusterissuers, agents, auditevents). Every list route is then paged through as that persona; any item outside its scope is a leak. \"Problems\" are not leaks (e.g. less shown than RBAC allows, or an unexpected status).\n\n")
+	fmt.Fprintf(&b, "Truth comes from SubjectAccessReviews as each persona (list pods per namespace for namespaced data; kunion.io auditevents/processes; list rolebindings for RBAC findings; cluster-wide nodes, persistentvolumes, storageclasses, clusterrolebindings, clusterissuers, agents, auditevents). Every list route is then paged through as that persona; any item outside its scope is a leak. \"Problems\" are not leaks (e.g. less shown than RBAC allows, or an unexpected status).\n\n")
 	fmt.Fprintf(&b, "| Persona | Kind | pods ns | audit ns | rbac ns | cluster caps | leaks | problems |\n|---|---|---:|---:|---:|---|---:|---:|\n")
 	for _, p := range r.Personas {
 		var caps []string

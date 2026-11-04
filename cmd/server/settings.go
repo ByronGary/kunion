@@ -6,9 +6,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/ByronGary/kubesentry/internal/api"
-	"github.com/ByronGary/kubesentry/internal/llm"
-	"github.com/ByronGary/kubesentry/internal/settings"
+	"github.com/ByronGary/kunion/internal/api"
+	"github.com/ByronGary/kunion/internal/llm"
+	"github.com/ByronGary/kunion/internal/settings"
 )
 
 // settingsService serves the Settings page: the manager's state and saves,
@@ -37,7 +37,7 @@ func (s *settingsService) env(k string) string {
 	return os.Getenv(k)
 }
 
-// Context detects where kubesentry runs and where its AWS credentials come
+// Context detects where KUnion runs and where its AWS credentials come
 // from. It reads only the environment and the AWS config file's profile
 // names, never secret values.
 func (s *settingsService) Context(context.Context) (settings.Environment, settings.Credentials) {
@@ -52,7 +52,7 @@ func (s *settingsService) Context(context.Context) (settings.Environment, settin
 func (s *settingsService) environment() settings.Environment {
 	cfg := s.setup.cfg
 	e := settings.Environment{Cluster: cfg.clusterName, Region: defaultRegion(cfg), KubeContext: cfg.remote.kubeContext,
-		Namespace: s.env("POD_NAMESPACE"), ServiceAccount: s.env("KUBESENTRY_SERVICE_ACCOUNT"), OIDCIssuer: s.env("KUBESENTRY_OIDC_ISSUER")}
+		Namespace: s.env("POD_NAMESPACE"), ServiceAccount: s.env("KUNION_SERVICE_ACCOUNT"), OIDCIssuer: s.env("KUNION_OIDC_ISSUER")}
 	var platform, provider string
 	if s.setup.current != nil {
 		if v := s.setup.current(); v != nil {

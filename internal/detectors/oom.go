@@ -4,7 +4,7 @@ import (
 	"sort"
 	"time"
 
-	"github.com/ByronGary/kubesentry/internal/model"
+	"github.com/ByronGary/kunion/internal/model"
 )
 
 // OOMEvent is a container whose most recent termination was OOMKilled.

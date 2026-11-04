@@ -5,11 +5,11 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/ByronGary/kubesentry/internal/model"
+	"github.com/ByronGary/kunion/internal/model"
 )
 
 // Price returns what one GiB-month of sc costs and where the price came from.
-// The order is: the StorageClass's kubesentry.io/price-per-gib-month
+// The order is: the StorageClass's kunion.io/price-per-gib-month
 // annotation, ClassPrices by class name, "usage-billed" for UsageBilled
 // provisioners (EFS, FSx: no size-based estimate, ok false), EBSPrices by the
 // class's parameters.type for EBS provisioners, then DefaultPrice. ok is false

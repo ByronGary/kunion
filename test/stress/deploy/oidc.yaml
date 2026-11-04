@@ -7,14 +7,14 @@ apiVersion: v1
 kind: Namespace
 metadata:
   name: stress-oidc
-  labels: {kubesentry.io/stress: "true"}
+  labels: {kunion.io/stress: "true"}
 ---
 apiVersion: v1
 kind: Service
 metadata:
   name: oidc
   namespace: stress-oidc
-  labels: {app: oidc, kubesentry.io/stress: "true"}
+  labels: {app: oidc, kunion.io/stress: "true"}
 spec:
   selector: {app: oidc}
   ports:
@@ -25,22 +25,22 @@ kind: Deployment
 metadata:
   name: oidc
   namespace: stress-oidc
-  labels: {app: oidc, kubesentry.io/stress: "true"}
+  labels: {app: oidc, kunion.io/stress: "true"}
 spec:
   replicas: 1
   selector:
     matchLabels: {app: oidc}
   template:
     metadata:
-      labels: {app: oidc, kubesentry.io/stress: "true"}
+      labels: {app: oidc, kunion.io/stress: "true"}
     spec:
-      nodeSelector: {kubesentry.io/role: loadgen}
+      nodeSelector: {kunion.io/role: loadgen}
       tolerations:
-        - {key: kubesentry.io/loadgen, operator: Exists, effect: NoSchedule}
+        - {key: kunion.io/loadgen, operator: Exists, effect: NoSchedule}
       automountServiceAccountToken: false
       containers:
         - name: oidc
-          image: kubesentry-stress:dev
+          image: kunion-stress:dev
           imagePullPolicy: Never
           args: ["oidc", "--listen=:8443", "--key-file=/etc/oidc/key.pem"]
           ports:

@@ -31,7 +31,7 @@ jobs:
       postgres:
         image: postgres:17
         env:
-          POSTGRES_PASSWORD: kubesentry
+          POSTGRES_PASSWORD: kunion
         ports:
           - 5432:5432
         options: >-
@@ -41,7 +41,7 @@ jobs:
           --health-retries 20
     env:
       # internal/pgstore and the CloudWatch checkpoint tests run against it.
-      KUBESENTRY_TEST_PG_DSN: postgres://postgres:kubesentry@localhost:5432/postgres?sslmode=disable
+      KUNION_TEST_PG_DSN: postgres://postgres:kunion@localhost:5432/postgres?sslmode=disable
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -115,7 +115,7 @@ jobs:
           persist-credentials: false
       - uses: azure/setup-helm@9bc31f4ebc9c6b171d7bfbaa5d006ae7abdb4310 # v5.0.1
         with:
-          # The golden renders in charts/kubesentry/testdata come from this version.
+          # The golden renders in charts/kunion/testdata come from this version.
           version: v4.3.0
       - name: chart tests (lint, golden renders, refused configurations)
         run: hack/helm-test.sh

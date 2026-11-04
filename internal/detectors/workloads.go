@@ -6,7 +6,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/ByronGary/kubesentry/internal/model"
+	"github.com/ByronGary/kunion/internal/model"
 )
 
 // SummarizeWorkloads judges each workload from its status and the pods it

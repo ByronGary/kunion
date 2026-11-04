@@ -4,7 +4,7 @@
 // permissions, and submits a structured report (root cause with confidence,
 // timeline, read-only checks, evidence refs).
 //
-// Stdlib only (plus kubesentry's stdlib packages): the model is reached
+// Stdlib only (plus KUnion's stdlib packages): the model is reached
 // through the LLM interface, which internal/llm implements over the
 // Anthropic SDK; cmd/server wires them. See docs/contracts.md "AI
 // investigator" and web/src/types.ts Investigation*.
@@ -14,7 +14,7 @@ import (
 	"encoding/json"
 	"time"
 
-	"github.com/ByronGary/kubesentry/internal/incidents"
+	"github.com/ByronGary/kunion/internal/incidents"
 )
 
 // Status of a run.

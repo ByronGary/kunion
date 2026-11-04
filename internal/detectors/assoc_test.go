@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ByronGary/kubesentry/internal/model"
+	"github.com/ByronGary/kunion/internal/model"
 )
 
 // ctrl is a controller ownerReference to kind/name, with the UID the fixtures
@@ -390,8 +390,8 @@ func TestAssociateSelectorFallbackWithoutSlices(t *testing.T) {
 func TestSystemNamespaceSetLabelOverride(t *testing.T) {
 	p := DefaultPolicy()
 	set := SystemNamespaceSet(p, []model.Namespace{
-		{Name: "kube-system", Labels: labels("kubesentry.io/system", "false")},
-		{Name: "platform", Labels: labels("kubesentry.io/system", "true")},
+		{Name: "kube-system", Labels: labels("kunion.io/system", "false")},
+		{Name: "platform", Labels: labels("kunion.io/system", "true")},
 		{Name: "karpenter"},
 	})
 	if set["kube-system"] || !set["platform"] || !set["karpenter"] {

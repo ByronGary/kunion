@@ -7,11 +7,11 @@
 #                                       and check every rule and the Alertmanager
 #                                       configuration it produces
 #
-# 1. kubesentry's PrometheusRule, rendered from the chart with every optional
-#    rule on (charts/kubesentry/examples/values-eks.yaml):
+# 1. KUnion's PrometheusRule, rendered from the chart with every optional
+#    rule on (charts/kunion/examples/values-eks.yaml):
 #      - promtool check rules, failing on any warning
-#      - promtool test rules charts/kubesentry/testdata/prometheusrule.test.yaml
-#      - every kubesentry_* and go_* metric it reads exists in internal/metrics
+#      - promtool test rules charts/kunion/testdata/prometheusrule.test.yaml
+#      - every kunion_* and go_* metric it reads exists in internal/metrics
 # 2. The extra rules in examples/monitoring-eks.yaml (additionalPrometheusRulesMap):
 #      - promtool check rules, and promtool test rules examples/testdata/monitoring-eks.test.yaml
 # 3. Every kube_* metric used by those rules and the Grafana dashboards is in the
@@ -29,7 +29,7 @@ renice -n 19 $$ >/dev/null 2>&1 || true
 
 PROMETHEUS_IMAGE=${PROMETHEUS_IMAGE:-prom/prometheus:v3.15.0}
 ALERTMANAGER_IMAGE=${ALERTMANAGER_IMAGE:-prom/alertmanager:v0.34.1}
-CHART=charts/kubesentry
+CHART=charts/kunion
 PROFILE=examples/monitoring-eks.yaml
 
 kps=""
@@ -126,37 +126,37 @@ rule_metrics() { # file prefix-regex
   ' "$1" | grep -oE "\\b$2[a-z0-9_]*" | sort -u
 }
 
-echo "== kubesentry's PrometheusRule (chart, every optional rule on)"
-helm template kubesentry "$CHART" --namespace kubesentry --kube-version 1.33.0 \
+echo "== KUnion's PrometheusRule (chart, every optional rule on)"
+helm template kunion "$CHART" --namespace kunion --kube-version 1.33.0 \
   --api-versions monitoring.coreos.com/v1/PrometheusRule \
   -f "$CHART/examples/values-eks.yaml" -s templates/prometheusrule.yaml \
-  | prometheusrule_specs >"$tmp/kubesentry-rules.yaml"
+  | prometheusrule_specs >"$tmp/kunion-rules.yaml"
 cp "$CHART/testdata/prometheusrule.test.yaml" "$tmp/"
-check "promtool check rules (kubesentry)" check_rules kubesentry-rules.yaml
-check "promtool test rules (kubesentry)" promtool test rules prometheusrule.test.yaml
+check "promtool check rules (kunion)" check_rules kunion-rules.yaml
+check "promtool test rules (kunion)" promtool test rules prometheusrule.test.yaml
 
-known=$({ grep -ohE '"kubesentry_[a-z0-9_]+"' internal/metrics/names.go
+known=$({ grep -ohE '"kunion_[a-z0-9_]+"' internal/metrics/names.go
           grep -ohE '"(go|process)_[a-z0-9_]+"' internal/metrics/runtime.go; } | tr -d '"' | sort -u)
 unknown=""
-for m in $(rule_metrics "$tmp/kubesentry-rules.yaml" '(kubesentry|go|process)_'); do
+for m in $(rule_metrics "$tmp/kunion-rules.yaml" '(kunion|go|process)_'); do
   base=${m%_bucket}; base=${base%_count}; base=${base%_sum}
   grep -qxF "$base" <<<"$known" || unknown="$unknown $m"
 done
 if [ -z "$unknown" ]; then
-  echo "ok   kubesentry rules use only metrics from internal/metrics"
+  echo "ok   kunion rules use only metrics from internal/metrics"
 else
-  echo "FAIL kubesentry rules use unknown metrics:$unknown"
+  echo "FAIL kunion rules use unknown metrics:$unknown"
   failed=1
 fi
 unknown=""
-for m in $(grep -ohE '\b(kubesentry|go)_[a-z0-9_]+' "$CHART"/dashboards/*.json | sort -u); do
+for m in $(grep -ohE '\b(kunion|go)_[a-z0-9_]+' "$CHART"/dashboards/*.json | sort -u); do
   base=${m%_bucket}; base=${base%_count}; base=${base%_sum}
   grep -qxF "$base" <<<"$known" || unknown="$unknown $m"
 done
 if [ -z "$unknown" ]; then
-  echo "ok   kubesentry dashboards use only metrics from internal/metrics"
+  echo "ok   kunion dashboards use only metrics from internal/metrics"
 else
-  echo "FAIL kubesentry dashboards use unknown metrics:$unknown"
+  echo "FAIL kunion dashboards use unknown metrics:$unknown"
   failed=1
 fi
 
@@ -172,7 +172,7 @@ check "promtool test rules (examples)" promtool test rules examples/monitoring-e
 echo "== kube-state-metrics allowlist in $PROFILE"
 allow=$(ksm_allowlist | paste -sd'|' -)
 missing=""
-for m in $( { rule_metrics "$tmp/kubesentry-rules.yaml" kube_
+for m in $( { rule_metrics "$tmp/kunion-rules.yaml" kube_
               for f in "$tmp"/examples/*.yaml; do rule_metrics "$f" kube_; done
               grep -ohE '\bkube_[a-z0-9_]+' "$CHART"/dashboards/*.json examples/grafana/*.json; } | sort -u); do
   [[ $m =~ ^($allow)$ ]] || missing="$missing $m"
@@ -195,23 +195,23 @@ routes deadmans-switch alertname=Watchdog severity=none
 routes null alertname=InfoInhibitor severity=none
 routes platform alertname=KubePodCrashLooping severity=warning namespace=payments
 routes platform-pager alertname=CertManagerCertificateExpiring severity=critical namespace=payments
-routes team-payments alertname=KubesentryMemoryLeak severity=warning owner=payments
-routes team-payments-pager alertname=KubesentryCrashLooping severity=critical owner=payments
-routes platform-pager alertname=KubesentryCrashLooping severity=critical owner=unmapped-team
-routes digest alertname=KubesentryUnusedVolume severity=critical owner=payments kubesentry_digest=true
-# kubesentry's finding alerts (docs/alerts.md), as the server labels them.
-routes team-payments-pager alertname=KubesentryWorkloadUnhealthy severity=critical owner=payments namespace=payments \
+routes team-payments alertname=KUnionMemoryLeak severity=warning owner=payments
+routes team-payments-pager alertname=KUnionCrashLooping severity=critical owner=payments
+routes platform-pager alertname=KUnionCrashLooping severity=critical owner=unmapped-team
+routes digest alertname=KUnionUnusedVolume severity=critical owner=payments kunion_digest=true
+# KUnion's finding alerts (docs/alerts.md), as the server labels them.
+routes team-payments-pager alertname=KUnionWorkloadUnhealthy severity=critical owner=payments namespace=payments \
   workload=Deployment/api check=workload-unhealthy production=true
-routes team-payments alertname=KubesentryCertificateExpiring severity=warning owner=payments namespace=payments \
+routes team-payments alertname=KUnionCertificateExpiring severity=warning owner=payments namespace=payments \
   object=Certificate/api-tls check=cert-expiring production=false
-routes platform-pager alertname=KubesentryRBACDrift severity=critical owner=platform object=ClusterRoleBinding/erin-admin check=cluster-admin
-routes digest alertname=KubesentryFindingsDigest severity=warning owner=payments check=digest kubesentry_digest=true
-routes digest alertname=KubesentryStandingDigest severity=info owner=payments digest=unused-volumes kubesentry_digest=true
-routes team-payments alertname=KubesentryAuditActivity severity=warning owner=payments namespace=payments \
+routes platform-pager alertname=KUnionRBACDrift severity=critical owner=platform object=ClusterRoleBinding/erin-admin check=cluster-admin
+routes digest alertname=KUnionFindingsDigest severity=warning owner=payments check=digest kunion_digest=true
+routes digest alertname=KUnionStandingDigest severity=info owner=payments digest=unused-volumes kunion_digest=true
+routes team-payments alertname=KUnionAuditActivity severity=warning owner=payments namespace=payments \
   object=User/alice@example.com check=audit-exec production=true
-routes platform-pager alertname=KubesentryAuditActivity severity=critical owner=platform object=User/system:anonymous check=audit-anonymous
-routes team-payments alertname=KubesentryExposureChange severity=warning owner=payments namespace=payments object=Service/api check=loadbalancer
-routes platform alertname=KubesentryAgentMissing severity=warning owner=platform object=DaemonSet/kubesentry/kubesentry-agent check=agent-missing
+routes platform-pager alertname=KUnionAuditActivity severity=critical owner=platform object=User/system:anonymous check=audit-anonymous
+routes team-payments alertname=KUnionExposureChange severity=warning owner=payments namespace=payments object=Service/api check=loadbalancer
+routes platform alertname=KUnionAgentMissing severity=warning owner=platform object=DaemonSet/kunion/kunion-agent check=agent-missing
 
 if [ -n "$kps" ]; then
   echo "== kube-prometheus-stack ($kps) rendered with $PROFILE"

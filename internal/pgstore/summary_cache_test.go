@@ -18,8 +18,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ByronGary/kubesentry/internal/audit"
-	"github.com/ByronGary/kubesentry/internal/audit/audittest"
+	"github.com/ByronGary/kunion/internal/audit"
+	"github.com/ByronGary/kunion/internal/audit/audittest"
 )
 
 func TestSummaryCacheKeySeparatesNilAndEmptyNamespaces(t *testing.T) {
@@ -323,7 +323,7 @@ func TestCoverageServesLastValue(t *testing.T) {
 	}
 }
 
-// With Postgres (KUBESENTRY_TEST_PG_DSN): the same, end to end.
+// With Postgres (KUNION_TEST_PG_DSN): the same, end to end.
 func TestPGSummaryCacheSeparatesScopes(t *testing.T) {
 	ctx := context.Background()
 	s := openTest(t, Options{CacheTTL: time.Hour})

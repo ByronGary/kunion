@@ -21,9 +21,9 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/ByronGary/kubesentry/internal/auth"
-	"github.com/ByronGary/kubesentry/internal/incidents"
-	"github.com/ByronGary/kubesentry/internal/investigate"
+	"github.com/ByronGary/kunion/internal/auth"
+	"github.com/ByronGary/kunion/internal/incidents"
+	"github.com/ByronGary/kunion/internal/investigate"
 )
 
 // InvestigationsService runs investigations (*investigate.Service).
@@ -161,9 +161,9 @@ func (s *Server) investigationStart(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if !s.mayInvestigate(r, &in) {
-		msg := "investigating incidents needs create on investigations.kubesentry.io in this namespace"
+		msg := "investigating incidents needs create on investigations.kunion.io in this namespace"
 		if in.Subject.Namespace == "" {
-			msg = "investigating a node or cluster incident needs create on investigations.kubesentry.io cluster-wide"
+			msg = "investigating a node or cluster incident needs create on investigations.kunion.io cluster-wide"
 		}
 		writeError(w, http.StatusForbidden, msg)
 		return

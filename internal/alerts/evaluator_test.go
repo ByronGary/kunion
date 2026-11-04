@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ByronGary/kubesentry/internal/model"
+	"github.com/ByronGary/kunion/internal/model"
 )
 
 var update = flag.Bool("update", false, "rewrite testdata/*.golden.json")
@@ -254,13 +254,13 @@ func TestEvaluatorStormDigest(t *testing.T) {
 	}
 	byOwner := map[string]Alert{}
 	for _, a := range sent {
-		if a.Labels["kubesentry_digest"] != "true" || a.Labels["alertname"] != AlertFindingsDigest {
+		if a.Labels["kunion_digest"] != "true" || a.Labels["alertname"] != AlertFindingsDigest {
 			t.Fatalf("not a digest: %+v", a)
 		}
 		byOwner[a.Labels["owner"]] = a
 	}
 	pay, ok := byOwner["payments"]
-	if len(sent) != 1 || !ok || pay.Annotations["findings"] != "4" || !strings.Contains(pay.Annotations["description"], "KubesentryMemoryLeak ×1") {
+	if len(sent) != 1 || !ok || pay.Annotations["findings"] != "4" || !strings.Contains(pay.Annotations["description"], "KUnionMemoryLeak ×1") {
 		t.Fatalf("digests = %+v", sent)
 	}
 	// Re-posted every Resend; the digested findings are never sent alone.
@@ -268,7 +268,7 @@ func TestEvaluatorStormDigest(t *testing.T) {
 		t.Errorf("+30s sent %v", names(sent))
 	}
 	_, sent = h.at(time.Minute)
-	if len(sent) != 1 || sent[0].Labels["kubesentry_digest"] != "true" {
+	if len(sent) != 1 || sent[0].Labels["kunion_digest"] != "true" {
 		t.Errorf("+1m = %+v", sent)
 	}
 	// Later new findings (the 3 workloads at +5m) fit under MaxNew... no: 3 > 2, another digest.
@@ -293,7 +293,7 @@ func TestEvaluatorStormDigest(t *testing.T) {
 	_, sent = h.at(17 * time.Minute)
 	var ended bool
 	for _, a := range sent {
-		if a.Labels["kubesentry_digest"] == "true" && a.Labels["owner"] == "payments" && !a.EndsAt.After(h.clk.t) {
+		if a.Labels["kunion_digest"] == "true" && a.Labels["owner"] == "payments" && !a.EndsAt.After(h.clk.t) {
 			ended = !a.StartsAt.After(a.EndsAt)
 		}
 	}
@@ -389,13 +389,13 @@ func TestEvaluatorTakeOverCarriesOn(t *testing.T) {
 // raises, and the first evaluation's digest (testdata/*.golden.json; go
 // test -update rewrites them).
 func TestAlertPayloadGolden(t *testing.T) {
-	h := newHarness(t, Options{ExternalURL: "https://kubesentry.example.com/", Cluster: "prod-eks"})
+	h := newHarness(t, Options{ExternalURL: "https://kunion.example.com/", Cluster: "prod-eks"})
 	h.at(0)
 	_, a1 := h.at(10 * time.Minute) // every alert due: resends plus the pending ones
 	sort.Slice(a1, func(i, j int) bool { return a1[i].Annotations["dedupe_key"] < a1[j].Annotations["dedupe_key"] })
 	golden(t, "alerts", a1)
 
-	d := newHarness(t, Options{MaxNew: 1, ExternalURL: "https://kubesentry.example.com", Cluster: "prod-eks"})
+	d := newHarness(t, Options{MaxNew: 1, ExternalURL: "https://kunion.example.com", Cluster: "prod-eks"})
 	_, a2 := d.at(0)
 	golden(t, "digest", a2)
 }

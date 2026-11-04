@@ -6,7 +6,7 @@ import (
 	"sort"
 	"time"
 
-	"github.com/ByronGary/kubesentry/internal/model"
+	"github.com/ByronGary/kunion/internal/model"
 )
 
 // certDefaultDuration is cert-manager's default certificate lifetime, used

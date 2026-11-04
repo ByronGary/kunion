@@ -80,8 +80,8 @@ func (p *Prom) Range(ctx context.Context, q string, start, end time.Time, step t
 	return out, nil
 }
 
-// RawSize runs the range query kubesentry's /oom runs and reports the size of
-// Prometheus' answer, which kubesentry caps at 64 MiB.
+// RawSize runs the range query KUnion's /oom runs and reports the size of
+// Prometheus' answer, which KUnion caps at 64 MiB.
 func (p *Prom) RawSize(ctx context.Context, q string, end time.Time, window, step time.Duration) (bytes, series, points int, err error) {
 	params := map[string]string{
 		"query": q, "start": strconv.FormatInt(end.Add(-window).Unix(), 10), "end": strconv.FormatInt(end.Unix(), 10),

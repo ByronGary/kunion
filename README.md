@@ -1,4 +1,4 @@
-# kubesentry
+# KUnion
 
 A self-hosted Kubernetes observability and debugging dashboard for what cluster browsers don't show:
 - **incidents** that line up metrics, events, logs and changes on one timeline;
@@ -51,16 +51,16 @@ Each user sees only what their Kubernetes RBAC allows.
 go run ./cmd/demo                       # http://127.0.0.1:8080
 ```
 
-**From your laptop against a cluster** (remote mode). Nothing is installed in the cluster, and kubesentry uses your kubeconfig identity:
+**From your laptop against a cluster** (remote mode). Nothing is installed in the cluster, and KUnion uses your kubeconfig identity:
 ```bash
 aws eks update-kubeconfig --name prod-eks --region us-east-1 --alias prod-eks
-kubesentry -kube-context prod-eks -auth-mode none   # http://127.0.0.1:8080
+kunion -kube-context prod-eks -auth-mode none   # http://127.0.0.1:8080
 ```
-Binaries for macOS, Linux and Windows are on the [releases page](https://github.com/ByronGary/kubesentry/releases).
+Binaries for macOS, Linux and Windows are on the [releases page](https://github.com/ByronGary/kunion/releases).
 
 **In the cluster** (Helm):
 ```bash
-helm upgrade --install kubesentry oci://ghcr.io/byrongary/charts/kubesentry -n kubesentry --create-namespace
+helm upgrade --install kunion oci://ghcr.io/byrongary/charts/kunion -n kunion --create-namespace
 ```
 
 ## Documentation

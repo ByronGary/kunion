@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/ByronGary/kubesentry/internal/auth"
+	"github.com/ByronGary/kunion/internal/auth"
 )
 
 // azFake answers from fixed tables: scopes[user][resource] and

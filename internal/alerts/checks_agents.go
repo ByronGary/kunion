@@ -7,9 +7,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/ByronGary/kubesentry/internal/detectors"
-	"github.com/ByronGary/kubesentry/internal/snapshot"
-	"github.com/ByronGary/kubesentry/internal/uilink"
+	"github.com/ByronGary/kunion/internal/detectors"
+	"github.com/ByronGary/kunion/internal/snapshot"
+	"github.com/ByronGary/kunion/internal/uilink"
 )
 
 // AgentReports is what the node agents reported, as plain data (cmd/server
@@ -117,7 +117,7 @@ func agentCheck(v *snapshot.View, rep *AgentReports, daemonSet string, now time.
 	} else {
 		c.Title = fmt.Sprintf("Agent DaemonSet %s: %d nodes are not reporting", ds, len(names))
 	}
-	c.Description = fmt.Sprintf("The kubesentry agent on %s %s%s has not reported for %s (%d report intervals), though %s a pod of DaemonSet %s: process data for %s is missing or stale. Check the agent pod there (crash loop, OOM kill, network policy, the ingest token).",
+	c.Description = fmt.Sprintf("The kunion agent on %s %s%s has not reported for %s (%d report intervals), though %s a pod of DaemonSet %s: process data for %s is missing or stale. Check the agent pod there (crash loop, OOM kill, network policy, the ingest token).",
 		plural(len(names), "node", "nodes"), strings.Join(firstN(names, maxAgentNodes), ", "), more, (agentMissedIntervals * interval).String(),
 		agentMissedIntervals, plural(len(names), "the node runs", "each runs"), ds, plural(len(names), "its pods", "their pods"))
 	f.Candidates = append(f.Candidates, c)

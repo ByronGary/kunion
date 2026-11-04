@@ -44,12 +44,12 @@ type Window struct {
 	To   time.Time `json:"to"`
 }
 
-// ServerMetrics is what kubesentry and the components around it did during
+// ServerMetrics is what kunion and the components around it did during
 // one window, from Prometheus (30s scrapes).
 type ServerMetrics struct {
 	Window
 	Seconds float64 `json:"seconds"`
-	// SubjectAccessReviews kubesentry sent, per second, and by result.
+	// SubjectAccessReviews KUnion sent, per second, and by result.
 	SARPerSec   float64            `json:"sarPerSec"`
 	SARByResult map[string]float64 `json:"sarByResult,omitempty"`
 	// Authorization decision cache and HTTP response cache lookups by result,
@@ -58,10 +58,10 @@ type ServerMetrics struct {
 	AuthzHitRatio float64            `json:"authzCacheHitRatio"`
 	HTTPCache     map[string]float64 `json:"httpCache,omitempty"`
 	HTTPHitRatio  float64            `json:"httpCacheHitRatio"`
-	// kubesentry → API server requests per second (its own counter), by verb.
+	// kunion → API server requests per second (its own counter), by verb.
 	KubePerSec float64            `json:"kubeRequestsPerSec"`
 	KubeByVerb map[string]float64 `json:"kubeRequestsByVerb,omitempty"`
-	// Requests kubesentry served, per second, by code.
+	// Requests KUnion served, per second, by code.
 	HTTPPerSec float64            `json:"httpRequestsPerSec"`
 	HTTPByCode map[string]float64 `json:"httpRequestsByCode,omitempty"`
 	// Per replica (pod name): max RSS and working set (cAdvisor), max Go heap,
@@ -134,21 +134,21 @@ func Collect(ctx context.Context, p *Prom, w Window) ServerMetrics {
 		return v
 	}
 	one := func(query string) float64 { return q(query, "")[""] }
-	const ks = `job="kubesentry-ops"`
-	const server = `namespace="kubesentry",container="server"`
-	const proxy = `namespace="kubesentry",container="oauth2-proxy"`
+	const ks = `job="kunion-ops"`
+	const server = `namespace="kunion",container="server"`
+	const proxy = `namespace="kunion",container="oauth2-proxy"`
 	const pg = `namespace="stress-pg",container="postgres"`
 	secs := float64(d)
 
-	m.SARByResult = round(q(`sum by (result) (increase(kubesentry_authz_reviews_total[%ds]))`, "result"), 1)
+	m.SARByResult = round(q(`sum by (result) (increase(kunion_authz_reviews_total[%ds]))`, "result"), 1)
 	m.SARPerSec = sumOf(m.SARByResult) / secs
-	m.AuthzCache = round(q(`sum by (result) (increase(kubesentry_authz_cache_total[%ds]))`, "result"), 1)
+	m.AuthzCache = round(q(`sum by (result) (increase(kunion_authz_cache_total[%ds]))`, "result"), 1)
 	m.AuthzHitRatio = ratio(m.AuthzCache, "hit")
-	m.HTTPCache = round(q(`sum by (result) (increase(kubesentry_http_cache_total[%ds]))`, "result"), 1)
+	m.HTTPCache = round(q(`sum by (result) (increase(kunion_http_cache_total[%ds]))`, "result"), 1)
 	m.HTTPHitRatio = ratio(m.HTTPCache, "hit")
-	m.KubeByVerb = round(q(`sum by (verb) (increase(kubesentry_kube_requests_total[%ds]))`, "verb"), 1)
+	m.KubeByVerb = round(q(`sum by (verb) (increase(kunion_kube_requests_total[%ds]))`, "verb"), 1)
 	m.KubePerSec = sumOf(m.KubeByVerb) / secs
-	m.HTTPByCode = round(q(`sum by (code) (increase(kubesentry_http_requests_total[%ds]))`, "code"), 1)
+	m.HTTPByCode = round(q(`sum by (code) (increase(kunion_http_requests_total[%ds]))`, "code"), 1)
 	m.HTTPPerSec = sumOf(m.HTTPByCode) / secs
 
 	m.RSSMaxMiB = round(q(`max by (pod) (max_over_time(container_memory_rss{`+server+`}[%ds])) / 1048576`, "pod"), 1)
@@ -157,8 +157,8 @@ func Collect(ctx context.Context, p *Prom, w Window) ServerMetrics {
 	m.GoroutinesMax = q(`max by (pod) (max_over_time(go_goroutines{`+ks+`}[%ds]))`, "pod")
 	m.CPUAvg = round(q(`max by (pod) (avg_over_time(rate(container_cpu_usage_seconds_total{`+server+`}[1m])[%ds:30s]))`, "pod"), 1000)
 	m.CPUMax = round(q(`max by (pod) (max_over_time(rate(container_cpu_usage_seconds_total{`+server+`}[1m])[%ds:30s]))`, "pod"), 1000)
-	m.SnapshotAgeP99 = one(`max(quantile_over_time(0.99, kubesentry_snapshot_age_seconds{` + ks + `}[%ds]))`)
-	m.SnapshotAgeMax = one(`max(max_over_time(kubesentry_snapshot_age_seconds{` + ks + `}[%ds]))`)
+	m.SnapshotAgeP99 = one(`max(quantile_over_time(0.99, kunion_snapshot_age_seconds{` + ks + `}[%ds]))`)
+	m.SnapshotAgeMax = one(`max(max_over_time(kunion_snapshot_age_seconds{` + ks + `}[%ds]))`)
 
 	m.PostgresCPUAvg = one(`avg_over_time(sum(rate(container_cpu_usage_seconds_total{` + pg + `}[1m]))[%ds:30s])`)
 	m.PostgresCPUMax = one(`max_over_time(sum(rate(container_cpu_usage_seconds_total{` + pg + `}[1m]))[%ds:30s])`)
@@ -168,11 +168,11 @@ func Collect(ctx context.Context, p *Prom, w Window) ServerMetrics {
 	m.ProxyMemMaxMiB = round(q(`max by (pod) (max_over_time(container_memory_working_set_bytes{`+proxy+`}[%ds])) / 1048576`, "pod"), 1)
 	m.ProxyThrottled = round(q(`sum by (pod) (increase(container_cpu_cfs_throttled_periods_total{`+proxy+`}[%ds])) / sum by (pod) (increase(container_cpu_cfs_periods_total{`+proxy+`}[%ds]))`, "pod"), 1000)
 
-	m.CloudWatchLagMax = one(`max(max_over_time(kubesentry_cloudwatch_lag_seconds{` + ks + `}[%ds]))`)
-	m.CloudWatchLagAvg = one(`max(avg_over_time(kubesentry_cloudwatch_lag_seconds{` + ks + `}[%ds]))`)
-	m.AuditQueueMax = one(`max(max_over_time(kubesentry_audit_queue_depth{` + ks + `}[%ds]))`)
-	m.AuditIngested = round(q(`sum by (source) (increase(kubesentry_audit_ingested_total[%ds]))`, "source"), 1)
-	m.AuditStoreErrors = math.Round(one(`sum(increase(kubesentry_audit_store_errors_total[%ds]))`))
+	m.CloudWatchLagMax = one(`max(max_over_time(kunion_cloudwatch_lag_seconds{` + ks + `}[%ds]))`)
+	m.CloudWatchLagAvg = one(`max(avg_over_time(kunion_cloudwatch_lag_seconds{` + ks + `}[%ds]))`)
+	m.AuditQueueMax = one(`max(max_over_time(kunion_audit_queue_depth{` + ks + `}[%ds]))`)
+	m.AuditIngested = round(q(`sum by (source) (increase(kunion_audit_ingested_total[%ds]))`, "source"), 1)
+	m.AuditStoreErrors = math.Round(one(`sum(increase(kunion_audit_store_errors_total[%ds]))`))
 	m.APIServerPerSec = one(`sum(increase(apiserver_request_total[%ds]))`) / secs
 	return m
 }
@@ -213,7 +213,7 @@ func maxOf(m map[string]float64) float64 {
 // ServerMarkdown renders a table of windows.
 func ServerMarkdown(ms []ServerMetrics) string {
 	var b strings.Builder
-	b.WriteString("| Window | SAR/s | authz cache hit | HTTP cache hit | kubesentry→API req/s | served req/s | RSS max MiB (per replica) | working set max MiB | goroutines max | kubesentry CPU avg / max (per replica) | snapshot age p99 / max | Postgres CPU avg / max, mem MiB | oauth2-proxy CPU avg / max (per pod) | oauth2-proxy mem MiB | oauth2-proxy throttled | CloudWatch lag max | audit queue max |\n")
+	b.WriteString("| Window | SAR/s | authz cache hit | HTTP cache hit | kunion→API req/s | served req/s | RSS max MiB (per replica) | working set max MiB | goroutines max | kunion CPU avg / max (per replica) | snapshot age p99 / max | Postgres CPU avg / max, mem MiB | oauth2-proxy CPU avg / max (per pod) | oauth2-proxy mem MiB | oauth2-proxy throttled | CloudWatch lag max | audit queue max |\n")
 	b.WriteString("|---|---:|---:|---:|---:|---:|---|---|---|---|---|---|---|---|---|---:|---:|\n")
 	for _, m := range ms {
 		cpu := podList(m.CPUAvg, "%.2f") + " ; " + podList(m.CPUMax, "%.2f")

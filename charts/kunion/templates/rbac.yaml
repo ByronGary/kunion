@@ -1,0 +1,164 @@
+{{- $fullname := include "kunion.fullname" . -}}
+{{- if .Values.rbac.create }}
+# Read-only access to everything KUnion watches. Secrets are deliberately
+# absent: KUnion never reads them (the cert-manager page uses Certificate
+# status, not the issued Secret).
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: {{ $fullname }}
+  labels:
+    {{- include "kunion.labels" . | nindent 4 }}
+    app.kubernetes.io/component: server
+rules:
+  - apiGroups: [""]
+    resources: ["pods", "persistentvolumeclaims", "persistentvolumes", "services", "nodes", "namespaces"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["discovery.k8s.io"]
+    resources: ["endpointslices"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["apps"]
+    resources: ["deployments", "replicasets", "statefulsets", "daemonsets"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["batch"]
+    resources: ["jobs", "cronjobs"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["networking.k8s.io"]
+    resources: ["ingresses"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["storage.k8s.io"]
+    resources: ["storageclasses"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["rbac.authorization.k8s.io"]
+    resources: ["roles", "rolebindings", "clusterroles", "clusterrolebindings"]
+    verbs: ["get", "list", "watch"]
+  # The IRSA role annotations (eks.amazonaws.com/role-arn) that tie CloudTrail
+  # changes to workloads; only ServiceAccounts with one are kept.
+  - apiGroups: [""]
+    resources: ["serviceaccounts"]
+    verbs: ["list", "watch"]
+  # Optional: without cert-manager the Certificates page reports it as not installed.
+  - apiGroups: ["cert-manager.io"]
+    resources: ["certificates", "certificaterequests", "issuers", "clusterissuers"]
+    verbs: ["get", "list", "watch"]
+  # Optional: AWS Load Balancer Controller target groups, for ALB metrics and
+  # CloudTrail changes on incidents.
+  - apiGroups: ["elbv2.k8s.aws"]
+    resources: ["targetgroupbindings"]
+    verbs: ["list", "watch"]
+  {{- if .Values.incidents.enabled }}
+  # Incidents: Warning events (and the Normal reasons kept), watched by the
+  # replica running the incidents engine.
+  - apiGroups: [""]
+    resources: ["events"]
+    verbs: ["list", "watch"]
+  {{- end }}
+  {{- if include "kunion.podLogsWanted" . }}
+  # Incidents: container logs, read when a user who may read them (get
+  # pods/log, checked per namespace) opens an incident.
+  - apiGroups: [""]
+    resources: ["pods/log"]
+    verbs: ["get"]
+  {{- end }}
+  # Per-user scoping asks the API server what each signed-in user may see, and
+  # the startup probe checks KUnion's own access per resource.
+  - apiGroups: ["authorization.k8s.io"]
+    resources: ["subjectaccessreviews", "selfsubjectaccessreviews"]
+    verbs: ["create"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: {{ $fullname }}
+  labels:
+    {{- include "kunion.labels" . | nindent 4 }}
+    app.kubernetes.io/component: server
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: {{ $fullname }}
+subjects:
+  - kind: ServiceAccount
+    name: {{ include "kunion.serviceAccountName" . }}
+    namespace: {{ .Release.Namespace }}
+{{- if .Values.eks.awsAuth.read }}
+---
+# EKS aws-auth: this one ConfigMap only, to flag system:masters mappings.
+# list and watch with resourceNames work for a field-selected informer.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: {{ $fullname }}-aws-auth
+  namespace: kube-system
+  labels:
+    {{- include "kunion.labels" . | nindent 4 }}
+    app.kubernetes.io/component: server
+rules:
+  - apiGroups: [""]
+    resources: ["configmaps"]
+    resourceNames: ["aws-auth"]
+    verbs: ["get", "list", "watch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: {{ $fullname }}-aws-auth
+  namespace: kube-system
+  labels:
+    {{- include "kunion.labels" . | nindent 4 }}
+    app.kubernetes.io/component: server
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: {{ $fullname }}-aws-auth
+subjects:
+  - kind: ServiceAccount
+    name: {{ include "kunion.serviceAccountName" . }}
+    namespace: {{ .Release.Namespace }}
+{{- end }}
+{{- end }}
+{{- if .Values.rbac.viewerRoles.create }}
+{{- $vr := .Values.rbac.viewerRoles -}}
+{{- $roles := list
+    (dict "suffix" "audit-viewer" "cfg" $vr.auditViewer "resource" "auditevents" "verbs" (list "list") "what" "audit events: bind with a RoleBinding for one namespace, or a ClusterRoleBinding for all namespaces and cluster-scoped events")
+    (dict "suffix" "process-viewer" "cfg" $vr.processViewer "resource" "processes" "verbs" (list "get") "what" "processes inside pods, per namespace")
+    (dict "suffix" "agents-viewer" "cfg" $vr.agentsViewer "resource" "agents" "verbs" (list "list") "what" "node agent health; needs a ClusterRoleBinding")
+    (dict "suffix" "cloudtrail-viewer" "cfg" $vr.cloudtrailViewer "resource" "cloudtrail" "verbs" (list "list") "what" "the AWS changes (CloudTrail) attached to incidents; needs a ClusterRoleBinding")
+    (dict "suffix" "alerts-responder" "cfg" $vr.alertsResponder "resource" "alerts" "verbs" (list "update") "what" "acknowledge and silence the alerts one can see: bind with a RoleBinding per namespace, or a ClusterRoleBinding for all namespaces and cluster-scoped findings; KUnion never writes to the cluster or to Alertmanager's silences")
+    (dict "suffix" "investigator" "cfg" $vr.investigator "resource" "investigations" "verbs" (list "create") "what" "start AI investigations of the incidents one can see (incidents.investigator): bind with a RoleBinding per namespace, or a ClusterRoleBinding for all namespaces and node incidents; each run sends a redacted digest of the incident to the model provider")
+    (dict "suffix" "settings-admin" "cfg" $vr.settingsAdmin "resource" "settings" "verbs" (list "update") "what" "read and change KUnion's run-time settings on the Settings page (the AI investigator: on and off, provider, model, limits), which shows role ARNs and the settings audit; needs a ClusterRoleBinding") }}
+{{- range $roles }}
+---
+# Virtual resource kunion.io/{{ .resource }}: {{ .what }}.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: {{ $fullname }}-{{ .suffix }}
+  labels:
+    {{- include "kunion.labels" $ | nindent 4 }}
+    {{- range .cfg.aggregateTo }}
+    rbac.authorization.k8s.io/aggregate-to-{{ . }}: "true"
+    {{- end }}
+rules:
+  - apiGroups: ["kunion.io"]
+    resources: [{{ .resource | quote }}]
+    verbs: {{ toJson .verbs }}
+{{- end }}
+---
+# An incident's container logs, per namespace: the permission kubectl logs
+# needs, which KUnion checks for each user. The built-in view role already
+# grants it; this role is for users who have narrower roles.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: {{ $fullname }}-logs-viewer
+  labels:
+    {{- include "kunion.labels" . | nindent 4 }}
+    {{- range $vr.logsViewer.aggregateTo }}
+    rbac.authorization.k8s.io/aggregate-to-{{ . }}: "true"
+    {{- end }}
+rules:
+  - apiGroups: [""]
+    resources: ["pods/log"]
+    verbs: ["get"]
+{{- end }}

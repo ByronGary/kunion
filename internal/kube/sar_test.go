@@ -64,10 +64,10 @@ func TestReviewer(t *testing.T) {
 	if ok, err := rv.Review(ctx, "mallory", nil, "list", "", "pods", "", "app"); err != nil || ok {
 		t.Errorf("denied: %v, %v", ok, err)
 	}
-	if ok, err := rv.Review(ctx, "boom", nil, "get", "kubesentry.io", "processes", "", "app"); err == nil || ok {
+	if ok, err := rv.Review(ctx, "boom", nil, "get", "kunion.io", "processes", "", "app"); err == nil || ok {
 		t.Errorf("failed review: %v, %v", ok, err)
 	}
-	if got := seen[len(seen)-1].ResourceAttributes; got.Group != "kubesentry.io" || got.Resource != "processes" || got.Verb != "get" {
+	if got := seen[len(seen)-1].ResourceAttributes; got.Group != "kunion.io" || got.Resource != "processes" || got.Verb != "get" {
 		t.Errorf("virtual resource attributes: %+v", got)
 	}
 

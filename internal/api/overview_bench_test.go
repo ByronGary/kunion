@@ -9,11 +9,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ByronGary/kubesentry/internal/audit"
-	"github.com/ByronGary/kubesentry/internal/auth"
-	"github.com/ByronGary/kubesentry/internal/detectors"
-	"github.com/ByronGary/kubesentry/internal/model"
-	"github.com/ByronGary/kubesentry/internal/snapshot"
+	"github.com/ByronGary/kunion/internal/audit"
+	"github.com/ByronGary/kunion/internal/auth"
+	"github.com/ByronGary/kunion/internal/detectors"
+	"github.com/ByronGary/kunion/internal/model"
+	"github.com/ByronGary/kunion/internal/snapshot"
 )
 
 // overviewFixture is a 10,000-pod cluster: 250 namespaces of 8 Deployments
@@ -40,7 +40,7 @@ func overviewFixture() model.Inventory {
 	pod := 0
 	for n := 0; n < 250; n++ {
 		ns := fmt.Sprintf("ns-%03d", n)
-		nsObj := model.Namespace{Name: ns, Annotations: map[string]string{"kubesentry.io/owner": fmt.Sprintf("team-%02d", n/10)},
+		nsObj := model.Namespace{Name: ns, Annotations: map[string]string{"kunion.io/owner": fmt.Sprintf("team-%02d", n/10)},
 			Labels: map[string]string{"pod-security.kubernetes.io/enforce": "baseline"}}
 		if n%5 == 0 {
 			nsObj.Labels["environment"] = "production"

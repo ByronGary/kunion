@@ -11,10 +11,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ByronGary/kubesentry/internal/auth"
-	"github.com/ByronGary/kubesentry/internal/incidents"
-	"github.com/ByronGary/kubesentry/internal/investigate"
-	"github.com/ByronGary/kubesentry/internal/investigate/investigatetest"
+	"github.com/ByronGary/kunion/internal/auth"
+	"github.com/ByronGary/kunion/internal/incidents"
+	"github.com/ByronGary/kunion/internal/investigate"
+	"github.com/ByronGary/kunion/internal/investigate/investigatetest"
 )
 
 // invSource is the investigator's source over the incidents runner, as
@@ -252,7 +252,7 @@ func TestInvestigationAuthorization(t *testing.T) {
 	h := s.Handler()
 	investigates := func() bool {
 		for _, q := range asks.list() {
-			if strings.Contains(q, "|create|kubesentry.io|investigations|") {
+			if strings.Contains(q, "|create|kunion.io|investigations|") {
 				return true
 			}
 		}
@@ -272,7 +272,7 @@ func TestInvestigationAuthorization(t *testing.T) {
 	}
 	asks.reset()
 	rec := postAs(t, h, "alice", invPath(incidentID("team-a")), "{}", nil)
-	if rec.Code != http.StatusForbidden || !strings.Contains(rec.Body.String(), "investigations.kubesentry.io") || !investigates() {
+	if rec.Code != http.StatusForbidden || !strings.Contains(rec.Body.String(), "investigations.kunion.io") || !investigates() {
 		t.Errorf("without the capability = %d %s", rec.Code, rec.Body)
 	}
 	// bob sees node incidents (ViewNodes) but may investigate only in team-b.

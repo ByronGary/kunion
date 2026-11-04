@@ -9,9 +9,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ByronGary/kubesentry/internal/alerts"
-	"github.com/ByronGary/kubesentry/internal/auth"
-	"github.com/ByronGary/kubesentry/internal/metrics"
+	"github.com/ByronGary/kunion/internal/alerts"
+	"github.com/ByronGary/kunion/internal/auth"
+	"github.com/ByronGary/kunion/internal/metrics"
 )
 
 // extraCandidates proposes more namespaces per user than the RBAC index
@@ -186,7 +186,7 @@ func TestAlertsCacheKeysOnUpdateAlerts(t *testing.T) {
 	get := func(user string) (alertsResponse, string) {
 		var r alertsResponse
 		rec := getAs(t, h, user, "/api/v1/alerts", &r)
-		return r, rec.Header().Get("X-Kubesentry-Cache")
+		return r, rec.Header().Get("X-Kunion-Cache")
 	}
 	a, c1 := get("alice")
 	_, c2 := get("alice")

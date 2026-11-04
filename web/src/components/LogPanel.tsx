@@ -80,7 +80,7 @@ export function LogPanel(p: LogPanelProps) {
 
   if (p.access === 'forbidden') return <p className="notice">{hiddenNote('podLogs')}</p>
   if (p.access === 'absent') {
-    return <p className="muted">No log source is set up on this server: kubesentry reads pod logs or CloudWatch Logs when they are.</p>
+    return <p className="muted">No log source is set up on this server: KUnion reads pod logs or CloudWatch Logs when they are.</p>
   }
 
   const err = state.error

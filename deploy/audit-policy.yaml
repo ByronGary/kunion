@@ -1,4 +1,4 @@
-# Example kube-apiserver audit policy for kubesentry.
+# Example kube-apiserver audit policy for kunion.
 # Pass it with --audit-policy-file. Everything is logged at the Metadata level,
 # so request and response bodies (which can contain secrets) are never written.
 apiVersion: audit.k8s.io/v1

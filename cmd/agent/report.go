@@ -21,7 +21,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/ByronGary/kubesentry/internal/procmon"
+	"github.com/ByronGary/kunion/internal/procmon"
 )
 
 // reporter posts reports to the server, or with fanout to every replica
@@ -210,7 +210,7 @@ func (r *reporter) post(ctx context.Context, endpoint string, body []byte, compr
 	req.Host = r.server.Host
 	req.Header.Set("Authorization", "Bearer "+r.token)
 	req.Header.Set("Content-Type", "application/json")
-	req.Header.Set("User-Agent", "kubesentry-agent/"+version)
+	req.Header.Set("User-Agent", "kunion-agent/"+version)
 	if compressed {
 		req.Header.Set("Content-Encoding", "gzip")
 	}
@@ -295,7 +295,7 @@ func validFanoutHost(h string) error {
 	case h == "":
 		return nil
 	case strings.Contains(h, "/"):
-		return fmt.Errorf("-server-fanout takes a bare host name such as kubesentry-ingest-headless.kubesentry.svc, not a URL: %q", h)
+		return fmt.Errorf("-server-fanout takes a bare host name such as kunion-ingest-headless.kunion.svc, not a URL: %q", h)
 	case strings.Contains(h, ":") && net.ParseIP(h) == nil:
 		return fmt.Errorf("-server-fanout takes no port (the port of -server is used): %q", h)
 	}

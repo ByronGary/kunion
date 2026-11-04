@@ -14,8 +14,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ByronGary/kubesentry/internal/audit"
-	"github.com/ByronGary/kubesentry/internal/audit/audittest"
+	"github.com/ByronGary/kunion/internal/audit"
+	"github.com/ByronGary/kunion/internal/audit/audittest"
 )
 
 // TestPGConcurrentLoad is the dashboard stampede of stress checkpoint D
@@ -25,29 +25,29 @@ import (
 // their scope, and the activity of one pod (the pod page). It reports the
 // latency per call kind.
 //
-// It needs KUBESENTRY_TEST_PG_LOAD=1. The events (schema kst_load, Busy
-// events over the last ~26h; KUBESENTRY_TEST_PG_LOAD_EVENTS, default 3.2M)
+// It needs KUNION_TEST_PG_LOAD=1. The events (schema kst_load, Busy
+// events over the last ~26h; KUNION_TEST_PG_LOAD_EVENTS, default 3.2M)
 // are loaded once and kept for later runs. A data set that size does not fit
 // a small tmpfs: start Postgres on disk, e.g.
 //
 //	PG_TEST_VOLUME=kst-load PG_TEST_MEMORY=1536m PG_TEST_CPUS=4 eval "$(hack/pg-test.sh)"
-//	KUBESENTRY_TEST_PG_LOAD=1 go test -run TestPGConcurrentLoad -v -timeout 60m ./internal/pgstore/
+//	KUNION_TEST_PG_LOAD=1 go test -run TestPGConcurrentLoad -v -timeout 60m ./internal/pgstore/
 //
-// KUBESENTRY_TEST_PG_LOAD_USERS (200) and KUBESENTRY_TEST_PG_LOAD_DURATION
+// KUNION_TEST_PG_LOAD_USERS (200) and KUNION_TEST_PG_LOAD_DURATION
 // (90s) size the run; each call has the API's 30s route timeout. Between calls
-// each user waits a random time up to KUBESENTRY_TEST_PG_LOAD_THINK_MS (100):
+// each user waits a random time up to KUNION_TEST_PG_LOAD_THINK_MS (100):
 // the default keeps Postgres saturated; 2000 is about 200 calls a second, 7
 // times what 500 users of the stress test sent.
 func TestPGConcurrentLoad(t *testing.T) {
 	dsn := testDSN(t)
-	if os.Getenv("KUBESENTRY_TEST_PG_LOAD") == "" {
-		t.Skip("set KUBESENTRY_TEST_PG_LOAD=1 to load millions of events and run the concurrent dashboard load")
+	if os.Getenv("KUNION_TEST_PG_LOAD") == "" {
+		t.Skip("set KUNION_TEST_PG_LOAD=1 to load millions of events and run the concurrent dashboard load")
 	}
-	n := envInt(t, "KUBESENTRY_TEST_PG_LOAD_EVENTS", 3_200_000)
-	users := envInt(t, "KUBESENTRY_TEST_PG_LOAD_USERS", 200)
-	think := time.Duration(envInt(t, "KUBESENTRY_TEST_PG_LOAD_THINK_MS", 100)) * time.Millisecond
+	n := envInt(t, "KUNION_TEST_PG_LOAD_EVENTS", 3_200_000)
+	users := envInt(t, "KUNION_TEST_PG_LOAD_USERS", 200)
+	think := time.Duration(envInt(t, "KUNION_TEST_PG_LOAD_THINK_MS", 100)) * time.Millisecond
 	dur := 90 * time.Second
-	if v := os.Getenv("KUBESENTRY_TEST_PG_LOAD_DURATION"); v != "" {
+	if v := os.Getenv("KUNION_TEST_PG_LOAD_DURATION"); v != "" {
 		d, err := time.ParseDuration(v)
 		if err != nil {
 			t.Fatal(err)

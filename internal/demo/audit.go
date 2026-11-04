@@ -8,7 +8,7 @@ import (
 	"net/url"
 	"time"
 
-	"github.com/ByronGary/kubesentry/internal/audit"
+	"github.com/ByronGary/kunion/internal/audit"
 )
 
 // event describes one synthetic audit record.

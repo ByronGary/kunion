@@ -5,15 +5,15 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"github.com/ByronGary/kubesentry/internal/detectors"
-	"github.com/ByronGary/kubesentry/internal/model"
-	"github.com/ByronGary/kubesentry/internal/snapshot"
+	"github.com/ByronGary/kunion/internal/detectors"
+	"github.com/ByronGary/kunion/internal/model"
+	"github.com/ByronGary/kunion/internal/snapshot"
 )
 
 // HintPrefix is the namespace annotation prefix whose keys become
-// Alertmanager labels: kubesentry.io/slack-channel becomes the label
-// kubesentry_slack_channel.
-const HintPrefix = "kubesentry.io/"
+// Alertmanager labels: kunion.io/slack-channel becomes the label
+// kunion_slack_channel.
+const HintPrefix = "kunion.io/"
 
 // Bounds on the routing hints a namespace passes on, so one namespace
 // cannot blow up Alertmanager's label sets.
@@ -22,9 +22,9 @@ const (
 	maxHintValue = 256
 )
 
-// reservedLabels are labels a hint may not set: kubesentry_digest marks
-// kubesentry's own digests, which a routing tree sends to a quiet receiver.
-var reservedLabels = map[string]bool{"kubesentry_digest": true}
+// reservedLabels are labels a hint may not set: kunion_digest marks
+// KUnion's own digests, which a routing tree sends to a quiet receiver.
+var reservedLabels = map[string]bool{"kunion_digest": true}
 
 // nsInfo is what a namespace contributes to its findings' labels.
 type nsInfo struct {
@@ -77,8 +77,8 @@ func namespaceInfo(v *snapshot.View) map[string]nsInfo {
 	}).(map[string]nsInfo)
 }
 
-// HintLabel turns a kubesentry.io/<x> annotation key into its label name,
-// kubesentry_<x> with every character Prometheus does not allow in a label
+// HintLabel turns a kunion.io/<x> annotation key into its label name,
+// kunion_<x> with every character Prometheus does not allow in a label
 // name replaced by "_"; "" for any other key.
 func HintLabel(key string) string {
 	rest, ok := strings.CutPrefix(key, HintPrefix)
@@ -86,7 +86,7 @@ func HintLabel(key string) string {
 		return ""
 	}
 	var b strings.Builder
-	b.WriteString("kubesentry_")
+	b.WriteString("kunion_")
 	for _, r := range rest {
 		if r < utf8.RuneSelf && (r == '_' || r >= 'a' && r <= 'z' || r >= 'A' && r <= 'Z' || r >= '0' && r <= '9') {
 			b.WriteRune(r)

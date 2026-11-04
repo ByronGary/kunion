@@ -3,8 +3,8 @@ package api
 import (
 	"context"
 
-	"github.com/ByronGary/kubesentry/internal/detectors"
-	"github.com/ByronGary/kubesentry/internal/model"
+	"github.com/ByronGary/kunion/internal/detectors"
+	"github.com/ByronGary/kunion/internal/model"
 )
 
 // InventorySource lists the objects behind the Map, Workloads, Storage and

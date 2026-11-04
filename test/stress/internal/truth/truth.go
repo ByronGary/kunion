@@ -50,10 +50,10 @@ type Pod struct {
 // ID is "Pod/ns/name".
 func (p *Pod) ID() string { return "Pod/" + p.Namespace + "/" + p.Name }
 
-// Live mirrors kubesentry's "live": not Succeeded or Failed.
+// Live mirrors KUnion's "live": not Succeeded or Failed.
 func (p *Pod) Live() bool { return p.Phase != "Succeeded" && p.Phase != "Failed" }
 
-// Shown mirrors which pods kubesentry's map and node view list: live ones and
+// Shown mirrors which pods KUnion's map and node view list: live ones and
 // those created in the last day.
 func (p *Pod) Shown(now time.Time) bool { return p.Live() || now.Sub(p.Created) < 24*time.Hour }
 
@@ -72,7 +72,7 @@ type Truth struct {
 	// Relations by name; each a set of "from|to".
 	Relations map[string]map[string]bool
 	// WorkloadPods counts live, non-terminating pods per workload
-	// ("Kind/ns/name") for the kinds kubesentry lists.
+	// ("Kind/ns/name") for the kinds KUnion lists.
 	WorkloadPods map[string]int
 	Endpoints    map[string][]Endpoint // by Service ID
 	Workloads    map[string]bool       // every Deployment, StatefulSet, DaemonSet, Job, CronJob, ReplicaSet

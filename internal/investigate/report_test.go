@@ -5,8 +5,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/ByronGary/kubesentry/internal/investigate"
-	"github.com/ByronGary/kubesentry/internal/investigate/investigatetest"
+	"github.com/ByronGary/kunion/internal/investigate"
+	"github.com/ByronGary/kunion/internal/investigate/investigatetest"
 )
 
 func TestReadOnlyCommand(t *testing.T) {

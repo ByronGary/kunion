@@ -272,7 +272,7 @@ func (s *Store) Agents() []AgentStatus {
 }
 
 // Reporting counts nodes whose data is fresh, for
-// kubesentry_agent_nodes_reporting.
+// kunion_agent_nodes_reporting.
 func (s *Store) Reporting() int {
 	now := s.now()
 	s.mu.RLock()

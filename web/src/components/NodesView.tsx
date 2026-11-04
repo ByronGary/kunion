@@ -55,7 +55,7 @@ export function NodesView({ focus, q, onQuery }: { focus: string; q: string; onQ
     <Async state={state} what="nodes">
       {(d) =>
         d.items.length === 0 ? (
-          <Empty title="No nodes found">The cluster reported no nodes, or kubesentry may not list them.</Empty>
+          <Empty title="No nodes found">The cluster reported no nodes, or KUnion may not list them.</Empty>
         ) : (
           <>
             <div className="filters">

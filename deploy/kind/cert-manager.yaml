@@ -15,7 +15,7 @@ metadata:
   namespace: cert-manager # ClusterIssuers read their secrets from cert-manager's namespace
 spec:
   isCA: true
-  commonName: kubesentry-demo-root-ca
+  commonName: kunion-demo-root-ca
   secretName: demo-root-ca
   duration: 8760h # 1 year
   privateKey: {algorithm: ECDSA, size: 256}

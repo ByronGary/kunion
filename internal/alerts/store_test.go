@@ -7,8 +7,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ByronGary/kubesentry/internal/alerts"
-	"github.com/ByronGary/kubesentry/internal/alerts/alertstest"
+	"github.com/ByronGary/kunion/internal/alerts"
+	"github.com/ByronGary/kunion/internal/alerts/alertstest"
 )
 
 func TestMemoryStoreLifecycle(t *testing.T) {

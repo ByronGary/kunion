@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/ByronGary/kubesentry/internal/model"
+	"github.com/ByronGary/kunion/internal/model"
 )
 
 func TestExposureAWSAnnotations(t *testing.T) {
@@ -94,8 +94,8 @@ func TestEKSPrincipalsAndAWSAuth(t *testing.T) {
 			},
 		},
 		Namespaces: []model.Namespace{
-			{Name: "kube-system", Labels: map[string]string{"kubesentry.io/system": "false"}},
-			{Name: "platform", Labels: map[string]string{"kubesentry.io/system": "true"}},
+			{Name: "kube-system", Labels: map[string]string{"kunion.io/system": "false"}},
+			{Name: "platform", Labels: map[string]string{"kunion.io/system": "true"}},
 		},
 		AWSAuth: &model.AWSAuth{
 			MapRoles: []model.AWSAuthMapping{

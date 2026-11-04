@@ -1,6 +1,6 @@
 # kube-prometheus-stack values for the stress cluster (hack/kind-up.sh passes this
 # file as KPS_VALUES). KWOK fake nodes have no kubelet, so nothing scrapes them,
-# and only the series kubesentry reads are kept, so Prometheus fits the host.
+# and only the series KUnion reads are kept, so Prometheus fits the host.
 grafana:
   enabled: false
 alertmanager:
@@ -43,6 +43,6 @@ prometheus-node-exporter:
           - matchExpressions:
               - {key: type, operator: NotIn, values: [kwok]}
 kube-state-metrics:
-  # The only series the baseline kubesentry queries from kube-state-metrics.
+  # The only series the baseline KUnion queries from kube-state-metrics.
   metricAllowlist:
     - kube_pod_container_resource_limits

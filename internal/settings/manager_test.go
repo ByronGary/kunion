@@ -10,7 +10,7 @@ import (
 	"time"
 )
 
-// replica is one kubesentry replica's manager and what it last applied.
+// replica is one KUnion replica's manager and what it last applied.
 type replica struct {
 	m       *Manager
 	mu      sync.Mutex

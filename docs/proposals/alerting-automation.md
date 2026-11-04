@@ -1,17 +1,17 @@
-# Proposal: alerts, automations and monitoring for kubesentry
+# Proposal: alerts, automations and monitoring for KUnion
 
 Status: decided 2026-10-11 (see Decisions) · builds on the enterprise hardening work and on the stress run notes in `docs/stress-notes.md`.
 
 ## Summary
 
-kubesentry already finds problems. These include certificates near expiry, memory leaks, crash loops, unused volumes with their cost, risky RBAC, exposed services, sensitive audit events and process anomalies. Today those findings only appear when someone opens the dashboard. The stress runs also showed that the cluster's own alerts reach nobody: Alertmanager is not connected, and a default EKS monitoring stack fires several alerts forever from day one.
+KUnion already finds problems. These include certificates near expiry, memory leaks, crash loops, unused volumes with their cost, risky RBAC, exposed services, sensitive audit events and process anomalies. Today those findings only appear when someone opens the dashboard. The stress runs also showed that the cluster's own alerts reach nobody: Alertmanager is not connected, and a default EKS monitoring stack fires several alerts forever from day one.
 
 This proposal adds four layers. Each one is useful on its own, and they ship in that order:
 
 1. **Platform monitoring baseline.** Make the existing Prometheus alerts trustworthy and routed. This is configuration, not product code, and can start immediately.
-2. **Findings become alerts.** kubesentry evaluates its findings after each snapshot. It gives each one a lifecycle (open, acknowledged, silenced, resolved) and an owner, then sends it through Alertmanager or directly to Slack, PagerDuty, a webhook or a ticketing system.
+2. **Findings become alerts.** KUnion evaluates its findings after each snapshot. It gives each one a lifecycle (open, acknowledged, silenced, resolved) and an owner, then sends it through Alertmanager or directly to Slack, PagerDuty, a webhook or a ticketing system.
 3. **Automations.** A small, safe action framework with tiers: notify, annotate, and remediate with approval. Every action is authorized against the approving person's own RBAC, recorded in the audit trail, and off by default.
-4. **Monitoring UI.** An Alerts page scoped by RBAC, a finding timeline, acknowledge and silence actions, and Grafana dashboards and SLOs for kubesentry and the cluster.
+4. **Monitoring UI.** An Alerts page scoped by RBAC, a finding timeline, acknowledge and silence actions, and Grafana dashboards and SLOs for KUnion and the cluster.
 
 The rest of the document gives the evidence, the design, the alert catalog, the phasing, and the decisions needed before work starts.
 
@@ -23,8 +23,8 @@ The rest of the document gives the evidence, the design, the alert catalog, the 
 | 500+ alerts firing permanently because the kube-proxy, etcd, scheduler and controller-manager targets can't be scraped (the same happens on EKS) | An EKS-tuned values profile is needed. Permanent noise trains people to ignore alerts |
 | Prometheus missing rule evaluations at 102k series, even with a trimmed kube-state-metrics | Size Prometheus (or use Amazon Managed Prometheus, AMP) before adding rules. Every rule costs evaluation time |
 | cert-manager restarted 3× on failed liveness probes under load, and runs with no resource requests | A per-component health rule set, with cert-manager included |
-| 117 certificates expiring within 14 days and 9 not ready (missing issuers); no cert-manager rules ship with kube-prometheus-stack | Certificate alerts with owner and issuer are high value, and kubesentry already computes them |
-| The monitoring tool itself crash-looped (baseline build), with 4,137 failed readiness probes and no alert | kubesentry needs self-monitoring rules. The chart ships 5; this extends them |
+| 117 certificates expiring within 14 days and 9 not ready (missing issuers); no cert-manager rules ship with kube-prometheus-stack | Certificate alerts with owner and issuer are high value, and KUnion already computes them |
+| The monitoring tool itself crash-looped (baseline build), with 4,137 failed readiness probes and no alert | KUnion needs self-monitoring rules. The chart ships 5; this extends them |
 | Planted faults (crash loop, image pull failure, unschedulable, memory leak) produced thousands of warning events but no notification | Findings need to be attributed to an owner and deduplicated, not raised once per pod or per event |
 
 ## Layer 1: platform monitoring baseline (configuration)
@@ -47,12 +47,12 @@ These are values and rules for kube-prometheus-stack, or for AMP plus Managed Gr
   - Controller restarts.
   - Resource requests for cert-manager itself.
 - **Control-plane rules suited to EKS:**
-  - API server latency and APF rejections per flow schema (kubesentry's own flow included).
+  - API server latency and APF rejections per flow schema (KUnion's own flow included).
   - Rate of `ClusterIPNotAllocated` events.
   - etcd database size via `apiserver_storage_db_total_size_in_bytes`.
   - Event volume.
   - Node clock synchronisation.
-- **kubesentry self-monitoring:** the chart's `PrometheusRule` gains these, in addition to its existing snapshot-stale, CloudWatch-lag, Postgres-errors, authz-errors and agents-dropped rules:
+- **KUnion self-monitoring:** the chart's `PrometheusRule` gains these, in addition to its existing snapshot-stale, CloudWatch-lag, Postgres-errors, authz-errors and agents-dropped rules:
   - crash loop or OOM
   - the response cache hit rate falling
   - rate limiting (429s) per route
@@ -70,14 +70,14 @@ These are values and rules for kube-prometheus-stack, or for AMP plus Managed Gr
    - It also records `first_seen`, `last_seen` and `last_notified`.
    - Findings are stored in a Postgres table next to the audit events and are subject to the same retention.
 3. **Attribute.** Every finding gets an **owner**, resolved from cluster objects:
-   1. a `kubesentry.io/owner` annotation on the object
+   1. a `kunion.io/owner` annotation on the object
    2. otherwise the same annotation on its namespace
    3. otherwise an owner map ConfigMap (namespace pattern to team)
    4. otherwise the default team
 
-   The owner also carries routing hints: `kubesentry.io/slack-channel`, `kubesentry.io/pagerduty-service` and `kubesentry.io/jira-project`. Nothing is hardcoded; the owner map is a Helm value.
+   The owner also carries routing hints: `kunion.io/slack-channel`, `kunion.io/pagerduty-service` and `kunion.io/jira-project`. Nothing is hardcoded; the owner map is a Helm value.
 4. **Notify.** Findings go out through one or more sinks:
-   - **Alertmanager v2 API** (`POST /api/v2/alerts`). This is the recommended default, because it reuses existing routing, grouping, silences and inhibition. Labels: `alertname=Kubesentry<Check>`, `severity`, `namespace`, `owner`, `dedupe_key`. Annotations: a summary, a link to the kubesentry finding, and a runbook URL.
+   - **Alertmanager v2 API** (`POST /api/v2/alerts`). This is the recommended default, because it reuses existing routing, grouping, silences and inhibition. Labels: `alertname=KUnion<Check>`, `severity`, `namespace`, `owner`, `dedupe_key`. Annotations: a summary, a link to the KUnion finding, and a runbook URL.
    - **Direct sinks** for teams without Alertmanager: Slack incoming webhook, PagerDuty Events v2 (dedupe key = finding key), a generic signed webhook (HMAC), and Jira or ServiceNow through the webhook sink.
    - **Digests:** a daily or weekly summary for low-urgency findings such as unused PVCs with cost, info-level posture and expiring certificates more than 14 days out, sent per owner.
 5. **Protect against storms.**
@@ -87,10 +87,10 @@ These are values and rules for kube-prometheus-stack, or for AMP plus Managed Gr
 6. **Resolve.** When a finding disappears, it resolves after a grace period (no flapping), and the sink gets a resolve event.
 
 ### Metrics for teams that prefer PromQL
-`kubesentry_findings{check, severity, namespace, owner}` gives counts with bounded cardinality (no object names), so teams can also write their own PrometheusRules against kubesentry's knowledge.
+`kunion_findings{check, severity, namespace, owner}` gives counts with bounded cardinality (no object names), so teams can also write their own PrometheusRules against KUnion's knowledge.
 
 ### Initial alert catalog
-These come from detectors kubesentry already has, so the work is wiring, not detection:
+These come from detectors KUnion already has, so the work is wiring, not detection:
 
 | Alert | Source | Default severity | Notes |
 |---|---|---|---|
@@ -109,23 +109,23 @@ These come from detectors kubesentry already has, so the work is wiring, not det
 ### Permissions
 Alerts follow the same RBAC as the dashboard.
 - A user sees, acknowledges and silences only findings in namespaces where they can `list pods`.
-- Acknowledging and silencing need a virtual-resource grant (`update alerts.kubesentry.io`), which the chart ships as ClusterRoles, just like processes and audit events today.
+- Acknowledging and silencing need a virtual-resource grant (`update alerts.kunion.io`), which the chart ships as ClusterRoles, just like processes and audit events today.
 
 ## Layer 3: automations (product, off by default)
 
-> **Decided 2026-10-11: notify only.** kubesentry never writes to the cluster, so tiers 1 and 2 below are deferred. They are kept for reference only. See Decisions.
+> **Decided 2026-10-11: notify only.** KUnion never writes to the cluster, so tiers 1 and 2 below are deferred. They are kept for reference only. See Decisions.
 
 ### Safety model
 
 | Tier | What it does | Approval | Examples |
 |---|---|---|---|
 | 0: Notify | Creates or updates a ticket or thread; never touches the cluster | none | Jira or ServiceNow ticket per finding (dedupe key = external ID); Slack thread updates |
-| 1: Annotate | Adds or removes kubesentry-owned annotations or labels only | none (opt-in per namespace) | annotate a workload with its active leak finding; label a PVC `kubesentry.io/unused-since` |
+| 1: Annotate | Adds or removes kunion-owned annotations or labels only | none (opt-in per namespace) | annotate a workload with its active leak finding; label a PVC `kunion.io/unused-since` |
 | 2: Remediate | Changes cluster state | **a named person approves** in the UI or Slack. The action runs only if that person's own RBAC allows the same verb on that object (checked with a SubjectAccessReview at approval time) | rollout-restart a leaking workload before it OOMs; delete a failed CertificateRequest to retry issuance; cordon and drain a node under pressure; snapshot then delete an unused PVC; remove a risky RoleBinding |
 
 **Guardrails for every action:**
 - A dry run shows the exact diff first.
-- Writes use a **separate ServiceAccount** (`kubesentry-actions`) whose write permissions are limited to the enabled action types. The read-only server account stays read-only.
+- Writes use a **separate ServiceAccount** (`kunion-actions`) whose write permissions are limited to the enabled action types. The read-only server account stays read-only.
 - **GitOps awareness.** Objects managed by Argo CD or Flux are detected through their labels and annotations. For those, the action proposes a change (a ticket, or a pull request through a webhook) instead of editing the live object, so a reconciler does not undo it.
 - Per-action rate limits and a global kill switch (a Helm value, and a ConfigMap flag read live).
 - Every proposal, approval, execution and result is written to the audit store with actor and approver. These records are visible on the Activity page and can be forwarded to SIEM through the same sinks.
@@ -137,9 +137,9 @@ Alerts follow the same RBAC as the dashboard.
 - **Alerts page:** open findings by owner, severity and age, with acknowledge, silence (with a reason and an expiry) and a link to the object's diagnostic page. It is scoped by RBAC like every other page.
 - **Finding timeline** on each object page: when it opened, who was notified, who acknowledged it, which automation ran.
 - **Grafana dashboards,** shipped as ConfigMaps by the chart:
-  - kubesentry health: snapshot age and build time, cache hit rates, authz review rate and latency, ingest rates, agents reporting
+  - KUnion health: snapshot age and build time, cache hit rates, authz review rate and latency, ingest rates, agents reporting
   - cluster health using the Layer 1 signals
-- **SLOs** for kubesentry itself:
+- **SLOs** for KUnion itself:
   - snapshot age p99 < 15s
   - list views p95 < 300ms
   - audit ingest lag < 60s
@@ -151,7 +151,7 @@ Alerts follow the same RBAC as the dashboard.
 
 | Phase | Scope | Size | Depends on |
 |---|---|---|---|
-| A | Layer 1 values profile and rules; extended kubesentry self-monitoring rules; dashboards | S (about 1 week) | nothing; can start now |
+| A | Layer 1 values profile and rules; extended KUnion self-monitoring rules; dashboards | S (about 1 week) | nothing; can start now |
 | B | Findings store, evaluator with leader election, owner attribution, Alertmanager sink, the catalog's first 6 alerts, metrics | M (2–3 weeks) | Postgres audit store (done) |
 | C | Direct sinks (Slack, PagerDuty, webhook), digests, storm protection, Alerts page, acknowledge and silence with RBAC | M (2–3 weeks) | B |
 | D | Automations tiers 0–1, the action ServiceAccount, the audit trail | M (2 weeks) | B |
@@ -170,23 +170,23 @@ Alerts follow the same RBAC as the dashboard.
 | # | Question | Decision | Effect on the build |
 |---|---|---|---|
 | 1 | Default alert destination | **Existing Alertmanager or the AMP alert manager** | The Alertmanager v2 sink is the only sink in the first release. Routing, grouping, silences and paging stay in Alertmanager. The direct Slack, PagerDuty and webhook sinks are deferred |
-| 2 | Ticketing | **None at first** | No ticket integration. Low-urgency findings go out as per-owner digests through Alertmanager, with a `kubesentry_digest="true"` label so they can be routed to a quiet receiver |
-| 3 | Owner mapping | **Namespace annotations** | `kubesentry.io/owner` on the namespace, overridable on the object. Routing hints come from the same annotations (for example `kubesentry.io/slack-channel`) and are passed on as Alertmanager labels. Findings with no owner go to the default receiver |
-| 4 | Automation tiers | **Notify only** | kubesentry **never writes to the cluster**. There is no actions ServiceAccount, no annotate tier and no remediation tier. "Automations" means declarative notification rules: which checks, severities and namespaces raise alerts, with what labels and cooldowns |
+| 2 | Ticketing | **None at first** | No ticket integration. Low-urgency findings go out as per-owner digests through Alertmanager, with a `kunion_digest="true"` label so they can be routed to a quiet receiver |
+| 3 | Owner mapping | **Namespace annotations** | `kunion.io/owner` on the namespace, overridable on the object. Routing hints come from the same annotations (for example `kunion.io/slack-channel`) and are passed on as Alertmanager labels. Findings with no owner go to the default receiver |
+| 4 | Automation tiers | **Notify only** | KUnion **never writes to the cluster**. There is no actions ServiceAccount, no annotate tier and no remediation tier. "Automations" means declarative notification rules: which checks, severities and namespaces raise alerts, with what labels and cooldowns |
 | 5 | Production marker | **Namespace label `environment=production`** | The key and value are Helm values (`alerts.production.labelKey` / `labelValue`). They are used for audit-activity alerts (exec, port-forward, debug or secret reads in production) and to raise severity |
-| 6 | Owner of Layer 1 (platform monitoring baseline) | **An example profile and docs for your monitoring team** | Shipped as `examples/monitoring-eks.yaml` plus a guide. kubesentry's chart keeps only its own self-monitoring rules |
+| 6 | Owner of Layer 1 (platform monitoring baseline) | **An example profile and docs for your monitoring team** | Shipped as `examples/monitoring-eks.yaml` plus a guide. KUnion's chart keeps only its own self-monitoring rules |
 
 **Revised delivery plan:**
 
 | Phase | Scope | Size |
 |---|---|---|
-| A | Layer 1 example profile and guide; extended kubesentry self-monitoring rules; dashboards | S (about 1 week) |
-| B | Findings store, evaluator on the lock-holding replica, owner attribution from namespace annotations, Alertmanager sink, the first 6 catalog alerts, `kubesentry_findings` metrics | M (2–3 weeks) |
+| A | Layer 1 example profile and guide; extended KUnion self-monitoring rules; dashboards | S (about 1 week) |
+| B | Findings store, evaluator on the lock-holding replica, owner attribution from namespace annotations, Alertmanager sink, the first 6 catalog alerts, `kunion_findings` metrics | M (2–3 weeks) |
 | C | The rest of the catalog (including the production-aware audit alerts), digests, storm protection, notification rules, the Alerts page, acknowledge and silence with RBAC | M (2–3 weeks) |
 
 Deferred: direct sinks, ticketing, and every tier that writes to the cluster. Revisit after phase C has run in production.
 
 ## Out of scope for this build
 - Anomaly detection or ML baselines (thresholds and diffs first).
-- Multi-cluster aggregation of alerts. Each cluster keeps its own kubesentry, as decided; a central view can be a later layer on the same sinks.
+- Multi-cluster aggregation of alerts. Each cluster keeps its own KUnion, as decided; a central view can be a later layer on the same sinks.
 - Ingesting GuardDuty or Security Hub findings. This is a good candidate for later, through the same findings store.

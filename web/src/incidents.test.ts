@@ -109,7 +109,7 @@ describe('signal metadata', () => {
 
 describe('tags', () => {
   it('shows the app first, each service, then the label keys without repeating the app', () => {
-    const chips = tagChips({ 'kubesentry.io/app': 'shop', service: 'api,api-canary', ingress: 'shop', 'app.kubernetes.io/name': 'shop', 'app.kubernetes.io/part-of': 'store' })
+    const chips = tagChips({ 'kunion.io/app': 'shop', service: 'api,api-canary', ingress: 'shop', 'app.kubernetes.io/name': 'shop', 'app.kubernetes.io/part-of': 'store' })
     expect(chips.map((c) => `${c.name}=${c.value}`)).toEqual(['app=shop', 'service=api', 'service=api-canary', 'ingress=shop', 'app.kubernetes.io/part-of=store'])
     expect(chips[0].filter).toEqual({ app: 'shop' })
     expect(chips[1].filter).toEqual({ service: 'api' })

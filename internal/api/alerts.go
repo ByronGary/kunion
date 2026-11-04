@@ -1,6 +1,6 @@
 package api
 
-// GET /api/v1/alerts: the findings kubesentry alerts on, as the alerting
+// GET /api/v1/alerts: the findings KUnion alerts on, as the alerting
 // runner last saw them (its board: the leader's own state, or what another
 // replica last read from the store), filtered by the caller's scope like
 // every other route. Nothing here evaluates or reads the store.
@@ -22,10 +22,10 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/ByronGary/kubesentry/internal/alerts"
-	"github.com/ByronGary/kubesentry/internal/auth"
-	"github.com/ByronGary/kubesentry/internal/incidents"
-	"github.com/ByronGary/kubesentry/internal/metrics"
+	"github.com/ByronGary/kunion/internal/alerts"
+	"github.com/ByronGary/kunion/internal/auth"
+	"github.com/ByronGary/kunion/internal/incidents"
+	"github.com/ByronGary/kunion/internal/metrics"
 )
 
 // AlertsSource is the alerting runner (alerts.Runner).
@@ -464,7 +464,7 @@ func (s *Server) alertActions(w http.ResponseWriter, r *http.Request) {
 	g := s.alertGates(r)
 	g.update = s.scope(r, auth.UpdateAlerts)
 	if !g.update.All && len(g.update.Namespaces) == 0 {
-		writeError(w, http.StatusForbidden, "acknowledging and silencing alerts needs update on alerts.kubesentry.io")
+		writeError(w, http.StatusForbidden, "acknowledging and silencing alerts needs update on alerts.kunion.io")
 		return
 	}
 	actor := ""

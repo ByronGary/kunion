@@ -7,9 +7,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/ByronGary/kubesentry/internal/detectors"
-	"github.com/ByronGary/kubesentry/internal/snapshot"
-	"github.com/ByronGary/kubesentry/internal/uilink"
+	"github.com/ByronGary/kunion/internal/detectors"
+	"github.com/ByronGary/kunion/internal/snapshot"
+	"github.com/ByronGary/kunion/internal/uilink"
 )
 
 // Standing digest kinds (-alerts-digest-kinds): what stands rather than
@@ -340,7 +340,7 @@ func (e *Evaluator) standingAlert(kind, owner string, items []digestItem, now ti
 		return items[i].key < items[j].key
 	})
 	l := map[string]string{
-		"alertname": AlertStandingDigest, "severity": SeverityInfo, "digest": kind, "kubesentry_digest": "true", "owner": owner,
+		"alertname": AlertStandingDigest, "severity": SeverityInfo, "digest": kind, "kunion_digest": "true", "owner": owner,
 	}
 	if e.o.Cluster != "" {
 		l["cluster"] = e.o.Cluster
@@ -369,7 +369,7 @@ func (e *Evaluator) standingAlert(kind, owner string, items []digestItem, now ti
 			bySev[it.rank]++
 		}
 		ann["summary"] = fmt.Sprintf("RBAC posture for %s: %d standing %s", owner, n, plural(n, "finding", "findings"))
-		ann["description"] = fmt.Sprintf("Standing RBAC findings owned by %s, cluster plumbing left out: %d critical, %d warning, %d info. They are standing state, so they come in this digest; a binding that newly appears fires on its own as KubesentryRBACDrift.",
+		ann["description"] = fmt.Sprintf("Standing RBAC findings owned by %s, cluster plumbing left out: %d critical, %d warning, %d info. They are standing state, so they come in this digest; a binding that newly appears fires on its own as KUnionRBACDrift.",
 			owner, bySev[0], bySev[1], bySev[2])
 	case DigestUnusedVolumes:
 		total, unpriced := 0.0, 0
@@ -397,12 +397,12 @@ func (e *Evaluator) standingAlert(kind, owner string, items []digestItem, now ti
 	case DigestCertificates:
 		days := e.o.Digests.CertDays
 		ann["summary"] = fmt.Sprintf("Certificates for %s: %d expiring, more than %d days left", owner, n, days)
-		ann["description"] = fmt.Sprintf("Certificates owned by %s that cert-manager has not renewed on schedule, with more than %d days left. Each fires on its own as KubesentryCertificateExpiring once fewer days are left.",
+		ann["description"] = fmt.Sprintf("Certificates owned by %s that cert-manager has not renewed on schedule, with more than %d days left. Each fires on its own as KUnionCertificateExpiring once fewer days are left.",
 			owner, days)
 	}
 	a := Alert{Labels: l, Annotations: ann, StartsAt: now, EndsAt: now.Add(standingDigestFor)}
 	if u := uilink.Absolute(e.o.ExternalURL, uilink.Owner(owner)); u != "" {
-		ann["kubesentry_url"] = u
+		ann["kunion_url"] = u
 		a.GeneratorURL = u
 	}
 	return a

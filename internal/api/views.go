@@ -13,9 +13,9 @@ import (
 	"net/http"
 	"sort"
 
-	"github.com/ByronGary/kubesentry/internal/auth"
-	"github.com/ByronGary/kubesentry/internal/detectors"
-	"github.com/ByronGary/kubesentry/internal/snapshot"
+	"github.com/ByronGary/kunion/internal/auth"
+	"github.com/ByronGary/kunion/internal/detectors"
+	"github.com/ByronGary/kunion/internal/snapshot"
 )
 
 // viewProvider returns s.Views or, without one, a provider that builds a view

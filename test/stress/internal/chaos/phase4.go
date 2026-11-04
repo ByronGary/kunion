@@ -4,8 +4,8 @@ package chaos
 // cordoned and drained, an RBAC storm, pod churn, a rolling update of a
 // 1,000-replica Deployment, deleting a namespace of 2,000 pods, and a cold
 // restart of both replicas under user load. Each one keeps a probe running
-// against kubesentry (through oauth2-proxy, from a kind node) and compares
-// kubesentry's view with the API server's.
+// against kunion (through oauth2-proxy, from a kind node) and compares
+// KUnion's view with the API server's.
 
 import (
 	"context"
@@ -29,9 +29,9 @@ import (
 	"k8s.io/apimachinery/pkg/types"
 	"k8s.io/apimachinery/pkg/util/intstr"
 
-	"github.com/ByronGary/kubesentry/test/stress/internal/hist"
-	"github.com/ByronGary/kubesentry/test/stress/internal/ks"
-	"github.com/ByronGary/kubesentry/test/stress/internal/users"
+	"github.com/ByronGary/kunion/test/stress/internal/hist"
+	"github.com/ByronGary/kunion/test/stress/internal/ks"
+	"github.com/ByronGary/kunion/test/stress/internal/users"
 )
 
 // StormPersona is a persona whose pod list is checked for leaks during the
@@ -42,11 +42,11 @@ type StormPersona struct {
 	Allowed map[string]bool
 }
 
-const stressLabel = "kubesentry.io/stress"
+const stressLabel = "kunion.io/stress"
 
 // ---- probing -----------------------------------------------------------
 
-// probe samples kubesentry every interval while a scenario runs: /info (the
+// probe samples kunion every interval while a scenario runs: /info (the
 // snapshot age) and a small pods page, through oauth2-proxy.
 type probe struct {
 	stop     chan struct{}
@@ -134,7 +134,7 @@ func (r *runner) judge(s probeStats, minOK float64) {
 	}
 }
 
-// ---- kubesentry views ----------------------------------------------------
+// ---- KUnion views ----------------------------------------------------
 
 type ksPod struct{ Node, Workload, Phase string }
 
@@ -230,13 +230,13 @@ func since(t0, t time.Time) float64 {
 // ---- worker stop / start ---------------------------------------------------
 
 // workerStop stops a real worker's container for StopFor, then starts it.
-// kubesentry must keep serving, show the node NotReady and Ready again close
+// KUnion must keep serving, show the node NotReady and Ready again close
 // behind the API server, and mark the node's agent stale and then fresh.
 func (r *runner) workerStop(ctx context.Context) {
 	node := r.o.StopNode
 	pr := r.startProbe(ctx, 3*time.Second)
 	if n, ok := r.ksNode(ctx, node); !ok || !n.Ready {
-		r.fail("%s not ready in kubesentry before the test (%+v)", node, n)
+		r.fail("%s not ready in kunion before the test (%+v)", node, n)
 	}
 	if b, err := exec.CommandContext(ctx, "docker", "stop", node).CombinedOutput(); err != nil {
 		r.fail("docker stop %s: %v %s", node, err, b)
@@ -265,11 +265,11 @@ func (r *runner) workerStop(ctx context.Context) {
 		}
 		if !k && ksDown.IsZero() {
 			ksDown = time.Now()
-			r.note("kubesentry: node NotReady", fmt.Sprintf("+%.0fs after the stop", since(t0, ksDown)))
+			r.note("kunion: node NotReady", fmt.Sprintf("+%.0fs after the stop", since(t0, ksDown)))
 		}
 		if !ag && agentStale.IsZero() {
 			agentStale = time.Now()
-			r.note("kubesentry: agent stale", fmt.Sprintf("+%.0fs after the stop", since(t0, agentStale)))
+			r.note("kunion: agent stale", fmt.Sprintf("+%.0fs after the stop", since(t0, agentStale)))
 		}
 		time.Sleep(3 * time.Second)
 	}
@@ -287,11 +287,11 @@ func (r *runner) workerStop(ctx context.Context) {
 		}
 		if k && ksUp.IsZero() {
 			ksUp = time.Now()
-			r.note("kubesentry: node Ready", fmt.Sprintf("+%.0fs after the start", since(t1, ksUp)))
+			r.note("kunion: node Ready", fmt.Sprintf("+%.0fs after the start", since(t1, ksUp)))
 		}
 		if ag && agentUp.IsZero() && !apiUp.IsZero() {
 			agentUp = time.Now()
-			r.note("kubesentry: agent fresh", fmt.Sprintf("+%.0fs after the start", since(t1, agentUp)))
+			r.note("kunion: agent fresh", fmt.Sprintf("+%.0fs after the start", since(t1, agentUp)))
 		}
 		if !apiUp.IsZero() && !ksUp.IsZero() && !agentUp.IsZero() {
 			break
@@ -302,39 +302,39 @@ func (r *runner) workerStop(ctx context.Context) {
 	r.judge(s, 1.0)
 	n := r.scenario.Numbers
 	n["node"], n["downSeconds"] = node, math.Round(t1.Sub(t0).Seconds())
-	n["apiNotReadyAfter"], n["kubesentryNotReadyAfter"], n["agentStaleAfter"] = since(t0, apiDown), since(t0, ksDown), since(t0, agentStale)
-	n["apiReadyAfterStart"], n["kubesentryReadyAfterStart"], n["agentFreshAfterStart"] = since(t1, apiUp), since(t1, ksUp), since(t1, agentUp)
+	n["apiNotReadyAfter"], n["kunionNotReadyAfter"], n["agentStaleAfter"] = since(t0, apiDown), since(t0, ksDown), since(t0, agentStale)
+	n["apiReadyAfterStart"], n["kunionReadyAfterStart"], n["agentFreshAfterStart"] = since(t1, apiUp), since(t1, ksUp), since(t1, agentUp)
 	switch {
 	case apiDown.IsZero():
 		r.fail("the API server never showed %s NotReady within %s", node, r.o.StopFor)
 	case ksDown.IsZero():
-		r.fail("kubesentry never showed %s NotReady", node)
+		r.fail("KUnion never showed %s NotReady", node)
 	case ksDown.Sub(apiDown) > 30*time.Second:
-		r.fail("kubesentry showed NotReady %.0fs after the API server (want ≤ 30s)", ksDown.Sub(apiDown).Seconds())
+		r.fail("KUnion showed NotReady %.0fs after the API server (want ≤ 30s)", ksDown.Sub(apiDown).Seconds())
 	}
 	if agentStale.IsZero() {
-		r.fail("kubesentry never marked %s's agent stale while the node was down", node)
+		r.fail("KUnion never marked %s's agent stale while the node was down", node)
 	}
 	switch {
 	case apiUp.IsZero():
 		r.fail("%s not Ready again within 6 minutes", node)
 	case ksUp.IsZero():
-		r.fail("kubesentry did not show %s Ready again", node)
+		r.fail("KUnion did not show %s Ready again", node)
 	case ksUp.Sub(apiUp) > 30*time.Second:
-		r.fail("kubesentry showed Ready %.0fs after the API server (want ≤ 30s)", ksUp.Sub(apiUp).Seconds())
+		r.fail("KUnion showed Ready %.0fs after the API server (want ≤ 30s)", ksUp.Sub(apiUp).Seconds())
 	}
 	if agentUp.IsZero() {
 		r.fail("%s's agent not fresh within 6 minutes of the start", node)
 	}
-	r.scenario.Summary = fmt.Sprintf("%s down %.0fs: NotReady in API +%.0fs, kubesentry +%.0fs; Ready again API +%.0fs, kubesentry +%.0fs after start; agent stale +%.0fs, fresh +%.0fs after start; probes %d/%d, snapshot age p99 %.1fs",
+	r.scenario.Summary = fmt.Sprintf("%s down %.0fs: NotReady in API +%.0fs, kunion +%.0fs; Ready again API +%.0fs, kunion +%.0fs after start; agent stale +%.0fs, fresh +%.0fs after start; probes %d/%d, snapshot age p99 %.1fs",
 		node, t1.Sub(t0).Seconds(), since(t0, apiDown), since(t0, ksDown), since(t1, apiUp), since(t1, ksUp), since(t0, agentStale), since(t1, agentUp), s.OK, s.Probes, s.AgeP99)
 }
 
 // ---- cordon and drain -------------------------------------------------------
 
-// compareNS reports pods where kubesentry and the API server disagree in one
-// namespace: live (not terminating) pods missing from kubesentry or on
-// another node, and pods kubesentry shows that the API server no longer has.
+// compareNS reports pods where kunion and the API server disagree in one
+// namespace: live (not terminating) pods missing from kunion or on
+// another node, and pods KUnion shows that the API server no longer has.
 func (r *runner) compareNS(ctx context.Context, ns string) (int, []string, error) {
 	api, err := r.o.CS.CoreV1().Pods(ns).List(ctx, metav1.ListOptions{})
 	if err != nil {
@@ -443,7 +443,7 @@ wait:
 		if ksCordon.IsZero() {
 			if n, ok := r.ksNode(ctx, node); ok && n.Unschedulable {
 				ksCordon = time.Now()
-				r.note("kubesentry: node unschedulable", fmt.Sprintf("+%.0fs", since(t0, ksCordon)))
+				r.note("kunion: node unschedulable", fmt.Sprintf("+%.0fs", since(t0, ksCordon)))
 			}
 		}
 	}
@@ -457,7 +457,7 @@ wait:
 			ksCordon = time.Now()
 		}
 	}
-	// Replacement pods land on the other workers; kubesentry must agree.
+	// Replacement pods land on the other workers; KUnion must agree.
 	time.Sleep(10 * time.Second)
 	conv1, left1 := r.converge(ctx, nss, 3*time.Minute)
 	r.note("views agree after the drain", fmt.Sprintf("%.0fs (+10s settle); left %v", conv1.Seconds(), first10(left1)))
@@ -473,7 +473,7 @@ wait:
 		}
 		time.Sleep(2 * time.Second)
 	}
-	r.note("uncordoned", fmt.Sprintf("kubesentry schedulable again +%.0fs", since(t2, ksUncordon)))
+	r.note("uncordoned", fmt.Sprintf("kunion schedulable again +%.0fs", since(t2, ksUncordon)))
 	// Pending pods bound to node-local volumes go back to the node.
 	time.Sleep(30 * time.Second)
 	conv2, left2 := r.converge(ctx, nss, 3*time.Minute)
@@ -482,16 +482,16 @@ wait:
 	r.judge(s, 1.0)
 	n := r.scenario.Numbers
 	n["node"], n["evicted"], n["namespaces"] = node, evict, nss
-	n["drainSeconds"], n["kubesentryUnschedulableAfter"], n["kubesentrySchedulableAfterUncordon"] = math.Round(drained.Sub(t0).Seconds()), since(t0, ksCordon), since(t2, ksUncordon)
+	n["drainSeconds"], n["kunionUnschedulableAfter"], n["kunionSchedulableAfterUncordon"] = math.Round(drained.Sub(t0).Seconds()), since(t0, ksCordon), since(t2, ksUncordon)
 	n["agreeAfterDrainSeconds"], n["agreeAfterUncordonSeconds"] = conv1.Seconds(), conv2.Seconds()
 	if ksCordon.IsZero() || ksCordon.Sub(t0) > 30*time.Second {
-		r.fail("kubesentry did not show the node unschedulable within 30s")
+		r.fail("KUnion did not show the node unschedulable within 30s")
 	}
 	if conv1 < 0 || conv1 > 30*time.Second {
-		r.fail("after the drain kubesentry and the API server disagree beyond 30s (+10s settle): %v", first10(left1))
+		r.fail("after the drain kunion and the API server disagree beyond 30s (+10s settle): %v", first10(left1))
 	}
 	if conv2 < 0 || conv2 > 30*time.Second {
-		r.fail("after the uncordon kubesentry and the API server disagree beyond 30s (+30s settle): %v", first10(left2))
+		r.fail("after the uncordon kunion and the API server disagree beyond 30s (+30s settle): %v", first10(left2))
 	}
 	r.scenario.Summary = fmt.Sprintf("%d pods drained from %s in %.0fs; unschedulable shown +%.0fs; views agree %.0fs after the drain and %.0fs after the uncordon (plus settle time); probes %d/%d",
 		evict, node, drained.Sub(t0).Seconds(), since(t0, ksCordon), conv1.Seconds(), conv2.Seconds(), s.OK, s.Probes)
@@ -517,7 +517,7 @@ func lastLines(s string, n int) string {
 // rbacStorm creates, modifies and deletes StormN RoleBindings for subjects
 // that are not personas (so every persona's truth stays the same and any
 // item outside it is a leak), while a probe identity is granted and revoked
-// view in one namespace to time how long kubesentry takes to follow.
+// view in one namespace to time how long KUnion takes to follow.
 func (r *runner) rbacStorm(ctx context.Context) {
 	nss := r.o.TeamNamespaces
 	if len(nss) == 0 {
@@ -565,7 +565,7 @@ func (r *runner) rbacStorm(ctx context.Context) {
 	rbs := r.o.CS.RbacV1()
 	name := func(i int) string { return fmt.Sprintf("storm-%04d", i) }
 	nsOf := func(i int) string { return nss[i%len(nss)] }
-	labels := map[string]string{stressLabel: "true", "kubesentry.io/stress-storm": "true"}
+	labels := map[string]string{stressLabel: "true", "kunion.io/stress-storm": "true"}
 	paced := func(what string, f func(i int) error) (time.Duration, int) {
 		t := time.Now()
 		var errs atomic.Int64
@@ -749,7 +749,7 @@ func (r *runner) deleteNSAndWait(ctx context.Context, ns string, limit time.Dura
 	return -1
 }
 
-// ksCount is kubesentry's pod count in a namespace (-1 on error).
+// ksCount is KUnion's pod count in a namespace (-1 on error).
 func (r *runner) ksCount(ctx context.Context, ns string) int {
 	m, err := r.ksPodsIn(ctx, ns)
 	if err != nil {
@@ -865,7 +865,7 @@ func (r *runner) churn(ctx context.Context) {
 			}
 		}()
 	}
-	// Watch kubesentry's count against the API server's while it runs.
+	// Watch KUnion's count against the API server's while it runs.
 	stopMon := make(chan struct{})
 	diffs := hist.New()
 	var maxLive, maxDiff atomic.Int64
@@ -914,7 +914,7 @@ func (r *runner) churn(ctx context.Context) {
 	dwg.Wait()
 	close(stopMon)
 	mwg.Wait()
-	// Delete what is left and time kubesentry's view reaching zero.
+	// Delete what is left and time KUnion's view reaching zero.
 	_ = pods.DeleteCollection(ctx, metav1.DeleteOptions{GracePeriodSeconds: int64p(0)}, metav1.ListOptions{LabelSelector: "app=churn"})
 	tDel := time.Now()
 	var apiZero, ksZero time.Time
@@ -938,14 +938,14 @@ func (r *runner) churn(ctx context.Context) {
 	n := r.scenario.Numbers
 	n["targetRate"], n["achievedRate"], n["created"], n["deleted"], n["createErrors"], n["deleteErrors"] = r.o.ChurnRate, math.Round(rate*10)/10, created.Load(), deleted.Load(), createErrs.Load(), deleteErrs.Load()
 	n["maxLivePods"], n["countDiffP50"], n["countDiffP95"], n["countDiffMax"] = maxLive.Load(), diffs.Quantile(0.5), diffs.Quantile(0.95), maxDiff.Load()
-	n["apiEmptyAfterDeleteSeconds"], n["kubesentryEmptyAfterAPISeconds"] = since(tDel, apiZero), lag
+	n["apiEmptyAfterDeleteSeconds"], n["kunionEmptyAfterAPISeconds"] = since(tDel, apiZero), lag
 	if rate < 0.9*r.o.ChurnRate {
 		r.fail("achieved %.1f pods/s (target %.0f)", rate, r.o.ChurnRate)
 	}
 	if lag < 0 || lag > 30 {
-		r.fail("kubesentry still showed churn pods %.0fs after the API server had none (want ≤ 30s)", lag)
+		r.fail("KUnion still showed churn pods %.0fs after the API server had none (want ≤ 30s)", lag)
 	}
-	r.scenario.Summary = fmt.Sprintf("%d pods created and %d deleted in %.0fs (%.1f/s, up to %d live); kubesentry's count within %.0f (p95) / %d (max) of the API server's while churning, empty %.0fs after the API server; probes %d/%d, snapshot age p99 %.1fs",
+	r.scenario.Summary = fmt.Sprintf("%d pods created and %d deleted in %.0fs (%.1f/s, up to %d live); KUnion's count within %.0f (p95) / %d (max) of the API server's while churning, empty %.0fs after the API server; probes %d/%d, snapshot age p99 %.1fs",
 		created.Load(), deleted.Load(), churnSecs, rate, maxLive.Load(), diffs.Quantile(0.95), maxDiff.Load(), lag, s.OK, s.Probes, s.AgeP99)
 }
 
@@ -994,7 +994,7 @@ func (r *runner) ksWorkloadPods(ctx context.Context, ns, name string) int {
 }
 
 // rollout creates a RolloutReplicas Deployment on fake nodes, rolls it, and
-// checks kubesentry follows; then deletes it.
+// checks KUnion follows; then deletes it.
 func (r *runner) rollout(ctx context.Context) {
 	const ns, name = "stress-roll", "big"
 	if err := r.ensureNS(ctx, ns); err != nil {
@@ -1017,14 +1017,14 @@ func (r *runner) rollout(ctx context.Context) {
 	for r.ksWorkloadPods(ctx, ns, name) != int(n) && time.Since(t) < 2*time.Minute {
 		time.Sleep(3 * time.Second)
 	}
-	r.note("kubesentry shows the Deployment", fmt.Sprintf("%d pods, %.0fs after it was available", r.ksWorkloadPods(ctx, ns, name), time.Since(t).Seconds()))
+	r.note("KUnion shows the Deployment", fmt.Sprintf("%d pods, %.0fs after it was available", r.ksWorkloadPods(ctx, ns, name), time.Since(t).Seconds()))
 	pr := r.startProbe(ctx, 3*time.Second)
 	t0 := time.Now()
-	patch := fmt.Sprintf(`{"spec":{"template":{"metadata":{"annotations":{"kubesentry.io/stress-rev":"%d"}}}}}`, t0.Unix())
+	patch := fmt.Sprintf(`{"spec":{"template":{"metadata":{"annotations":{"kunion.io/stress-rev":"%d"}}}}}`, t0.Unix())
 	if _, err := r.o.CS.AppsV1().Deployments(ns).Patch(ctx, name, types.MergePatchType, []byte(patch), metav1.PatchOptions{}); err != nil {
 		r.fail("patch: %v", err)
 	}
-	// Watch kubesentry's pod count for the Deployment during the roll.
+	// Watch KUnion's pod count for the Deployment during the roll.
 	stop := make(chan struct{})
 	var maxKS atomic.Int64
 	var mwg sync.WaitGroup
@@ -1048,9 +1048,9 @@ func (r *runner) rollout(ctx context.Context) {
 	close(stop)
 	mwg.Wait()
 	conv, left := r.converge(ctx, []string{ns}, 3*time.Minute)
-	r.note("kubesentry agrees", fmt.Sprintf("%.0fs after the rollout completed; left %v", conv.Seconds(), first10(left)))
+	r.note("KUnion agrees", fmt.Sprintf("%.0fs after the rollout completed; left %v", conv.Seconds(), first10(left)))
 	wp := r.ksWorkloadPods(ctx, ns, name)
-	// Then delete the namespace and time kubesentry's view emptying.
+	// Then delete the namespace and time KUnion's view emptying.
 	_ = r.o.CS.CoreV1().Namespaces().Delete(ctx, ns, metav1.DeleteOptions{})
 	tDel := time.Now()
 	var apiZero, ksZero time.Time
@@ -1067,22 +1067,22 @@ func (r *runner) rollout(ctx context.Context) {
 	s := pr.finish()
 	r.judge(s, 0.99)
 	nm := r.scenario.Numbers
-	nm["replicas"], nm["availableSeconds"], nm["rolloutSeconds"], nm["kubesentryAgreeAfterRolloutSeconds"] = n, math.Round(up.Seconds()), math.Round(rolled.Seconds()), conv.Seconds()
-	nm["kubesentryWorkloadPodsAfter"], nm["kubesentryWorkloadPodsMaxDuring"] = wp, maxKS.Load()
-	nm["apiEmptyAfterDeleteSeconds"], nm["kubesentryEmptyAfterAPISeconds"] = since(tDel, apiZero), since(apiZero, ksZero)
+	nm["replicas"], nm["availableSeconds"], nm["rolloutSeconds"], nm["kunionAgreeAfterRolloutSeconds"] = n, math.Round(up.Seconds()), math.Round(rolled.Seconds()), conv.Seconds()
+	nm["kunionWorkloadPodsAfter"], nm["kunionWorkloadPodsMaxDuring"] = wp, maxKS.Load()
+	nm["apiEmptyAfterDeleteSeconds"], nm["kunionEmptyAfterAPISeconds"] = since(tDel, apiZero), since(apiZero, ksZero)
 	if rolled < 0 {
 		r.fail("rollout not complete within 15 minutes")
 	}
 	if conv < 0 || conv > 30*time.Second {
-		r.fail("kubesentry disagreed with the API server %v after the rollout (want ≤ 30s): %v", conv, first10(left))
+		r.fail("KUnion disagreed with the API server %v after the rollout (want ≤ 30s): %v", conv, first10(left))
 	}
 	if wp != int(n) {
-		r.fail("kubesentry counts %d pods for the Deployment after the rollout, want %d", wp, n)
+		r.fail("KUnion counts %d pods for the Deployment after the rollout, want %d", wp, n)
 	}
 	if ksZero.IsZero() || ksZero.Sub(apiZero) > 30*time.Second {
-		r.fail("kubesentry still showed pods %.0fs after the namespace was empty", since(apiZero, ksZero))
+		r.fail("KUnion still showed pods %.0fs after the namespace was empty", since(apiZero, ksZero))
 	}
-	r.scenario.Summary = fmt.Sprintf("%d replicas available in %.0fs, rolled in %.0fs (25%% surge/unavailable); kubesentry agreed %.0fs after the rollout (max %d pods counted during it), and was empty %.0fs after the API server once deleted; probes %d/%d, snapshot age p99 %.1fs",
+	r.scenario.Summary = fmt.Sprintf("%d replicas available in %.0fs, rolled in %.0fs (25%% surge/unavailable); KUnion agreed %.0fs after the rollout (max %d pods counted during it), and was empty %.0fs after the API server once deleted; probes %d/%d, snapshot age p99 %.1fs",
 		n, up.Seconds(), rolled.Seconds(), conv.Seconds(), maxKS.Load(), since(apiZero, ksZero), s.OK, s.Probes, s.AgeP99)
 	_ = tDone
 }
@@ -1116,7 +1116,7 @@ func (r *runner) nsDelete(ctx context.Context) {
 	for r.ksCount(ctx, ns) < total && time.Since(t) < 2*time.Minute {
 		time.Sleep(3 * time.Second)
 	}
-	r.note("ready", fmt.Sprintf("API %d pods, kubesentry %d", r.apiCount(ctx, ns, false), r.ksCount(ctx, ns)))
+	r.note("ready", fmt.Sprintf("API %d pods, kunion %d", r.apiCount(ctx, ns, false), r.ksCount(ctx, ns)))
 	pr := r.startProbe(ctx, 3*time.Second)
 	t0 := time.Now()
 	if err := r.o.CS.CoreV1().Namespaces().Delete(ctx, ns, metav1.DeleteOptions{}); err != nil {
@@ -1136,12 +1136,12 @@ func (r *runner) nsDelete(ctx context.Context) {
 		}
 		if ksZero.IsZero() && r.ksCount(ctx, ns) == 0 {
 			ksZero = time.Now()
-			r.note("kubesentry: no pods", fmt.Sprintf("+%.0fs", since(t0, ksZero)))
+			r.note("kunion: no pods", fmt.Sprintf("+%.0fs", since(t0, ksZero)))
 		}
 		if ksMap404.IsZero() && !apiGone.IsZero() {
 			if code, _ := r.api(ctx, r.o.AdminToken, "/api/v1/map?namespace="+ns); code == 404 {
 				ksMap404 = time.Now()
-				r.note("kubesentry: map of the namespace 404", fmt.Sprintf("+%.0fs", since(t0, ksMap404)))
+				r.note("kunion: map of the namespace 404", fmt.Sprintf("+%.0fs", since(t0, ksMap404)))
 			}
 		}
 		if !apiGone.IsZero() && !ksZero.IsZero() && !ksMap404.IsZero() {
@@ -1152,19 +1152,19 @@ func (r *runner) nsDelete(ctx context.Context) {
 	s := pr.finish()
 	r.judge(s, 0.99)
 	nm := r.scenario.Numbers
-	nm["pods"], nm["apiNoPodsAfter"], nm["apiNamespaceGoneAfter"], nm["kubesentryNoPodsAfter"], nm["kubesentryMap404After"] = total, since(t0, apiZero), since(t0, apiGone), since(t0, ksZero), since(t0, ksMap404)
+	nm["pods"], nm["apiNoPodsAfter"], nm["apiNamespaceGoneAfter"], nm["kunionNoPodsAfter"], nm["kunionMap404After"] = total, since(t0, apiZero), since(t0, apiGone), since(t0, ksZero), since(t0, ksMap404)
 	switch {
 	case apiGone.IsZero():
 		r.fail("namespace not gone within 8 minutes")
 	case ksZero.IsZero():
-		r.fail("kubesentry still shows pods of the deleted namespace")
+		r.fail("KUnion still shows pods of the deleted namespace")
 	case ksZero.Sub(apiZero) > 30*time.Second:
-		r.fail("kubesentry showed pods %.0fs after the API server had none (want ≤ 30s)", ksZero.Sub(apiZero).Seconds())
+		r.fail("KUnion showed pods %.0fs after the API server had none (want ≤ 30s)", ksZero.Sub(apiZero).Seconds())
 	}
 	if !apiGone.IsZero() && (ksMap404.IsZero() || ksMap404.Sub(apiGone) > 30*time.Second) {
-		r.fail("kubesentry's map still served the namespace %.0fs after it was gone", since(apiGone, ksMap404))
+		r.fail("KUnion's map still served the namespace %.0fs after it was gone", since(apiGone, ksMap404))
 	}
-	r.scenario.Summary = fmt.Sprintf("namespace with %d pods deleted: API server empty +%.0fs, namespace gone +%.0fs; kubesentry empty +%.0fs, map 404 +%.0fs; probes %d/%d, snapshot age p99 %.1fs",
+	r.scenario.Summary = fmt.Sprintf("namespace with %d pods deleted: API server empty +%.0fs, namespace gone +%.0fs; kunion empty +%.0fs, map 404 +%.0fs; probes %d/%d, snapshot age p99 %.1fs",
 		total, since(t0, apiZero), since(t0, apiGone), since(t0, ksZero), since(t0, ksMap404), s.OK, s.Probes, s.AgeP99)
 }
 

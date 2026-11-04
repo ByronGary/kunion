@@ -8,12 +8,12 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ByronGary/kubesentry/internal/alerts"
-	"github.com/ByronGary/kubesentry/internal/audit"
-	"github.com/ByronGary/kubesentry/internal/detectors"
-	"github.com/ByronGary/kubesentry/internal/model"
-	"github.com/ByronGary/kubesentry/internal/procmon"
-	"github.com/ByronGary/kubesentry/internal/snapshot"
+	"github.com/ByronGary/kunion/internal/alerts"
+	"github.com/ByronGary/kunion/internal/audit"
+	"github.com/ByronGary/kunion/internal/detectors"
+	"github.com/ByronGary/kunion/internal/model"
+	"github.com/ByronGary/kunion/internal/procmon"
+	"github.com/ByronGary/kunion/internal/snapshot"
 )
 
 func TestAlertsCatalogFlags(t *testing.T) {
@@ -42,10 +42,10 @@ func TestAlertsCatalogFlags(t *testing.T) {
 		{"-alerts", "-alerts-digest-at=09:00", "-alerts-digest-tz=Mars/Base"},
 		{"-alerts", "-alerts-digest-kinds=rbac-posture,cost-report"},
 		{"-alerts", "-alerts-agents=maybe"},
-		{"-alerts", "-alerts-agents=on", "-agent-token=t"},                               // no DaemonSet
-		{"-alerts", "-alerts-agents=on", "-agent-daemonset=kubesentry/kubesentry-agent"}, // no token
-		{"-alerts", "-agent-daemonset=kubesentry-agent"},                                 // no namespace
-		{"-alerts", "-agent-daemonset=kubesentry/Agent_1"},                               // not a name
+		{"-alerts", "-alerts-agents=on", "-agent-token=t"},                       // no DaemonSet
+		{"-alerts", "-alerts-agents=on", "-agent-daemonset=kunion/kunion-agent"}, // no token
+		{"-alerts", "-agent-daemonset=kunion-agent"},                             // no namespace
+		{"-alerts", "-agent-daemonset=kunion/Agent_1"},                           // not a name
 		{"-alerts", "-agent-daemonset=kube/sentry/agent"},
 	}
 	for _, args := range bad {
@@ -58,8 +58,8 @@ func TestAlertsCatalogFlags(t *testing.T) {
 		{"-alerts", "-alerts-audit=audit-exec,audit-anonymous", "-alerts-audit-hold=2h", "-alerts-audit-denied-burst=50", "-alerts-audit-denied-window=30m"},
 		{"-alerts", "-alerts-digest-at=Mon 09:00", "-alerts-digest-tz=Europe/Berlin", "-alerts-digest-kinds=certificates", "-alerts-cert-digest-days=21"},
 		{"-alerts", "-alerts-digest-at=08:30", "-alerts-digest-kinds="},
-		{"-alerts", "-alerts-agents=on", "-agent-daemonset=kubesentry/kubesentry-agent", "-agent-token=t"},
-		{"-alerts", "-alerts-agents=off", "-agent-daemonset=monitoring/kubesentry.agent"},
+		{"-alerts", "-alerts-agents=on", "-agent-daemonset=kunion/kunion-agent", "-agent-token=t"},
+		{"-alerts", "-alerts-agents=off", "-agent-daemonset=monitoring/kunion.agent"},
 	}
 	for _, args := range good {
 		if _, err := parseFlags(args, io.Discard); err != nil {
@@ -73,7 +73,7 @@ func TestAlertsCatalogFlags(t *testing.T) {
 // The catalog turns off the audit checks without an audit store, and those
 // -alerts-audit leaves out.
 func TestAlertsCatalogResolution(t *testing.T) {
-	const ds = "-agent-daemonset=kubesentry/kubesentry-agent"
+	const ds = "-agent-daemonset=kunion/kunion-agent"
 	for _, c := range []struct {
 		args []string
 		on   bool

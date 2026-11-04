@@ -11,10 +11,10 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/ByronGary/kubesentry/internal/alerts"
-	"github.com/ByronGary/kubesentry/internal/audit"
-	"github.com/ByronGary/kubesentry/internal/model"
-	"github.com/ByronGary/kubesentry/internal/snapshot"
+	"github.com/ByronGary/kunion/internal/alerts"
+	"github.com/ByronGary/kunion/internal/audit"
+	"github.com/ByronGary/kunion/internal/model"
+	"github.com/ByronGary/kunion/internal/snapshot"
 )
 
 // Lease is a held leadership: internal/pgstore's "incidents" advisory lock,
@@ -37,19 +37,19 @@ type Hooks struct {
 	// OnLeader reports whether this replica leads.
 	OnLeader func(leading bool)
 	// OnCommit reports each commit: the open incidents by severity
-	// (kubesentry_incidents{severity}).
+	// (kunion_incidents{severity}).
 	OnCommit func(open map[Severity]int, took time.Duration, err error)
-	// OnSignals counts signals by type (kubesentry_incident_signals_total).
+	// OnSignals counts signals by type (kunion_incident_signals_total).
 	OnSignals func(typ string, n int)
 	// OnEvents counts Kubernetes events: "stored", "error"
-	// (kubesentry_k8s_events_total{result}).
+	// (kunion_k8s_events_total{result}).
 	OnEvents func(result string, n int)
 	// OnCloudTrail counts CloudTrail events: "read", "kept", "error"
-	// (kubesentry_cloudtrail_events_total{result}).
+	// (kunion_cloudtrail_events_total{result}).
 	OnCloudTrail func(result string, n int)
 	// OnLogFetch counts log reads: source "kubernetes" or "cloudwatch",
 	// result "ok", "truncated" or "error"
-	// (kubesentry_incident_log_fetches_total{source,result}).
+	// (kunion_incident_log_fetches_total{source,result}).
 	OnLogFetch func(source, result string)
 }
 

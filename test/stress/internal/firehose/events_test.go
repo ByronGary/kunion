@@ -7,7 +7,7 @@ import (
 	"time"
 )
 
-// tags mirrors kubesentry's audit.Classify closely enough to check coverage.
+// tags mirrors KUnion's audit.Classify closely enough to check coverage.
 func tags(e Event) []string {
 	var out []string
 	o := e.ObjectRef

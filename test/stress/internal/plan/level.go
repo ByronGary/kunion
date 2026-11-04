@@ -27,7 +27,7 @@ type Level struct {
 	Index int    `json:"index"`
 	Nodes int    `json:"nodes"` // KWOK fake nodes
 	// Pods is the target pod count for the whole cluster, including the
-	// DaemonSet pods (kindnet, kube-proxy, kubesentry-agent) that land on every
+	// DaemonSet pods (kindnet, kube-proxy, kunion-agent) that land on every
 	// fake node and the tricky association cases.
 	Pods int `json:"pods"`
 }
@@ -60,7 +60,7 @@ func Levels() []Level { return append([]Level(nil), levels...) }
 
 // DaemonSetsOnEveryNode is the number of cluster DaemonSets that tolerate
 // everything and so get a fake pod on each Linux fake node: kindnet,
-// kube-proxy and kubesentry-agent. Windows nodes get only the agent.
+// kube-proxy and kunion-agent. Windows nodes get only the agent.
 const DaemonSetsOnEveryNode = 3
 
 // TrickyPodsEstimate is roughly how many pods the tricky association cases

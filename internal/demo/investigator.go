@@ -24,10 +24,10 @@ import (
 	"strings"
 	"time"
 
-	"github.com/ByronGary/kubesentry/internal/incidents"
-	"github.com/ByronGary/kubesentry/internal/investigate"
-	"github.com/ByronGary/kubesentry/internal/investigate/viewstate"
-	"github.com/ByronGary/kubesentry/internal/snapshot"
+	"github.com/ByronGary/kunion/internal/incidents"
+	"github.com/ByronGary/kunion/internal/investigate"
+	"github.com/ByronGary/kunion/internal/investigate/viewstate"
+	"github.com/ByronGary/kunion/internal/snapshot"
 )
 
 // The demo investigator's provider and model (/info.investigator).

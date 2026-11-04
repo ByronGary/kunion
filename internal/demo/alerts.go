@@ -27,10 +27,10 @@ import (
 	"strings"
 	"time"
 
-	"github.com/ByronGary/kubesentry/internal/alerts"
-	"github.com/ByronGary/kubesentry/internal/incidents"
-	"github.com/ByronGary/kubesentry/internal/model"
-	"github.com/ByronGary/kubesentry/internal/uilink"
+	"github.com/ByronGary/kunion/internal/alerts"
+	"github.com/ByronGary/kunion/internal/incidents"
+	"github.com/ByronGary/kunion/internal/model"
+	"github.com/ByronGary/kunion/internal/uilink"
 )
 
 // The demo's cluster name and the owner of cluster-scoped findings
@@ -38,8 +38,8 @@ import (
 const (
 	demoClusterName   = "demo-eks"
 	demoDefaultOwner  = "team-platform"
-	demoAgentNS       = "kubesentry"
-	demoAgentDS       = "kubesentry-agent"
+	demoAgentNS       = "kunion"
+	demoAgentDS       = "kunion-agent"
 	searchIndexerPod  = "search-indexer-0"
 	recsAckAgo        = 38 * time.Minute
 	indexerSilenceAgo = 4 * time.Hour
@@ -116,7 +116,7 @@ func (sd seed) finding(t0 time.Time) alerts.Finding {
 		l["node"] = sd.node
 	}
 	if own.slack != "" {
-		l["kubesentry_slack_channel"] = own.slack
+		l["kunion_slack_channel"] = own.slack
 	}
 	key := alerts.Key(sd.check, sd.kind, sd.ns, sd.name)
 	a := map[string]string{
@@ -169,15 +169,15 @@ func alertSeeds(t0 time.Time) []seed {
 			extra: map[string]string{"issuer": "ClusterIssuer/vault-intermediate", "reason": "not-ready"}},
 		{check: alerts.CheckClusterAdmin, kind: "ClusterRoleBinding", name: "erin-cluster-admin", severity: alerts.SeverityCritical,
 			title:       "RBAC drift: new cluster-admin binding: ClusterRoleBinding erin-cluster-admin",
-			description: "kubesentry saw this appear since its last evaluation: ClusterRoleBinding erin-cluster-admin: Grants cluster-admin to User erin.",
+			description: "KUnion saw this appear since its last evaluation: ClusterRoleBinding erin-cluster-admin: Grants cluster-admin to User erin.",
 			link:        uilink.Security(alerts.CheckClusterAdmin, "erin-cluster-admin"), first: 7 * h},
 		{check: alerts.CheckNodePort, kind: "Service", ns: "monitoring", name: "grafana", severity: alerts.SeverityWarning,
 			title:       "Exposure change: new NodePort service: Service monitoring/grafana",
-			description: "kubesentry saw this appear since its last evaluation: Service monitoring/grafana: Opens port 30300/TCP on every node.",
+			description: "KUnion saw this appear since its last evaluation: Service monitoring/grafana: Opens port 30300/TCP on every node.",
 			link:        uilink.Security(alerts.CheckNodePort, "monitoring/grafana"), first: 2*h + 10*time.Minute},
 		{check: alerts.CheckPrivileged, kind: "Deployment", ns: "data", name: "ml-trainer", severity: alerts.SeverityCritical,
 			title:       "Privileged workload: new privileged container: Deployment data/ml-trainer",
-			description: "kubesentry saw this appear since its last evaluation: Deployment data/ml-trainer: Runs privileged, with full access to the node: trainer.",
+			description: "KUnion saw this appear since its last evaluation: Deployment data/ml-trainer: Runs privileged, with full access to the node: trainer.",
 			link:        uilink.Security(alerts.CheckPrivileged, "data/ml-trainer"), first: 3 * h},
 		{check: alerts.CheckAuditExec, kind: "User", ns: "prod", name: "alice", severity: alerts.SeverityWarning,
 			title: "Audit: alice used exec, attach, port-forward or a debug container in namespace prod (2 times)",
@@ -189,7 +189,7 @@ func alertSeeds(t0 time.Time) []seed {
 				"examples": at(45*time.Minute) + " create pods/exec prod/" + api + ": sh\n" + at(22*time.Minute) + " create pods/exec prod/" + api + ": cat /proc/meminfo"}},
 		{check: alerts.CheckAgentMissing, kind: "DaemonSet", name: demoAgentNS + "/" + demoAgentDS, severity: alerts.SeverityWarning,
 			title: "Agent DaemonSet " + demoAgentNS + "/" + demoAgentDS + ": 1 node is not reporting",
-			description: "The kubesentry agent on node " + nodeC + " has not reported for 45s (3 report intervals), though it runs a pod of DaemonSet " +
+			description: "The kunion agent on node " + nodeC + " has not reported for 45s (3 report intervals), though it runs a pod of DaemonSet " +
 				demoAgentNS + "/" + demoAgentDS + ": process data for its pods is missing or stale. Check the agent pod there (crash loop, OOM kill, network policy, the ingest token).",
 			link: uilink.Agents(), first: 25 * time.Minute, node: nodeC,
 			extra: map[string]string{"nodes": nodeC, "count": "1"}},

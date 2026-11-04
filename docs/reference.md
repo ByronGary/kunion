@@ -1,4 +1,4 @@
-# kubesentry reference
+# KUnion reference
 
 Details that used to live in the README: running from source, process monitoring, the UI, flags, the API, how the detectors and audit ingestion work, security notes, required RBAC and the source layout. The complete flag and route contract is in [contracts.md](contracts.md).
 
@@ -43,10 +43,10 @@ A local cluster on Kubernetes 1.36.4 with every data source live. It runs Promet
 Needs Docker, [kind](https://kind.sigs.k8s.io/) v0.33+, kubectl, helm and openssl.
 
 ```bash
-hack/kind-up.sh            # create cluster "kubesentry", install everything (re-run to redeploy)
+hack/kind-up.sh            # create cluster "kunion", install everything (re-run to redeploy)
 hack/audit-scenarios.sh    # generate exec, secret, RBAC, impersonation, token, debug and anonymous events
 hack/dashboard.sh          # port-forward the UI to http://localhost:8080 and print the API token
-kind delete cluster --name kubesentry
+kind delete cluster --name kunion
 ```
 
 The UI asks for the printed API token once per browser tab. The leaking pod shows a trend on its pod page within minutes (pick the 1-hour window) and is OOMKilled about every 30 minutes. The orphaned volume appears after `-pvc-min-age` (5 minutes here).
@@ -63,7 +63,7 @@ The Kubernetes API cannot see inside containers, so a small agent runs on each n
 go run ./cmd/server -agent-token "$TOKEN" ...
 
 # Agent, one per node (see deploy/agent-daemonset.yaml)
-go run ./cmd/agent -server https://kubesentry:8080 -node "$NODE_NAME" -token "$TOKEN"
+go run ./cmd/agent -server https://kunion:8080 -node "$NODE_NAME" -token "$TOKEN"
 
 # Try the scanner on any Linux host and see what it would send
 go run ./cmd/agent -once
@@ -92,15 +92,15 @@ Each pod page then shows a Processes table: name, container, CPU, memory, thread
 
 Access has three modes (`-auth-mode`):
 
-- **proxy**: an SSO proxy (oauth2-proxy, as the Helm chart deploys it) signs users in and passes their identity in headers. With the sidecar, kubesentry listens only on a Unix socket the two containers share (`-addr unix:///var/run/kubesentry/web.sock`) and trusts the headers on it alone; a proxy elsewhere is trusted from `-auth-trusted-proxy-cidrs` (never `0.0.0.0/0` without `-auth-allow-any-proxy`, and with a startup warning for loopback, which `kubectl port-forward` also comes from). Each user sees exactly what their Kubernetes RBAC lets them list: kubesentry asks the API server with SubjectAccessReviews and caches the answers (`-authz-cache-ttl`). A user can force a recheck after an RBAC change. Cluster-scoped data (nodes, volumes, storage classes, cluster RBAC, ClusterIssuers) needs its cluster-wide permission; without it the pages show only names related to the user's own objects. See `docs/deploy-eks.md`.
+- **proxy**: an SSO proxy (oauth2-proxy, as the Helm chart deploys it) signs users in and passes their identity in headers. With the sidecar, KUnion listens only on a Unix socket the two containers share (`-addr unix:///var/run/kunion/web.sock`) and trusts the headers on it alone; a proxy elsewhere is trusted from `-auth-trusted-proxy-cidrs` (never `0.0.0.0/0` without `-auth-allow-any-proxy`, and with a startup warning for loopback, which `kubectl port-forward` also comes from). Each user sees exactly what their Kubernetes RBAC lets them list: KUnion asks the API server with SubjectAccessReviews and caches the answers (`-authz-cache-ttl`). A user can force a recheck after an RBAC change. Cluster-scoped data (nodes, volumes, storage classes, cluster RBAC, ClusterIssuers) needs its cluster-wide permission; without it the pages show only names related to the user's own objects. See `docs/deploy-eks.md`.
 - **token** (default): the shared `-api-token`, a break-glass identity that sees everything. The UI asks for it and keeps it for the browser tab only. Without a token the server only listens on loopback.
 - **none**: everyone sees everything; loopback only. This is the local mode for running on your own workstation (`docs/run-remote.md`). Here, and in token mode without a token, only the Host names `localhost`, `127.0.0.1` and `[::1]` are answered (`-allowed-hosts`), so a web page cannot reach the server through DNS rebinding.
 
-Credentials are resolved from `-kubeconfig` (with `-kube-context`, or its current context), then the in-cluster service account, then `KUBECONFIG` / `~/.kube/config`. With `-eks-cluster`, kubesentry signs every request with an EKS token it mints from AWS credentials, and without a kubeconfig takes the endpoint and CA from `eks:DescribeCluster`.
+Credentials are resolved from `-kubeconfig` (with `-kube-context`, or its current context), then the in-cluster service account, then `KUBECONFIG` / `~/.kube/config`. With `-eks-cluster`, KUnion signs every request with an EKS token it mints from AWS credentials, and without a kubeconfig takes the endpoint and CA from `eks:DescribeCluster`.
 
 ### Flags
 
-The most used; `docs/contracts.md` lists every flag, and `kubesentry -h` describes them. Durations take days too (`30d`).
+The most used; `docs/contracts.md` lists every flag, and `kunion -h` describes them. Durations take days too (`30d`).
 
 | Flag | Default | Purpose |
 |---|---|---|
@@ -108,27 +108,27 @@ The most used; `docs/contracts.md` lists every flag, and `kubesentry -h` describ
 | `-allowed-hosts` | loopback names without auth, else any | Host header patterns (`host[:port]`, `*.domain`, `*`) the web listener answers; others get 403 |
 | `-ingest-addr`, `-ops-addr` | | Separate listeners for agent reports and the audit webhook, and for `/healthz`, `/readyz`, `/metrics` (and `/debug/pprof/` with `-pprof`). Empty: ingest and probes on `-addr` |
 | `-auth-mode` | `token` | `token`, `proxy` or `none` (above); `-auth-user-header`, `-auth-groups-header`, `-auth-trusted-proxy-cidrs` configure proxy mode |
-| `-api-token` | | Break-glass bearer token for `/api/` routes (env `KUBESENTRY_API_TOKEN`) |
+| `-api-token` | | Break-glass bearer token for `/api/` routes (env `KUNION_API_TOKEN`) |
 | `-max-inflight-per-identity` | `4` | Requests one user may have in flight on the expensive routes (`/oom`, pod diagnostics, audit summary); more get 429 |
 | `-tls-cert`, `-tls-key` | | Serve HTTPS on the web and ingest listeners |
 | `-kubeconfig` | | Path to kubeconfig |
 | `-kube-context` | current context | kubeconfig context to use |
-| `-eks-cluster` | | Sign in to this EKS cluster with a token kubesentry mints from AWS credentials (no AWS CLI needed); without `-kubeconfig`/`-kube-context` the endpoint and CA come from `eks:DescribeCluster`. Region from `-aws-region` |
+| `-eks-cluster` | | Sign in to this EKS cluster with a token KUnion mints from AWS credentials (no AWS CLI needed); without `-kubeconfig`/`-kube-context` the endpoint and CA come from `eks:DescribeCluster`. Region from `-aws-region` |
 | `-prometheus-via-apiserver` | `auto` | Reach discovered Prometheus Services and `-prometheus-service` through the API server's service proxy: `auto` (outside the cluster), `true` or `false` |
 | `-cache` | `true` | Serve from shared informers and a precomputed view; `false` lists the cluster on every request (debugging) |
 | `-cluster-name` | | Shown in the UI; names the EKS CloudWatch log group |
 | `-prometheus-url` | | Prometheus (or an AMP workspace, signed with SigV4) for leak detection; `PROMETHEUS_TOKEN` for bearer auth (preferred over `user:password@` in the URL, which is sent as basic auth but kept out of logs and `/info`). Empty: discover an in-cluster Prometheus (`-prometheus-autodiscover`) |
 | `-pvc-min-age` | `24h` | Ignore unused PVCs younger than this |
-| `-pvc-default-price` | unset | USD per GiB-month for classes nothing else prices; unset means no estimate. EBS classes are priced from a table (`-ebs-prices`), and a StorageClass annotation `kubesentry.io/price-per-gib-month` wins |
+| `-pvc-default-price` | unset | USD per GiB-month for classes nothing else prices; unset means no estimate. EBS classes are priced from a table (`-ebs-prices`), and a StorageClass annotation `kunion.io/price-per-gib-month` wins |
 | `-pvc-class-prices` | | Per storage class, e.g. `gp3=0.08,io2=0.125` |
-| `-audit-token` | | Bearer token the audit webhook requires; the webhook is disabled without it (env `KUBESENTRY_AUDIT_TOKEN`) |
+| `-audit-token` | | Bearer token the audit webhook requires; the webhook is disabled without it (env `KUNION_AUDIT_TOKEN`) |
 | `-audit-log-file` | | Follow a kube-apiserver audit log file |
 | `-audit-from-start` | `false` | With `-audit-log-file`, read existing content instead of starting at the end |
-| `-audit-store` | `memory` | `memory` or `postgres` (`-pg-dsn` or `KUBESENTRY_PG_DSN`, `-audit-retention`, default `30d`; `-pg-max-conns` 10 per replica and `-pg-query-timeout` 10s, past which an audit read answers 503 + Retry-After) |
+| `-audit-store` | `memory` | `memory` or `postgres` (`-pg-dsn` or `KUNION_PG_DSN`, `-audit-retention`, default `30d`; `-pg-max-conns` 10 per replica and `-pg-query-timeout` 10s, past which an audit read answers 503 + Retry-After) |
 | `-audit-journal` | | Memory store: JSONL file that keeps audit history across restarts (not rotated) |
 | `-audit-max-events` | `50000` | Memory store: audit events kept |
 | `-cloudwatch` | `false` | Read EKS audit logs from CloudWatch Logs |
-| `-agent-token` | | Bearer token node agents send; setting it enables process monitoring (env `KUBESENTRY_AGENT_TOKEN`) |
+| `-agent-token` | | Bearer token node agents send; setting it enables process monitoring (env `KUNION_AGENT_TOKEN`) |
 | `-alerts` | `false` | Turn findings into alerts for Alertmanager or the AMP alert manager (`-alertmanager-url`, token from `ALERTMANAGER_TOKEN`; `-external-url` links each alert to its page). Notify only, never writes to the cluster; with Postgres one replica notifies. See `docs/alerts.md` |
 | `-incidents` | `false` | Group critical and warning signals per workload into incidents, with metrics, events, changes and logs on one time axis; dashboard only. Sources: `-incident-request-sources`, `-incident-alb`, `-incident-logs`, `-cloudtrail off\|lookup\|logs`. More than one replica needs `-audit-store=postgres`. See `docs/incidents.md` |
 
@@ -172,9 +172,9 @@ Prometheus must scrape cAdvisor (`container_memory_working_set_bytes`) and kube-
 
 ## Audit log ingestion
 
-kubesentry turns the API server audit log into a "who did what" view. There are three ways to feed it.
+KUnion turns the API server audit log into a "who did what" view. There are three ways to feed it.
 
-**1. Webhook (self-managed clusters).** Give the API server the files in `deploy/` and start kubesentry with `-audit-token`, `-tls-cert` and `-tls-key`:
+**1. Webhook (self-managed clusters).** Give the API server the files in `deploy/` and start KUnion with `-audit-token`, `-tls-cert` and `-tls-key`:
 
 ```
 --audit-policy-file=/etc/kubernetes/audit-policy.yaml
@@ -184,7 +184,7 @@ kubesentry turns the API server audit log into a "who did what" view. There are 
 
 **2. Log file.** `-audit-log-file /var/log/kubernetes/audit.log` follows the file written by `--audit-log-path` and handles rotation and truncation. It starts at the end unless you add `-audit-from-start`.
 
-**3. CloudWatch Logs (EKS).** With `-cloudwatch` and `-cluster-name`, kubesentry reads `/aws/eks/<cluster>/cluster` itself (IAM: `logs:FilterLogEvents`), resuming from a checkpoint; with several replicas and Postgres only one reads at a time.
+**3. CloudWatch Logs (EKS).** With `-cloudwatch` and `-cluster-name`, KUnion reads `/aws/eks/<cluster>/cluster` itself (IAM: `logs:FilterLogEvents`), resuming from a checkpoint; with several replicas and Postgres only one reads at a time.
 
 **4. Bulk import (EKS and anything else).** EKS does not let you set API server flags. After enabling audit logging in the cluster's logging settings, the events land in CloudWatch Logs (log group `/aws/eks/<cluster>/cluster`, streams starting with `kube-apiserver-audit-`; check the names in your account). Export and post them in chunks:
 
@@ -195,7 +195,7 @@ aws logs filter-log-events --log-group-name /aws/eks/CLUSTER/cluster \
   | jq -c '.events[].message | fromjson' > audit.jsonl
 split -l 5000 audit.jsonl chunk_
 for f in chunk_*; do
-  curl -sS -X POST -H "Authorization: Bearer $AUDIT_TOKEN" --data-binary @"$f" https://kubesentry:8443/audit/webhook
+  curl -sS -X POST -H "Authorization: Bearer $AUDIT_TOKEN" --data-binary @"$f" https://kunion:8443/audit/webhook
 done
 ```
 
@@ -230,13 +230,13 @@ A request's `ResponseStarted` and `ResponseComplete` events (exec sessions, watc
 
 ## Required RBAC
 
-The Helm chart creates these (`charts/kubesentry/templates/rbac.yaml` is authoritative). A resource kubesentry may not list is reported as unavailable in `/info` and its checks are skipped; the server still starts.
+The Helm chart creates these (`charts/kunion/templates/rbac.yaml` is authoritative). A resource KUnion may not list is reported as unavailable in `/info` and its checks are skipped; the server still starts.
 
 ```yaml
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRole
 metadata:
-  name: kubesentry
+  name: kunion
 rules:
   - apiGroups: [""]
     resources: ["pods", "persistentvolumeclaims", "persistentvolumes", "services", "nodes", "namespaces"]
@@ -279,7 +279,7 @@ rules:
     verbs: ["create"]
 ```
 
-kubesentry never reads Secrets. The cert-manager page shows expiry from the Certificate status, not from the issued Secret.
+KUnion never reads Secrets. The cert-manager page shows expiry from the Certificate status, not from the issued Secret.
 
 ## Layout
 
@@ -295,7 +295,7 @@ internal/model        plain data types shared across packages
 internal/detectors    pure analysis logic (association, PVC, OOM, leak, security, RBAC index), no cluster needed
 internal/snapshot     the precomputed view requests are served from, rebuilt as the cluster changes
 internal/auth         authentication (proxy headers, token) and the SubjectAccessReview authorizer
-internal/metrics      Prometheus text exposition of kubesentry's own metrics
+internal/metrics      Prometheus text exposition of kunion's own metrics
 internal/prom         Prometheus client, result cache, discovery probe, background leak scanner
 internal/awsauth      SigV4 signing for Amazon Managed Prometheus, EKS tokens and DescribeCluster
 internal/procmon      /proc scanner, cgroup-to-pod mapping, redaction, per-node store
@@ -303,7 +303,7 @@ internal/audit        audit event parsing, tagging, memory store, file tailer
 internal/pgstore      Postgres audit store (the only package that imports pgx)
 internal/cloudwatch   EKS audit log reader for CloudWatch Logs
 internal/api          JSON HTTP API, scoped per caller
-charts/kubesentry     Helm chart
+charts/kunion     Helm chart
 deploy                example audit policy, API server webhook config, kind profile
 ```
 

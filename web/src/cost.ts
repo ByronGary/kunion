@@ -6,7 +6,7 @@
 import { formatUSD } from './format'
 import type { ClaimSummary, ClassSummary, PriceSource, UnusedPVC } from './types'
 
-export const PRICE_ANNOTATION = 'kubesentry.io/price-per-gib-month'
+export const PRICE_ANNOTATION = 'kunion.io/price-per-gib-month'
 
 export type CostKind = 'known' | 'usage' | 'unknown'
 

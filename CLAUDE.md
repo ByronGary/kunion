@@ -1,9 +1,9 @@
-# kubesentry: notes for Claude Code
+# KUnion: notes for Claude Code
 
 Open-source, standalone Kubernetes dashboard. Four features that Headlamp lacks: audit-log user activity, OOMKilled and memory-leak detection, process monitoring, unused PVC detection. UI is modelled on headlamp-kubevirt's "VM Doctor": a per-pod diagnostic page. Read README.md for flags, API and security notes.
 
 ## First steps on a new machine
-1. `go mod tidy`. client-go could not be downloaded where this was written, so `internal/kube` and `cmd/server` have never been compiled against the real library. Expect to fix small compile errors there.
+1. `go mod download`.
 2. `go test ./...`, then `cd web && npm install && npm test && npm run build`.
 3. `go run ./cmd/demo` shows every feature with synthetic data, no cluster needed.
 
@@ -15,7 +15,9 @@ Also done (2026-10-17, contracts in `docs/contracts.md` "Close the gaps"): incid
 Next, in rough order: the stress-run fixes (SubjectAccessReview budget at 1k+ new users, hourly audit rollup, snapshot age in quiet clusters, memory creep); process history and per-process memory trend; EKS access entries.
 
 ## Conventions
-- Module path is `github.com/ByronGary/kubesentry` (repo https://github.com/ByronGary/kubesentry).
+- Module path is `github.com/ByronGary/kunion`. Renamed from kubesentry on 2026-11-04, a clean break: no old annotation, metric, env var or Postgres schema names are read.
+- Two repositories. This one is private (`origin`, ByronGary/kunion-dev) and holds the full history, this file and the agent worktrees. The public one (`public`, https://github.com/ByronGary/kunion) gets one commit per publish on its `main` branch (doc and runbook links use `blob/main`) from `hack/publish-public.sh`, which drops CLAUDE.md, AGENTS.md, `.claude/` and itself. Never push `master` to `public`. Releases (`release.yml`) run only in the public repo, from tags on `public` commits.
+- Nothing in the published tree may name CLAUDE.md or describe how it was built (agents, workstreams, milestones); write docs for users and contributors.
 - Commits in this project carry no Claude co-author or "Generated with Claude" trailer.
 - Only `internal/kube` imports client-go, only `internal/pgstore` pgx, only `internal/cloudwatch`, `internal/awsauth`, `internal/aws/**` and `internal/llm` the AWS SDK, and only `internal/llm` the Anthropic SDK (`internal/depcheck`'s test enforces all of these). Everything else is stdlib, so tests need no cluster and no model. Keep it that way.
 - Handlers serve the snapshot view filtered by the caller's scope (`internal/api/views.go`); they never list the cluster or run detectors per request. Derive per-view data with `View.Memo`, never mutate a view, and list every capability a cached route depends on in `cachedRoutes`. The authorization leak test (`TestNoAuthorizationLeaks`) must cover any new list route.

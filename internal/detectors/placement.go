@@ -5,7 +5,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/ByronGary/kubesentry/internal/model"
+	"github.com/ByronGary/kunion/internal/model"
 )
 
 // Well-known node labels read for placement.

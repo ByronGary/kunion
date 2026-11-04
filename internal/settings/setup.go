@@ -6,14 +6,14 @@ import (
 	"strings"
 )
 
-// Where kubesentry runs (Environment.Kind).
+// Where KUnion runs (Environment.Kind).
 const (
 	EnvEKS        = "eks"        // in a pod of an EKS cluster
 	EnvKubernetes = "kubernetes" // in a pod of another cluster
 	EnvRemote     = "remote"     // outside the cluster: a laptop (-kube-context, -eks-cluster), EC2, ECS
 )
 
-// Environment is where kubesentry runs, as far as it knows.
+// Environment is where KUnion runs, as far as it knows.
 type Environment struct {
 	Kind  string `json:"kind"`
 	Label string `json:"label"`
@@ -21,7 +21,7 @@ type Environment struct {
 	Cluster  string `json:"cluster,omitempty"`
 	Region   string `json:"region,omitempty"`
 	Platform string `json:"platform,omitempty"`
-	// Namespace and ServiceAccount are kubesentry's own, in the cluster.
+	// Namespace and ServiceAccount are KUnion's own, in the cluster.
 	Namespace      string `json:"namespace,omitempty"`
 	ServiceAccount string `json:"serviceAccount,omitempty"`
 	KubeContext    string `json:"kubeContext,omitempty"`
@@ -122,9 +122,9 @@ func newSetup(in SetupInput) setup {
 		s.account = phAccount
 	}
 	s.cluster = or(in.Env.Cluster, phCluster)
-	s.ns = or(in.Env.Namespace, "kubesentry")
-	s.sa = or(in.Env.ServiceAccount, "kubesentry")
-	s.roleName = or(RoleName(in.Creds.RoleARN), "kubesentry-investigator")
+	s.ns = or(in.Env.Namespace, "kunion")
+	s.sa = or(in.Env.ServiceAccount, "kunion")
+	s.roleName = or(RoleName(in.Creds.RoleARN), "kunion-investigator")
 	s.roleARN = in.Creds.RoleARN
 	if s.roleARN == "" {
 		s.roleARN = "arn:aws:iam::" + s.account + ":role/" + s.roleName
@@ -262,11 +262,11 @@ func (s setup) runtimeResources() []string {
 func (s setup) inference(principal bool) statement {
 	var st statement
 	if s.api == BedrockRuntime {
-		st = statement{Sid: "KubesentryInvestigatorBedrockRuntime", Effect: "Allow",
+		st = statement{Sid: "KUnionInvestigatorBedrockRuntime", Effect: "Allow",
 			Action:   []string{"bedrock:InvokeModelWithResponseStream", "bedrock:InvokeModel"},
 			Resource: s.runtimeResources()}
 	} else {
-		st = statement{Sid: "KubesentryInvestigatorBedrockMantle", Effect: "Allow",
+		st = statement{Sid: "KUnionInvestigatorBedrockMantle", Effect: "Allow",
 			Action:    []string{"bedrock-mantle:CreateInference"},
 			Resource:  "arn:aws:bedrock-mantle:" + s.region + ":" + s.account + ":project/*",
 			Condition: map[string]any{"StringLike": map[string]any{"bedrock-mantle:Model": s.models()}}}
@@ -335,7 +335,7 @@ func (s setup) rolePolicyStep() Step {
 	if s.api == BedrockRuntime {
 		action = "bedrock:InvokeModelWithResponseStream on the model and inference-profile ARNs"
 	}
-	return Step{Title: "Role policy", Text: "kubesentry's role needs " + action + " (Bedrock API: " + s.api + "). Save it as investigator-policy.json.",
+	return Step{Title: "Role policy", Text: "KUnion's role needs " + action + " (Bedrock API: " + s.api + "). Save it as investigator-policy.json.",
 		Code: s.rolePolicy(), Lang: "json"}
 }
 
@@ -346,10 +346,10 @@ func (s setup) vpcEndpointSteps() []Step {
 				" \\\n  --query 'cluster.resourcesVpcConfig.{vpc:vpcId,subnets:subnetIds,clusterSG:clusterSecurityGroupId}'", Lang: "shell"},
 		{Title: "Endpoint security group", Text: "Allow HTTPS (TCP 443) into the endpoint from the nodes (or from the pods' security group with security groups for pods).",
 			Code: "aws ec2 create-security-group --region " + s.region + " --vpc-id " + phVPC +
-				" \\\n  --group-name kubesentry-bedrock-endpoint --description 'Bedrock endpoint for kubesentry'\n" +
+				" \\\n  --group-name kunion-bedrock-endpoint --description 'Bedrock endpoint for kunion'\n" +
 				"aws ec2 authorize-security-group-ingress --region " + s.region + " --group-id " + phEndpoint +
 				" \\\n  --protocol tcp --port 443 --source-group " + phNodeSG, Lang: "shell"},
-		{Title: "Endpoint policy", Text: "Only kubesentry's role, only the inference action and the models. Save it as endpoint-policy.json.",
+		{Title: "Endpoint policy", Text: "Only KUnion's role, only the inference action and the models. Save it as endpoint-policy.json.",
 			Code: s.endpointPolicy(), Lang: "json"},
 		{Title: "Create the interface VPC endpoint", Text: "Service " + s.serviceName() + " in the nodes' private subnets, with private DNS on: " +
 			s.hostname() + " then resolves to private addresses inside the VPC, so no endpoint override is needed and no traffic leaves the VPC.",
@@ -362,13 +362,13 @@ func (s setup) vpcEndpointSteps() []Step {
 func (s setup) createRole(trustFile string) Step {
 	return Step{Title: "Create the role", Text: "Create the role with the trust policy and attach the inference policy.",
 		Code: "aws iam create-role --role-name " + s.roleName + " \\\n  --assume-role-policy-document file://" + trustFile + "\n" +
-			"aws iam put-role-policy --role-name " + s.roleName + " --policy-name kubesentry-investigator \\\n  --policy-document file://investigator-policy.json",
+			"aws iam put-role-policy --role-name " + s.roleName + " --policy-name kunion-investigator \\\n  --policy-document file://investigator-policy.json",
 		Lang: "shell"}
 }
 
 func (s setup) testStep() Step {
-	return Step{Title: "Test the connection", Text: "Restart kubesentry so its pods pick up the role (kubectl -n " + s.ns +
-		" rollout restart deployment), then press Test connection above: it shows the role kubesentry runs as and sends a one-token request to the model. Turn the investigator on when it passes."}
+	return Step{Title: "Test the connection", Text: "Restart kunion so its pods pick up the role (kubectl -n " + s.ns +
+		" rollout restart deployment), then press Test connection above: it shows the role KUnion runs as and sends a one-token request to the model. Turn the investigator on when it passes."}
 }
 
 func (s setup) bedrockValues(extra string) string {
@@ -389,7 +389,7 @@ func (s setup) irsaTab() Tab {
 	if s.issuerKnown {
 		issuer.Text += " The issuer is " + s.issuer + "."
 	} else {
-		issuer.Text += " kubesentry does not know it: look it up, and replace " + phIssuer + " below with it (without https://). " +
+		issuer.Text += " KUnion does not know it: look it up, and replace " + phIssuer + " below with it (without https://). " +
 			"Create the IAM OIDC provider once per cluster if it does not exist (eksctl utils associate-iam-oidc-provider)."
 		issuer.Code = "aws eks describe-cluster --name " + s.cluster + " --region " + s.region +
 			" \\\n  --query cluster.identity.oidc.issuer --output text"
@@ -398,14 +398,14 @@ func (s setup) irsaTab() Tab {
 	steps := []Step{s.modelAccess()}
 	steps = append(steps, s.vpcEndpointSteps()...)
 	steps = append(steps, s.rolePolicyStep(), issuer,
-		Step{Title: "Trust policy (IRSA)", Text: "Only kubesentry's service account " + s.ns + "/" + s.sa + " may assume the role. Save it as trust-irsa.json.",
+		Step{Title: "Trust policy (IRSA)", Text: "Only KUnion's service account " + s.ns + "/" + s.sa + " may assume the role. Save it as trust-irsa.json.",
 			Code: s.irsaTrust(), Lang: "json"},
 		s.createRole("trust-irsa.json"),
-		Step{Title: "Helm values", Text: "Annotate kubesentry's service account with the role.",
+		Step{Title: "Helm values", Text: "Annotate KUnion's service account with the role.",
 			Code: s.bedrockValues("serviceAccount:\n  annotations:\n    eks.amazonaws.com/role-arn: " + s.roleARN + "\n"), Lang: "yaml"},
 		s.testStep())
 	return Tab{ID: TabIRSA, Title: "EKS: IRSA",
-		Summary: "No keys: kubesentry's service account assumes an IAM role through the cluster's OIDC provider, and reaches Bedrock through a VPC endpoint.",
+		Summary: "No keys: KUnion's service account assumes an IAM role through the cluster's OIDC provider, and reaches Bedrock through a VPC endpoint.",
 		Steps:   steps}
 }
 
@@ -416,14 +416,14 @@ func (s setup) podIdentityTab() Tab {
 		Step{Title: "Trust policy (Pod Identity)", Text: "The EKS Pod Identity service assumes the role for the pod. Save it as trust-pod-identity.json.",
 			Code: s.podIdentityTrust(), Lang: "json"},
 		s.createRole("trust-pod-identity.json"),
-		Step{Title: "Associate the role with kubesentry's service account",
+		Step{Title: "Associate the role with KUnion's service account",
 			Text: "Needs the Amazon EKS Pod Identity Agent add-on (and, in private clusters, the com.amazonaws." + s.region + ".eks-auth endpoint). No annotation is needed.",
 			Code: "aws eks create-pod-identity-association --region " + s.region + " --cluster-name " + s.cluster +
 				" \\\n  --namespace " + s.ns + " --service-account " + s.sa + " \\\n  --role-arn " + s.roleARN, Lang: "shell"},
 		Step{Title: "Helm values", Text: "Nothing to add for the role; point the investigator at Bedrock.", Code: s.bedrockValues(""), Lang: "yaml"},
 		s.testStep())
 	return Tab{ID: TabPodIdentity, Title: "EKS: Pod Identity",
-		Summary: "No keys: an EKS Pod Identity association gives kubesentry's service account an IAM role; Bedrock through a VPC endpoint.",
+		Summary: "No keys: an EKS Pod Identity association gives KUnion's service account an IAM role; Bedrock through a VPC endpoint.",
 		Steps:   steps}
 }
 
@@ -431,22 +431,22 @@ func (s setup) outsideTab() Tab {
 	ctx := or(s.in.Env.KubeContext, "<KUBE_CONTEXT>")
 	steps := []Step{s.modelAccess(),
 		Step{Title: "Grant your identity the inference action",
-			Text: "From a laptop kubesentry calls Bedrock as you: add this statement to your IAM Identity Center permission set (or the role your profile assumes).",
+			Text: "From a laptop KUnion calls Bedrock as you: add this statement to your IAM Identity Center permission set (or the role your profile assumes).",
 			Code: s.rolePolicy(), Lang: "json"},
 		Step{Title: "Sign in with your AWS profile", Text: "Remote mode reads the AWS profile like the AWS CLI does; with IAM Identity Center, sign in first. The session expires: sign in again when Test connection says the credentials expired.",
 			Code: "aws sso login --profile " + s.profile + "\nexport AWS_PROFILE=" + s.profile, Lang: "shell"},
-		Step{Title: "Run kubesentry", Text: "Remote mode, with incidents on; then turn the investigator on in Settings, or with flags.",
-			Code: "kubesentry -kube-context " + ctx + " -incidents -aws-region " + s.region +
+		Step{Title: "Run kunion", Text: "Remote mode, with incidents on; then turn the investigator on in Settings, or with flags.",
+			Code: "kunion -kube-context " + ctx + " -incidents -aws-region " + s.region +
 				" \\\n  -investigator-bedrock-api " + s.api, Lang: "shell"},
 		Step{Title: "Other clusters: a Kubernetes Secret",
-			Text: "In a cluster outside AWS there is no pod role. Prefer short-lived credentials (IAM Roles Anywhere); otherwise put a dedicated, least-privilege user's keys in a Secret you manage and rotate. kubesentry never stores them: the chart mounts them as environment variables.",
-			Code: "kubectl -n " + s.ns + " create secret generic kubesentry-aws \\\n  --from-literal=AWS_ACCESS_KEY_ID=\"$AWS_ACCESS_KEY_ID\" \\\n  --from-literal=AWS_SECRET_ACCESS_KEY=\"$AWS_SECRET_ACCESS_KEY\"",
+			Text: "In a cluster outside AWS there is no pod role. Prefer short-lived credentials (IAM Roles Anywhere); otherwise put a dedicated, least-privilege user's keys in a Secret you manage and rotate. KUnion never stores them: the chart mounts them as environment variables.",
+			Code: "kubectl -n " + s.ns + " create secret generic kunion-aws \\\n  --from-literal=AWS_ACCESS_KEY_ID=\"$AWS_ACCESS_KEY_ID\" \\\n  --from-literal=AWS_SECRET_ACCESS_KEY=\"$AWS_SECRET_ACCESS_KEY\"",
 			Lang: "shell"},
 		Step{Title: "Helm values for the Secret", Text: "The server reads the keys from its environment.",
-			Code: "extraEnv:\n  - name: AWS_ACCESS_KEY_ID\n    valueFrom:\n      secretKeyRef: {name: kubesentry-aws, key: AWS_ACCESS_KEY_ID}\n" +
-				"  - name: AWS_SECRET_ACCESS_KEY\n    valueFrom:\n      secretKeyRef: {name: kubesentry-aws, key: AWS_SECRET_ACCESS_KEY}\n" +
+			Code: "extraEnv:\n  - name: AWS_ACCESS_KEY_ID\n    valueFrom:\n      secretKeyRef: {name: kunion-aws, key: AWS_ACCESS_KEY_ID}\n" +
+				"  - name: AWS_SECRET_ACCESS_KEY\n    valueFrom:\n      secretKeyRef: {name: kunion-aws, key: AWS_SECRET_ACCESS_KEY}\n" +
 				s.bedrockValues(""), Lang: "yaml"},
-		Step{Title: "Test the connection", Text: "Press Test connection above: it shows the identity kubesentry runs as and sends a one-token request to the model."},
+		Step{Title: "Test the connection", Text: "Press Test connection above: it shows the identity KUnion runs as and sends a one-token request to the model."},
 	}
 	return Tab{ID: TabOutsideEKS, Title: "Outside EKS",
 		Summary: "From a laptop (remote mode) with your AWS profile or SSO sign-in, or in another cluster with a Kubernetes Secret the chart mounts.",
@@ -454,7 +454,7 @@ func (s setup) outsideTab() Tab {
 }
 
 func (s setup) anthropicTab() Tab {
-	key := "The key comes only from the ANTHROPIC_API_KEY environment variable, set from a Kubernetes Secret: kubesentry never stores it and the Settings page never takes it."
+	key := "The key comes only from the ANTHROPIC_API_KEY environment variable, set from a Kubernetes Secret: KUnion never stores it and the Settings page never takes it."
 	if s.in.Creds.AnthropicKey {
 		key += " ANTHROPIC_API_KEY is set in this server's environment."
 	} else {
@@ -462,17 +462,17 @@ func (s setup) anthropicTab() Tab {
 	}
 	steps := []Step{
 		{Title: "Create the Secret", Text: key,
-			Code: "kubectl -n " + s.ns + " create secret generic kubesentry-anthropic \\\n  --from-literal=api-key=\"$ANTHROPIC_API_KEY\"", Lang: "shell"},
-		{Title: "Helm values", Text: "The chart sets ANTHROPIC_API_KEY from the Secret. Restart kubesentry after the first install of the Secret.",
-			Code: "incidents:\n  enabled: true\n  investigator:\n    provider: anthropic\n    existingSecret: kubesentry-anthropic\n    # apiKeyKey: api-key\n", Lang: "yaml"},
+			Code: "kubectl -n " + s.ns + " create secret generic kunion-anthropic \\\n  --from-literal=api-key=\"$ANTHROPIC_API_KEY\"", Lang: "shell"},
+		{Title: "Helm values", Text: "The chart sets ANTHROPIC_API_KEY from the Secret. Restart kunion after the first install of the Secret.",
+			Code: "incidents:\n  enabled: true\n  investigator:\n    provider: anthropic\n    existingSecret: kunion-anthropic\n    # apiKeyKey: api-key\n", Lang: "yaml"},
 		{Title: "Network", Text: "The pods need egress on 443 to api.anthropic.com (an egress proxy through HTTPS_PROXY in extraEnv works). Requests leave your network: the recommended setup is Bedrock through a VPC endpoint."},
 		{Title: "Test the connection", Text: "Choose the Anthropic API as the provider above, save, and press Test connection: a missing or wrong key answers 401."},
 	}
 	if s.in.Env.Kind == EnvRemote {
-		steps[0] = Step{Title: "Set the key", Text: "In remote mode kubesentry reads ANTHROPIC_API_KEY from the shell that starts it; never type it into the Settings page.",
+		steps[0] = Step{Title: "Set the key", Text: "In remote mode KUnion reads ANTHROPIC_API_KEY from the shell that starts it; never type it into the Settings page.",
 			Code: "export ANTHROPIC_API_KEY=… # from your secret store", Lang: "shell"}
-		steps[1] = Step{Title: "Run kubesentry", Text: "With incidents on; then choose the Anthropic API in Settings.",
-			Code: fmt.Sprintf("kubesentry -kube-context %s -incidents", or(s.in.Env.KubeContext, "<KUBE_CONTEXT>")), Lang: "shell"}
+		steps[1] = Step{Title: "Run kunion", Text: "With incidents on; then choose the Anthropic API in Settings.",
+			Code: fmt.Sprintf("kunion -kube-context %s -incidents", or(s.in.Env.KubeContext, "<KUBE_CONTEXT>")), Lang: "shell"}
 	}
 	return Tab{ID: TabAnthropic, Title: "Anthropic API",
 		Summary: "The alternative: Claude on the Anthropic API with an API key from a Kubernetes Secret.", Steps: steps}

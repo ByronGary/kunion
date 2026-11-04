@@ -6,7 +6,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/ByronGary/kubesentry/internal/model"
+	"github.com/ByronGary/kunion/internal/model"
 )
 
 // SecurityInput is everything AuditSecurity looks at. Pure data, so it is
@@ -466,7 +466,7 @@ func namespaceFindings(nss []model.Namespace, isSystem func(string) bool) ([]Sec
 	return out, posture
 }
 
-// AWS load balancer annotations kubesentry reads.
+// AWS load balancer annotations KUnion reads.
 const (
 	annLBScheme   = "service.beta.kubernetes.io/aws-load-balancer-scheme"
 	annLBInternal = "service.beta.kubernetes.io/aws-load-balancer-internal"

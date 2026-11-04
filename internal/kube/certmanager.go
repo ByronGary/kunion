@@ -10,7 +10,7 @@ import (
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
 	"k8s.io/apimachinery/pkg/runtime/schema"
 
-	"github.com/ByronGary/kubesentry/internal/model"
+	"github.com/ByronGary/kunion/internal/model"
 )
 
 const certManagerGroupVersion = "cert-manager.io/v1"
@@ -31,7 +31,7 @@ func certGVR(resource string) schema.GroupVersionResource { return certManagerAP
 // issuerTypes are the spec keys that select an issuer's backend.
 var issuerTypes = []string{"acme", "ca", "vault", "selfSigned", "venafi"}
 
-// certManagerResources are the cert-manager.io/v1 resources kubesentry reads,
+// certManagerResources are the cert-manager.io/v1 resources KUnion reads,
 // in the order their objects appear in model.CertManager.
 var certManagerResources = []string{"certificates", "issuers", "clusterissuers", "certificaterequests"}
 

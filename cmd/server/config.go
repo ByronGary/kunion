@@ -13,12 +13,12 @@ import (
 	"strings"
 	"time"
 
-	"github.com/ByronGary/kubesentry/internal/api"
-	"github.com/ByronGary/kubesentry/internal/auth"
-	"github.com/ByronGary/kubesentry/internal/detectors"
-	"github.com/ByronGary/kubesentry/internal/pgstore"
-	"github.com/ByronGary/kubesentry/internal/prom"
-	"github.com/ByronGary/kubesentry/internal/snapshot"
+	"github.com/ByronGary/kunion/internal/api"
+	"github.com/ByronGary/kunion/internal/auth"
+	"github.com/ByronGary/kunion/internal/detectors"
+	"github.com/ByronGary/kunion/internal/pgstore"
+	"github.com/ByronGary/kunion/internal/prom"
+	"github.com/ByronGary/kunion/internal/snapshot"
 )
 
 // config is every server flag, parsed.
@@ -113,7 +113,7 @@ func parseFlags(args []string, out io.Writer) (*config, error) {
 		systemPrincipalPrefixes: newList(detectors.DefaultPolicy().SystemPrincipalPrefixes...),
 		builtinRBACPrefixes:     newList(detectors.DefaultPolicy().BuiltinRBACPrefixes...),
 	}
-	fs := flag.NewFlagSet("kubesentry", flag.ContinueOnError)
+	fs := flag.NewFlagSet("kunion", flag.ContinueOnError)
 	fs.SetOutput(out)
 	dur := func(p *time.Duration, name string, def time.Duration, usage string) {
 		*p = def
@@ -149,7 +149,7 @@ func parseFlags(args []string, out io.Writer) (*config, error) {
 	c.remote.register(fs)
 
 	// Authentication and authorization.
-	fs.StringVar(&c.apiToken, "api-token", os.Getenv("KUBESENTRY_API_TOKEN"), "break-glass bearer token for /api/ routes, unrestricted (env KUBESENTRY_API_TOKEN)")
+	fs.StringVar(&c.apiToken, "api-token", os.Getenv("KUNION_API_TOKEN"), "break-glass bearer token for /api/ routes, unrestricted (env KUNION_API_TOKEN)")
 	fs.StringVar(&c.authMode, "auth-mode", "token", "token, proxy (identity headers from an SSO proxy, scoped by Kubernetes RBAC) or none (loopback only)")
 	fs.StringVar(&c.authUserHeader, "auth-user-header", "X-Forwarded-Email", "proxy mode: header carrying the user")
 	fs.StringVar(&c.authGroupsHeader, "auth-groups-header", "X-Forwarded-Groups", "proxy mode: header carrying the groups")
@@ -185,7 +185,7 @@ func parseFlags(args []string, out io.Writer) (*config, error) {
 	fs.Float64Var(&c.leak.DropRatio, "leak-drop-ratio", c.leak.DropRatio, "a drop below this fraction of the previous sample is a restart")
 	fs.IntVar(&c.leak.MinSegmentPoints, "leak-min-points", c.leak.MinSegmentPoints, "samples a process lifetime needs to be judged")
 	dur(&c.agentInterval, "agent-interval", 15*time.Second, "how often node agents report (their -interval); process data is stale after 8 of these")
-	fs.StringVar(&c.agentToken, "agent-token", os.Getenv("KUBESENTRY_AGENT_TOKEN"), "bearer token node agents send to POST /agent/report; setting it enables process monitoring (env KUBESENTRY_AGENT_TOKEN)")
+	fs.StringVar(&c.agentToken, "agent-token", os.Getenv("KUNION_AGENT_TOKEN"), "bearer token node agents send to POST /agent/report; setting it enables process monitoring (env KUNION_AGENT_TOKEN)")
 
 	// Policy.
 	fs.Var(c.systemNamespaces, "system-namespaces", "replace the system namespaces, comma-separated")
@@ -211,14 +211,14 @@ func parseFlags(args []string, out io.Writer) (*config, error) {
 	fs.StringVar(&c.productionLabel, "production-label", detectors.DefaultProductionLabel.String(), "namespace label key=value marking production namespaces (exec into production)")
 
 	// Audit.
-	fs.StringVar(&c.auditToken, "audit-token", os.Getenv("KUBESENTRY_AUDIT_TOKEN"), "bearer token POST /audit/webhook requires; the webhook is disabled without it (env KUBESENTRY_AUDIT_TOKEN)")
+	fs.StringVar(&c.auditToken, "audit-token", os.Getenv("KUNION_AUDIT_TOKEN"), "bearer token POST /audit/webhook requires; the webhook is disabled without it (env KUNION_AUDIT_TOKEN)")
 	fs.StringVar(&c.auditLogFile, "audit-log-file", "", "follow this kube-apiserver audit log file (--audit-log-path)")
 	fs.BoolVar(&c.auditFromStart, "audit-from-start", false, "with -audit-log-file, read existing content instead of starting at the end")
 	fs.StringVar(&c.auditJournal, "audit-journal", "", "memory store: JSONL file that keeps audit history across restarts (not rotated)")
 	fs.IntVar(&c.auditMaxEvents, "audit-max-events", 50000, "memory store: audit events kept")
 	fs.StringVar(&c.auditStore, "audit-store", "memory", "memory or postgres")
 	fs.StringVar(&c.pgDSN, "pg-dsn", "", "Postgres DSN (env "+pgstore.DSNEnv+"; PG* variables fill in the rest)")
-	fs.StringVar(&c.pgSchema, "pg-schema", "kubesentry", "Postgres schema, one per cluster")
+	fs.StringVar(&c.pgSchema, "pg-schema", "kunion", "Postgres schema, one per cluster")
 	dur(&c.auditRetention, "audit-retention", 30*24*time.Hour, "Postgres store: how long audit events are kept")
 	fs.IntVar(&c.pgMaxConns, "pg-max-conns", 10, "Postgres connections per replica; reads share all but two (writes, maintenance)")
 	dur(&c.pgQueryTimeout, "pg-query-timeout", 10*time.Second, "Postgres store: an audit read running longer is cancelled and answered with 503")
@@ -271,7 +271,7 @@ func (c *config) validate() error {
 		return fmt.Errorf("-auth-mode=none serves everything to anyone, so -addr must be a loopback TCP address, not %q", c.addr)
 	}
 	if c.authMode == "token" && c.apiToken == "" && !isLoopback(c.addr) {
-		return fmt.Errorf("-auth-mode=token needs -api-token (or KUBESENTRY_API_TOKEN) when -addr %q is not loopback", c.addr)
+		return fmt.Errorf("-auth-mode=token needs -api-token (or KUNION_API_TOKEN) when -addr %q is not loopback", c.addr)
 	}
 	if _, err := api.ParseAllowedHosts(c.allowedHosts); err != nil {
 		return fmt.Errorf("-allowed-hosts: %w", err)
@@ -377,9 +377,9 @@ func (c *config) policy() (detectors.Policy, error) {
 }
 
 // namespaceAnnotationKeys are the namespace annotations the informers keep
-// besides kubesentry.io/*: the owner annotation, when it is elsewhere.
+// besides kunion.io/*: the owner annotation, when it is elsewhere.
 func (c *config) namespaceAnnotationKeys() []string {
-	if strings.HasPrefix(c.ownerAnnotation, "kubesentry.io/") {
+	if strings.HasPrefix(c.ownerAnnotation, "kunion.io/") {
 		return nil
 	}
 	return []string{c.ownerAnnotation}
@@ -480,7 +480,7 @@ func (c *config) authenticator() (auth.Authenticator, error) {
 			if auth.HasLoopback(p) {
 				slog.Warn("proxy mode trusts identity headers from loopback over TCP: anyone allowed to port-forward to this pod "+
 					"(pods/portforward in its namespace) arrives from loopback and can claim any identity. Serve the web listener "+
-					"on a Unix socket shared with the SSO proxy instead (-addr unix:///var/run/kubesentry/web.sock; the Helm chart does this)",
+					"on a Unix socket shared with the SSO proxy instead (-addr unix:///var/run/kunion/web.sock; the Helm chart does this)",
 					"cidr", p.String())
 				break
 			}

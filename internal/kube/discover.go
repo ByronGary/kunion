@@ -49,7 +49,7 @@ func DiscoverPrometheus(ctx context.Context, cs kubernetes.Interface, pin string
 // first:
 //
 //  1. pin ("namespace/name:port", from -prometheus-service), when given;
-//  2. Services annotated kubesentry.io/prometheus=true;
+//  2. Services annotated kunion.io/prometheus=true;
 //  3. Services labelled app=kube-prometheus-stack-prometheus or
 //     app.kubernetes.io/name=prometheus that have a port named http-web, web
 //     or http, or port 9090 or 80.

@@ -1,4 +1,4 @@
-# Releasing kubesentry
+# Releasing KUnion
 
 GitHub Actions builds and publishes every release from a version tag (`.github/workflows/release.yml`). Nothing is built or pushed from a workstation.
 
@@ -6,23 +6,23 @@ GitHub Actions builds and publishes every release from a version tag (`.github/w
 
 | What | Where | Notes |
 |---|---|---|
-| Server image | `ghcr.io/byrongary/kubesentry:0.1.0`, `:0.1`, `:latest` | linux/amd64 and linux/arm64, distroless, uid 65532 |
-| Agent image | `ghcr.io/byrongary/kubesentry-agent:0.1.0`, `:0.1`, `:latest` | the same |
-| Server binaries | the GitHub release: `kubesentry_0.1.0_{darwin_arm64,darwin_amd64,linux_amd64,linux_arm64}.tar.gz`, `kubesentry_0.1.0_windows_amd64.zip` | static, the UI built in |
-| Agent binaries | `kubesentry-agent_0.1.0_linux_{amd64,arm64}.tar.gz` | |
+| Server image | `ghcr.io/byrongary/kunion:0.1.0`, `:0.1`, `:latest` | linux/amd64 and linux/arm64, distroless, uid 65532 |
+| Agent image | `ghcr.io/byrongary/kunion-agent:0.1.0`, `:0.1`, `:latest` | the same |
+| Server binaries | the GitHub release: `kunion_0.1.0_{darwin_arm64,darwin_amd64,linux_amd64,linux_arm64}.tar.gz`, `kunion_0.1.0_windows_amd64.zip` | static, the UI built in |
+| Agent binaries | `kunion-agent_0.1.0_linux_{amd64,arm64}.tar.gz` | |
 | Checksums | `SHA256SUMS` on the release | |
-| Helm chart | `oci://ghcr.io/byrongary/charts/kubesentry`, version `0.1.0` | `appVersion` 0.1.0, so it deploys the images above |
+| Helm chart | `oci://ghcr.io/byrongary/charts/kunion`, version `0.1.0` | `appVersion` 0.1.0, so it deploys the images above |
 
-Every image carries an SBOM and a SLSA provenance attestation (BuildKit's, stored with the image) and a cosign signature made with the workflow's GitHub identity (keyless; no key to manage). The binaries report the tag: `kubesentry -version` prints `kubesentry v0.1.0`.
+Every image carries an SBOM and a SLSA provenance attestation (BuildKit's, stored with the image) and a cosign signature made with the workflow's GitHub identity (keyless; no key to manage). The binaries report the tag: `kunion -version` prints `kunion v0.1.0`.
 
 ## Cutting a release
 
-1. Check that CI is green on master (the Actions tab).
-2. Optional: set `version` and `appVersion` in `charts/kubesentry/Chart.yaml` to the new version and commit. The workflow packages the chart with the tag's version whatever the file says, so this only matters to people installing from a checkout.
+1. Check that CI is green on main (the Actions tab).
+2. Optional: set `version` and `appVersion` in `charts/kunion/Chart.yaml` to the new version and commit. The workflow packages the chart with the tag's version whatever the file says, so this only matters to people installing from a checkout.
 3. Tag the commit and push the tag:
 
    ```bash
-   git switch master && git pull
+   git switch main && git pull
    git tag v0.1.0
    git push origin v0.1.0
    ```
@@ -42,14 +42,14 @@ A tag with a pre-release suffix, such as `v0.2.0-rc.1`, makes a pre-release: the
 
 ### The first release: make the packages public
 
-GHCR creates a package as private the first time it is pushed. After the first release, once for each of `kubesentry`, `kubesentry-agent` and `charts/kubesentry`:
+GHCR creates a package as private the first time it is pushed. After the first release, once for each of `kunion`, `kunion-agent` and `charts/kunion`:
 
 1. Open github.com/ByronGary, **Packages**, then the package.
 2. **Package settings**, **Danger Zone**, **Change visibility**, **Public**.
 
 Until then, pulling needs `docker login ghcr.io` with a token that can read packages.
 
-The workflow's `GITHUB_TOKEN` can push to a package that this repository's workflow created. If a package of the same name was created another way (pushed by hand, from another repository), give the repository access first: **Package settings**, **Manage Actions access**, add `ByronGary/kubesentry` with the **Write** role. A push that fails with 403 points to this, or to the repository's **Settings**, **Actions**, **General**, **Workflow permissions** being restricted by an organization policy.
+The workflow's `GITHUB_TOKEN` can push to a package that this repository's workflow created. If a package of the same name was created another way (pushed by hand, from another repository), give the repository access first: **Package settings**, **Manage Actions access**, add `ByronGary/kunion` with the **Write** role. A push that fails with 403 points to this, or to the repository's **Settings**, **Actions**, **General**, **Workflow permissions** being restricted by an organization policy.
 
 ## Verifying a release
 
@@ -65,26 +65,26 @@ On Windows, compare `(Get-FileHash <file> -Algorithm SHA256).Hash` with the file
 **Image signatures**, with [cosign](https://docs.sigstore.dev/cosign/system_config/installation/) 2.x or later:
 
 ```bash
-cosign verify ghcr.io/byrongary/kubesentry:0.1.0 \
-  --certificate-identity-regexp '^https://github\.com/ByronGary/kubesentry/\.github/workflows/release\.yml@refs/tags/v' \
+cosign verify ghcr.io/byrongary/kunion:0.1.0 \
+  --certificate-identity-regexp '^https://github\.com/ByronGary/kunion/\.github/workflows/release\.yml@refs/tags/v' \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com
 ```
 
-The same for `kubesentry-agent`. The check proves the image was signed by this repository's release workflow running for a tag.
+The same for `kunion-agent`. The check proves the image was signed by this repository's release workflow running for a tag.
 
 **SBOM and provenance:**
 
 ```bash
-docker buildx imagetools inspect ghcr.io/byrongary/kubesentry:0.1.0 --format '{{ json .SBOM }}'
-docker buildx imagetools inspect ghcr.io/byrongary/kubesentry:0.1.0 --format '{{ json .Provenance }}'
+docker buildx imagetools inspect ghcr.io/byrongary/kunion:0.1.0 --format '{{ json .SBOM }}'
+docker buildx imagetools inspect ghcr.io/byrongary/kunion:0.1.0 --format '{{ json .Provenance }}'
 ```
 
 **The chart:**
 
 ```bash
-helm show chart oci://ghcr.io/byrongary/charts/kubesentry --version 0.1.0
-helm upgrade --install kubesentry oci://ghcr.io/byrongary/charts/kubesentry --version 0.1.0 \
-  -n kubesentry --create-namespace -f my-values.yaml
+helm show chart oci://ghcr.io/byrongary/charts/kunion --version 0.1.0
+helm upgrade --install kunion oci://ghcr.io/byrongary/charts/kunion --version 0.1.0 \
+  -n kunion --create-namespace -f my-values.yaml
 ```
 
 ## When a release fails
@@ -102,4 +102,4 @@ helm upgrade --install kubesentry oci://ghcr.io/byrongary/charts/kubesentry --ve
 
 Third-party actions are pinned to a commit SHA, with the release in a comment (`uses: docker/build-push-action@<sha> # v7.4.0`), so a moved tag cannot change what runs. To update one, look up the new release's commit (`git ls-remote https://github.com/docker/build-push-action refs/tags/v7.5.0`) and change both. Dependabot's `github-actions` ecosystem can propose these updates.
 
-The Go version is set in three places that move together: `GO_VERSION` in `ci.yml` and `release.yml`, and the `golang` image in the `Dockerfile`. The Helm version in `ci.yml` and `release.yml` must render the golden files in `charts/kubesentry/testdata` byte for byte (`hack/helm-test.sh --update` after an intended change).
+The Go version is set in three places that move together: `GO_VERSION` in `ci.yml` and `release.yml`, and the `golang` image in the `Dockerfile`. The Helm version in `ci.yml` and `release.yml` must render the golden files in `charts/kunion/testdata` byte for byte (`hack/helm-test.sh --update` after an intended change).

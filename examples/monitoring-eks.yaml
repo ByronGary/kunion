@@ -1,5 +1,5 @@
 # kube-prometheus-stack values for Amazon EKS: the platform monitoring baseline
-# (Layer 1 in docs/proposals/alerting-automation.md). kubesentry's chart does not
+# (Layer 1 in docs/proposals/alerting-automation.md). KUnion's chart does not
 # install any of this; it is an example for your monitoring team, applied next
 # to their own values. docs/monitoring-eks.md explains each block, the sizing,
 # the routing and has a runbook for every alert defined here.
@@ -16,7 +16,7 @@
 # Secret (no URL or key is in this file), the example team "payments", the
 # grafana-admin Secret, the gp3 StorageClass name, and the cluster name. The
 # release name "kps" appears in ServiceMonitor and PrometheusRule selectors:
-# other charts (kubesentry, cert-manager) label their objects release: kps.
+# other charts (kunion, cert-manager) label their objects release: kps.
 
 # ---------------------------------------------------------------------------
 # EKS noise removal
@@ -147,7 +147,7 @@ prometheus:
               storage: 150Gi
     # The defaults select ServiceMonitors, PodMonitors and PrometheusRules
     # labelled release: kps, so other teams cannot add series or rules by
-    # accident. kubesentry (metrics.serviceMonitor.labels and
+    # accident. kunion (metrics.serviceMonitor.labels and
     # metrics.prometheusRule.labels) and cert-manager
     # (examples/cert-manager-eks.yaml) set that label.
     ruleSelectorNilUsesHelmValues: true
@@ -180,7 +180,7 @@ prometheus:
   #     eks.amazonaws.com/role-arn: arn:aws:iam::111122223333:role/amp-remote-write
 
 # kube-state-metrics, trimmed to the series the stock rules, the extra rules
-# below, kubesentry's chart rules and the dashboards read. A full
+# below, KUnion's chart rules and the dashboards read. A full
 # kube-state-metrics on a 10,000-pod cluster is several times the series of the
 # rest of this list. hack/check-rules.sh fails if a rule uses a kube_* metric
 # that is not allowed here. Add to the list (regular expressions, matched
@@ -209,12 +209,12 @@ kube-state-metrics:
     - kube_resourcequota
     # Namespaces, with the owner annotation and the production label below
     - kube_namespace_(annotations|labels|status_phase)
-  # The owner annotation and production label kubesentry uses, as labels on
+  # The owner annotation and production label KUnion uses, as labels on
   # kube_namespace_annotations and kube_namespace_labels
-  # (annotation_kubesentry_io_owner, label_environment). The routing section of
+  # (annotation_kunion_io_owner, label_environment). The routing section of
   # the guide shows how a rule can copy the owner onto its alerts.
   metricAnnotationsAllowList:
-    - namespaces=[kubesentry.io/owner]
+    - namespaces=[kunion.io/owner]
   metricLabelsAllowlist:
     - namespaces=[environment]
   resources:
@@ -235,7 +235,7 @@ grafana:
   sidecar:
     dashboards:
       # ConfigMaps labelled grafana_dashboard: "1" in any namespace (the
-      # chart's default) become dashboards: kubesentry's chart ships its own
+      # chart's default) become dashboards: KUnion's chart ships its own
       # with metrics.grafanaDashboards.enabled, and
       # examples/grafana/cluster-health-eks.json goes in one you create. A
       # grafana_folder annotation picks the folder.
@@ -256,9 +256,9 @@ grafana:
 #     --from-literal=slack-payments-url=... --from-literal=pagerduty-payments-key=... \
 #     --from-literal=slack-digest-url=... --from-literal=heartbeat-url=...
 #
-# Routing by owner: kubesentry (phase B) sends its findings with an owner
-# label taken from the namespace annotation kubesentry.io/owner (or the
-# object's), plus severity, namespace, and kubesentry_digest="true" on
+# Routing by owner: kunion (phase B) sends its findings with an owner
+# label taken from the namespace annotation kunion.io/owner (or the
+# object's), plus severity, namespace, and kunion_digest="true" on
 # low-urgency digests. Alerts from Prometheus rules carry no owner and go to the
 # platform team, the default receiver.
 alertmanager:
@@ -301,26 +301,26 @@ alertmanager:
         # kube-prometheus-stack's helper alert that mutes lone info alerts.
         - receiver: "null"
           matchers: ['alertname = "InfoInhibitor"']
-        # kubesentry's standing-state digests (KubesentryStandingDigest,
+        # KUnion's standing-state digests (KUnionStandingDigest,
         # severity info; alerts.digests.at): RBAC posture, unused volumes and
         # certificates far from expiry, per owner. Each is sent once and ends
         # after an hour, so it gets a group of its own that notifies at once.
         - receiver: digest
-          matchers: ['kubesentry_digest = "true"', 'severity = "info"']
+          matchers: ['kunion_digest = "true"', 'severity = "info"']
           group_by: [owner, digest]
           group_wait: 1m
           group_interval: 1h
           repeat_interval: 168h
-        # Low-urgency findings kubesentry sends as digests: one quiet message
+        # Low-urgency findings KUnion sends as digests: one quiet message
         # per owner a day, never a page, whatever the severity.
         - receiver: digest
-          matchers: ['kubesentry_digest = "true"']
+          matchers: ['kunion_digest = "true"']
           group_by: [owner]
           group_wait: 10m
           group_interval: 24h
           repeat_interval: 24h
         # One branch per team, matched on the owner label. Copy it for each
-        # value of kubesentry.io/owner you use; owners without a branch fall
+        # value of kunion.io/owner you use; owners without a branch fall
         # through to the platform receivers below.
         - receiver: team-payments
           matchers: ['owner = "payments"']
@@ -340,8 +340,8 @@ alertmanager:
     inhibit_rules:
       # A critical alert mutes the warning or info of the same name about the
       # same thing. A label missing from both alerts counts as equal, so the
-      # list names kubesentry's workload and object labels too: without them a
-      # critical kubesentry alert would mute every warning of its namespace.
+      # list names KUnion's workload and object labels too: without them a
+      # critical kunion alert would mute every warning of its namespace.
       - source_matchers: ['severity = "critical"']
         target_matchers: ['severity =~ "warning|info"']
         equal: [alertname, namespace, name, pod, persistentvolumeclaim, node, instance, device, mountpoint, workload, object]
@@ -349,11 +349,11 @@ alertmanager:
         target_matchers: ['severity = "info"']
         equal: [alertname, namespace, name, pod, persistentvolumeclaim, node, instance, device, mountpoint, workload, object]
       # Info alerts reach someone only next to a warning or critical in the
-      # same namespace (kube-prometheus-stack's InfoInhibitor). kubesentry's
+      # same namespace (kube-prometheus-stack's InfoInhibitor). kunion's
       # standing digests are info without a namespace: they must not be muted
       # by an InfoInhibitor of cluster-wide info alerts.
       - source_matchers: ['alertname = "InfoInhibitor"']
-        target_matchers: ['severity = "info"', 'kubesentry_digest != "true"']
+        target_matchers: ['severity = "info"', 'kunion_digest != "true"']
         equal: [namespace]
       # A node that is down mutes the alerts about things on it. The target must
       # carry a node label: without node =~ ".+", every alert lacking one would
@@ -362,9 +362,9 @@ alertmanager:
         target_matchers: ['node =~ ".+"', 'alertname !~ "KubeNodeNotReady|KubeNodeUnreachable"']
         equal: [node]
       # An unreachable API server explains the client-side errors that follow
-      # it everywhere, kubesentry's included.
+      # it everywhere, KUnion's included.
       - source_matchers: ['alertname = "KubeAPIDown"']
-        target_matchers: ['alertname =~ "KubeAPIErrorBudgetBurn|KubeClientErrors|KubeAggregatedAPIErrors|PrometheusKubernetesListWatchFailures|KubesentrySnapshotStale|KubesentryAuthzReviewErrors"']
+        target_matchers: ['alertname =~ "KubeAPIErrorBudgetBurn|KubeClientErrors|KubeAggregatedAPIErrors|PrometheusKubernetesListWatchFailures|KUnionSnapshotStale|KUnionAuthzReviewErrors"']
         equal: [cluster]
     receivers:
       - name: "null"
@@ -393,9 +393,9 @@ alertmanager:
       - name: digest
         slack_configs:
           - api_url_file: /etc/alertmanager/secrets/alertmanager-receivers/slack-digest-url
-            channel: "#kubesentry-digest"
+            channel: "#kunion-digest"
             send_resolved: false
-            title: 'kubesentry digest for {{ .CommonLabels.owner }}: {{ len .Alerts }} findings'
+            title: 'kunion digest for {{ .CommonLabels.owner }}: {{ len .Alerts }} findings'
             text: '{{ range .Alerts }}{{ .Annotations.summary }}{{ "\n" }}{{ end }}'
       - name: deadmans-switch
         webhook_configs:
@@ -425,7 +425,7 @@ additionalPrometheusRulesMap:
               description: >-
                 No cert-manager controller target has been up for 15 minutes, so certificate expiry and
                 readiness alerts cannot fire. Check cert-manager's ServiceMonitor and its release: kps label.
-              runbook_url: https://github.com/ByronGary/kubesentry/blob/main/docs/monitoring-eks.md#certmanagermetricsabsent
+              runbook_url: https://github.com/ByronGary/kunion/blob/main/docs/monitoring-eks.md#certmanagermetricsabsent
           # Only certificates cert-manager has not renewed on schedule: short-lived
           # certificates (service meshes, internal CAs) always expire within 14
           # days and renew on their own; the stress cluster had 117 of them.
@@ -454,7 +454,7 @@ additionalPrometheusRulesMap:
               description: >-
                 Certificate {{ $labels.namespace }}/{{ $labels.name }} (issuer {{ $labels.issuer_kind }}/{{ $labels.issuer_name }})
                 expires in {{ $value | humanizeDuration }}. Its renewal time passed more than an hour ago without a new certificate.
-              runbook_url: https://github.com/ByronGary/kubesentry/blob/main/docs/monitoring-eks.md#certmanagercertificateexpiring
+              runbook_url: https://github.com/ByronGary/kunion/blob/main/docs/monitoring-eks.md#certmanagercertificateexpiring
           - alert: CertManagerCertificateExpiring
             expr: |
               (
@@ -478,7 +478,7 @@ additionalPrometheusRulesMap:
               description: >-
                 Certificate {{ $labels.namespace }}/{{ $labels.name }} (issuer {{ $labels.issuer_kind }}/{{ $labels.issuer_name }})
                 expires in {{ $value | humanizeDuration }} and cert-manager has not renewed it. Clients will fail TLS when it expires.
-              runbook_url: https://github.com/ByronGary/kubesentry/blob/main/docs/monitoring-eks.md#certmanagercertificateexpiring
+              runbook_url: https://github.com/ByronGary/kunion/blob/main/docs/monitoring-eks.md#certmanagercertificateexpiring
           - alert: CertManagerCertificateNotReady
             expr: |
               label_replace(
@@ -494,7 +494,7 @@ additionalPrometheusRulesMap:
                 Certificate {{ $labels.namespace }}/{{ $labels.name }} has not been Ready for 15 minutes
                 (issuer {{ $labels.issuer_kind }}/{{ $labels.issuer_name }}). Issuance or renewal is failing, often because the
                 issuer does not exist; the old certificate, if any, keeps serving until it expires.
-              runbook_url: https://github.com/ByronGary/kubesentry/blob/main/docs/monitoring-eks.md#certmanagercertificatenotready
+              runbook_url: https://github.com/ByronGary/kunion/blob/main/docs/monitoring-eks.md#certmanagercertificatenotready
           # The stress run restarted cert-manager 3 to 5 times on failed liveness
           # probes under load. A restart pauses issuance and renewal.
           - alert: CertManagerRestarting
@@ -510,7 +510,7 @@ additionalPrometheusRulesMap:
                 {{ $labels.container }} in {{ $labels.namespace }}/{{ $labels.pod }} restarted {{ $value | humanize }} times in the
                 last hour. While it is down, certificates are neither issued nor renewed and, for the webhook, cert-manager
                 resources cannot be changed.
-              runbook_url: https://github.com/ByronGary/kubesentry/blob/main/docs/monitoring-eks.md#certmanagerrestarting
+              runbook_url: https://github.com/ByronGary/kunion/blob/main/docs/monitoring-eks.md#certmanagerrestarting
 
   eks-control-plane:
     groups:
@@ -528,8 +528,8 @@ additionalPrometheusRulesMap:
               summary: The API server is slow to answer reads.
               description: >-
                 99% of single-object and namespace reads took up to {{ $value | humanizeDuration }} over 15 minutes
-                (threshold 1s). Every controller, kubectl and kubesentry share this latency.
-              runbook_url: https://github.com/ByronGary/kubesentry/blob/main/docs/monitoring-eks.md#kubeapiserverreadlatencyhigh
+                (threshold 1s). Every controller, kubectl and kunion share this latency.
+              runbook_url: https://github.com/ByronGary/kunion/blob/main/docs/monitoring-eks.md#kubeapiserverreadlatencyhigh
           - alert: KubeAPIServerWriteLatencyHigh
             expr: |
               histogram_quantile(0.99,
@@ -543,7 +543,7 @@ additionalPrometheusRulesMap:
               description: >-
                 99% of writes took up to {{ $value | humanizeDuration }} over 15 minutes (threshold 1s). Slow writes
                 usually mean etcd is under pressure or admission webhooks are slow.
-              runbook_url: https://github.com/ByronGary/kubesentry/blob/main/docs/monitoring-eks.md#kubeapiserverwritelatencyhigh
+              runbook_url: https://github.com/ByronGary/kunion/blob/main/docs/monitoring-eks.md#kubeapiserverwritelatencyhigh
           - alert: KubeAPIServerFlowControlRejecting
             expr: |
               sum by (cluster, flow_schema, priority_level, reason) (rate(apiserver_flowcontrol_rejected_requests_total[5m])) > 0
@@ -555,8 +555,8 @@ additionalPrometheusRulesMap:
               description: >-
                 The API server has answered 429 to requests of flow schema {{ $labels.flow_schema }} (priority level
                 {{ $labels.priority_level }}, reason {{ $labels.reason }}) for 15 minutes, {{ printf "%.2f" $value }} per second.
-                Clients in that flow are throttled; kubesentry has its own flow schema when its chart sets apf.enabled.
-              runbook_url: https://github.com/ByronGary/kubesentry/blob/main/docs/monitoring-eks.md#kubeapiserverflowcontrolrejecting
+                Clients in that flow are throttled; KUnion has its own flow schema when its chart sets apf.enabled.
+              runbook_url: https://github.com/ByronGary/kunion/blob/main/docs/monitoring-eks.md#kubeapiserverflowcontrolrejecting
           # EKS limits the etcd database to 8 GiB; at the limit the cluster stops
           # accepting writes. apiserver_storage_size_bytes replaced
           # apiserver_storage_db_total_size_in_bytes in Kubernetes 1.28; either works.
@@ -571,7 +571,7 @@ additionalPrometheusRulesMap:
               summary: The etcd database is over 70% of EKS's 8 GiB limit.
               description: >-
                 The etcd database is {{ $value | humanize1024 }}B. At 8 GiB the cluster stops accepting writes.
-              runbook_url: https://github.com/ByronGary/kubesentry/blob/main/docs/monitoring-eks.md#kubeetcddatabaselarge
+              runbook_url: https://github.com/ByronGary/kunion/blob/main/docs/monitoring-eks.md#kubeetcddatabaselarge
           - alert: KubeEtcdDatabaseLarge
             expr: |
               (max by (cluster) (apiserver_storage_size_bytes) or max by (cluster) (apiserver_storage_db_total_size_in_bytes))
@@ -584,7 +584,7 @@ additionalPrometheusRulesMap:
               description: >-
                 The etcd database is {{ $value | humanize1024 }}B. At 8 GiB the cluster stops accepting writes:
                 no deployments, no scaling, no leader elections.
-              runbook_url: https://github.com/ByronGary/kubesentry/blob/main/docs/monitoring-eks.md#kubeetcddatabaselarge
+              runbook_url: https://github.com/ByronGary/kunion/blob/main/docs/monitoring-eks.md#kubeetcddatabaselarge
           # A proxy for event volume: events are written through the API server
           # and kept in etcd for an hour on EKS. Normal churn stays well below this;
           # sustained bursts are failing probes, crash loops or a controller loop.
@@ -599,7 +599,7 @@ additionalPrometheusRulesMap:
               description: >-
                 Events are written at {{ $value | humanize }} per second for 30 minutes (threshold 20/s). Event churn costs
                 etcd space and API server capacity that every other client shares.
-              runbook_url: https://github.com/ByronGary/kubesentry/blob/main/docs/monitoring-eks.md#kubeeventvolumehigh
+              runbook_url: https://github.com/ByronGary/kunion/blob/main/docs/monitoring-eks.md#kubeeventvolumehigh
 
   eks-nodes:
     groups:
@@ -618,7 +618,7 @@ additionalPrometheusRulesMap:
               description: >-
                 The clock on {{ $labels.node }} ({{ $labels.instance }}) is {{ $value | humanizeDuration }} off. Service
                 account and OIDC token validation, IRSA and SigV4 requests start failing as the offset grows.
-              runbook_url: https://github.com/ByronGary/kubesentry/blob/main/docs/monitoring-eks.md#nodeclockoffsetcritical
+              runbook_url: https://github.com/ByronGary/kunion/blob/main/docs/monitoring-eks.md#nodeclockoffsetcritical
           # gp3 baselines: 3,000 IOPS and 125 MiB/s per volume. Raise the numbers
           # for volumes with provisioned IOPS or throughput. Instance-store NVMe
           # devices are far faster; leave them out of the device pattern on
@@ -637,7 +637,7 @@ additionalPrometheusRulesMap:
               description: >-
                 {{ $labels.device }} on {{ $labels.node }} has done {{ $value | humanize }} IOPS for 15 minutes, over 90% of
                 gp3's 3,000. Beyond that, EBS queues requests and latency rises.
-              runbook_url: https://github.com/ByronGary/kubesentry/blob/main/docs/monitoring-eks.md#nodeebsvolumeiopsnearlimit
+              runbook_url: https://github.com/ByronGary/kunion/blob/main/docs/monitoring-eks.md#nodeebsvolumeiopsnearlimit
           - alert: NodeEBSVolumeThroughputNearLimit
             expr: |
               sum by (cluster, node, instance, device) (
@@ -652,7 +652,7 @@ additionalPrometheusRulesMap:
               description: >-
                 {{ $labels.device }} on {{ $labels.node }} has moved {{ $value | humanize1024 }}B/s for 15 minutes, over 90% of
                 gp3's 125 MiB/s.
-              runbook_url: https://github.com/ByronGary/kubesentry/blob/main/docs/monitoring-eks.md#nodeebsvolumethroughputnearlimit
+              runbook_url: https://github.com/ByronGary/kunion/blob/main/docs/monitoring-eks.md#nodeebsvolumethroughputnearlimit
           # Replaces the stock NodeDiskIOSaturation (queue above 10 for 30
           # minutes). At gp3's single-digit-millisecond latency, 3,000 IOPS needs
           # an average queue of about 3; a sustained queue above 8 means requests
@@ -668,4 +668,4 @@ additionalPrometheusRulesMap:
               description: >-
                 {{ $labels.device }} on {{ $labels.node }} has averaged {{ $value | humanize }} requests in flight for 15 minutes.
                 The volume is saturated: its IOPS or throughput limit, or the instance's EBS bandwidth.
-              runbook_url: https://github.com/ByronGary/kubesentry/blob/main/docs/monitoring-eks.md#nodeebsvolumequeuedepthhigh
+              runbook_url: https://github.com/ByronGary/kunion/blob/main/docs/monitoring-eks.md#nodeebsvolumequeuedepthhigh

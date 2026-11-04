@@ -16,10 +16,10 @@ import (
 const GroupAuthenticated = "system:authenticated"
 
 // TokenUser is the user name of the break-glass API token identity.
-const TokenUser = "kubesentry:api-token"
+const TokenUser = "kunion:api-token"
 
 // AnonymousUser is the user name of the -auth-mode=none identity.
-const AnonymousUser = "kubesentry:anonymous"
+const AnonymousUser = "kunion:anonymous"
 
 // DefaultReservedPrefixes are the user and group name prefixes of platform
 // identities (Kubernetes' own and EKS's), as -system-principal-prefixes

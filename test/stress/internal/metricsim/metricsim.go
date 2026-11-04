@@ -1,5 +1,5 @@
 // Package metricsim serves synthetic container_memory_working_set_bytes for
-// pods on KWOK fake nodes (which have no kubelet or cAdvisor), so kubesentry's
+// pods on KWOK fake nodes (which have no kubelet or cAdvisor), so kunion's
 // OOM and leak detection has real work at scale. A deterministic share of the
 // series leaks in a sawtooth; the list of those is the ground truth.
 package metricsim
@@ -21,7 +21,7 @@ import (
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/client-go/kubernetes"
 
-	"github.com/ByronGary/kubesentry/test/stress/internal/out"
+	"github.com/ByronGary/kunion/test/stress/internal/out"
 )
 
 // Series is one simulated container.
@@ -93,7 +93,7 @@ func Plan(cands []Series, n int, leakShare float64, seed uint64) []Series {
 		if s.Leak {
 			s.PeriodMin = 40 + 80*u("period")
 			s.SlopeMiBh = 30 + 90*u("slope")
-			// The drop at each restart must exceed kubesentry's 30% restart
+			// The drop at each restart must exceed KUnion's 30% restart
 			// threshold, so the sawtooth reads as process lifetimes.
 			if minSlope := 0.6 * s.BaseMiB / (s.PeriodMin / 60); s.SlopeMiBh < minSlope {
 				s.SlopeMiBh = minSlope

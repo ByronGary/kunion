@@ -194,12 +194,12 @@ func TestDefaultRegistry(t *testing.T) {
 	}
 	out := b.String()
 	for _, want := range []string{
-		`kubesentry_http_requests_total{route="pods",code="200"} `,
-		`kubesentry_authz_reviews_total{result="allowed"} `,
-		`kubesentry_authz_cache_total{result="hit"} `,
-		"# TYPE kubesentry_http_inflight gauge\nkubesentry_http_inflight 0\n",
-		"# TYPE kubesentry_audit_store_errors_total counter\n",
-		"# TYPE kubesentry_snapshot_build_seconds histogram\n",
+		`kunion_http_requests_total{route="pods",code="200"} `,
+		`kunion_authz_reviews_total{result="allowed"} `,
+		`kunion_authz_cache_total{result="hit"} `,
+		"# TYPE kunion_http_inflight gauge\nkunion_http_inflight 0\n",
+		"# TYPE kunion_audit_store_errors_total counter\n",
+		"# TYPE kunion_snapshot_build_seconds histogram\n",
 		"# TYPE go_goroutines gauge\ngo_goroutines ",
 		"# TYPE go_gc_cycles_total counter\n",
 		"# TYPE go_memstats_heap_alloc_bytes gauge\n",
@@ -212,19 +212,19 @@ func TestDefaultRegistry(t *testing.T) {
 	}
 	// Every exported name from the contract is present.
 	for _, name := range []string{
-		"kubesentry_http_requests_total", "kubesentry_http_request_duration_seconds", "kubesentry_http_inflight",
-		"kubesentry_snapshot_build_seconds", "kubesentry_snapshot_age_seconds", "kubesentry_snapshot_version",
-		"kubesentry_informer_objects", "kubesentry_kube_requests_total", "kubesentry_authz_reviews_total",
-		"kubesentry_authz_cache_total", "kubesentry_prometheus_query_seconds", "kubesentry_prometheus_cache_total",
-		"kubesentry_audit_ingested_total", "kubesentry_audit_queue_depth", "kubesentry_audit_store_errors_total",
-		"kubesentry_cloudwatch_lag_seconds", "kubesentry_agent_reports_total", "kubesentry_agent_nodes_reporting",
-		"kubesentry_http_rejected_total", "kubesentry_dependency_up", "kubesentry_leak_scan_runs_total",
-		"kubesentry_snapshot_last_change_timestamp_seconds", "kubesentry_findings", "kubesentry_alerts_sent_total",
-		"kubesentry_alerts_queue_depth", "kubesentry_alerts_evaluation_seconds", "kubesentry_alerts_leader",
-		"kubesentry_incidents", "kubesentry_incident_signals_total", "kubesentry_k8s_events_total", "kubesentry_cloudtrail_events_total",
-		"kubesentry_incident_log_fetches_total", "kubesentry_incident_source_up", "kubesentry_incidents_leader",
-		"kubesentry_investigations_total", "kubesentry_investigations_running", "kubesentry_investigation_duration_seconds",
-		"kubesentry_investigation_tokens_total", "kubesentry_investigation_tool_calls_total", "kubesentry_llm_requests_total",
+		"kunion_http_requests_total", "kunion_http_request_duration_seconds", "kunion_http_inflight",
+		"kunion_snapshot_build_seconds", "kunion_snapshot_age_seconds", "kunion_snapshot_version",
+		"kunion_informer_objects", "kunion_kube_requests_total", "kunion_authz_reviews_total",
+		"kunion_authz_cache_total", "kunion_prometheus_query_seconds", "kunion_prometheus_cache_total",
+		"kunion_audit_ingested_total", "kunion_audit_queue_depth", "kunion_audit_store_errors_total",
+		"kunion_cloudwatch_lag_seconds", "kunion_agent_reports_total", "kunion_agent_nodes_reporting",
+		"kunion_http_rejected_total", "kunion_dependency_up", "kunion_leak_scan_runs_total",
+		"kunion_snapshot_last_change_timestamp_seconds", "kunion_findings", "kunion_alerts_sent_total",
+		"kunion_alerts_queue_depth", "kunion_alerts_evaluation_seconds", "kunion_alerts_leader",
+		"kunion_incidents", "kunion_incident_signals_total", "kunion_k8s_events_total", "kunion_cloudtrail_events_total",
+		"kunion_incident_log_fetches_total", "kunion_incident_source_up", "kunion_incidents_leader",
+		"kunion_investigations_total", "kunion_investigations_running", "kunion_investigation_duration_seconds",
+		"kunion_investigation_tokens_total", "kunion_investigation_tool_calls_total", "kunion_llm_requests_total",
 	} {
 		Default.mu.Lock()
 		_, ok := Default.metrics[name]

@@ -29,7 +29,7 @@ func fakeSTS(t *testing.T, status int, body string) *httptest.Server {
 }
 
 const stsOK = `<GetCallerIdentityResponse xmlns="https://sts.amazonaws.com/doc/2011-06-15/"><GetCallerIdentityResult>
-<Arn>arn:aws:sts::111122223333:assumed-role/kubesentry/botocore-session-1</Arn><UserId>AROAEXAMPLE:s</UserId><Account>111122223333</Account>
+<Arn>arn:aws:sts::111122223333:assumed-role/kunion/botocore-session-1</Arn><UserId>AROAEXAMPLE:s</UserId><Account>111122223333</Account>
 </GetCallerIdentityResult><ResponseMetadata><RequestId>r-1</RequestId></ResponseMetadata></GetCallerIdentityResponse>`
 
 func probeBedrock(t *testing.T, api string, model http.HandlerFunc) ProbeResult {
@@ -47,7 +47,7 @@ func probeBedrock(t *testing.T, api string, model http.HandlerFunc) ProbeResult 
 func TestProbeBedrockOK(t *testing.T) {
 	awsTestEnv(t)
 	res := probeBedrock(t, BedrockMantle, streamOK(turnEvents("anthropic.claude-opus-5-5", "max_tokens")))
-	if !res.OK || res.Error != nil || res.IdentityARN != "arn:aws:sts::111122223333:assumed-role/kubesentry/botocore-session-1" ||
+	if !res.OK || res.Error != nil || res.IdentityARN != "arn:aws:sts::111122223333:assumed-role/kunion/botocore-session-1" ||
 		res.Account != "111122223333" || res.Model != DefaultBedrockModel || res.Region != "us-east-1" || !strings.HasSuffix(res.Endpoint, "/anthropic") {
 		t.Errorf("probe %+v %+v", res, res.Error)
 	}
@@ -55,7 +55,7 @@ func TestProbeBedrockOK(t *testing.T) {
 
 func TestProbeErrors(t *testing.T) {
 	awsTestEnv(t)
-	denied := `{"message":"User: arn:aws:sts::111122223333:assumed-role/kubesentry/s is not authorized to perform: bedrock:InvokeModelWithResponseStream on resource: arn:aws:bedrock:us-east-1::foundation-model/anthropic.claude-opus-5-5 because no identity-based policy allows the bedrock:InvokeModelWithResponseStream action"}`
+	denied := `{"message":"User: arn:aws:sts::111122223333:assumed-role/kunion/s is not authorized to perform: bedrock:InvokeModelWithResponseStream on resource: arn:aws:bedrock:us-east-1::foundation-model/anthropic.claude-opus-5-5 because no identity-based policy allows the bedrock:InvokeModelWithResponseStream action"}`
 	for _, tc := range []struct {
 		name   string
 		api    string

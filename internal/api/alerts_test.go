@@ -9,8 +9,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ByronGary/kubesentry/internal/alerts"
-	"github.com/ByronGary/kubesentry/internal/auth"
+	"github.com/ByronGary/kunion/internal/alerts"
+	"github.com/ByronGary/kunion/internal/auth"
 )
 
 // staticAlerts serves the board of an alerts runner that is not run: its
@@ -81,7 +81,7 @@ func gatedFindings() []alerts.Finding {
 	}
 	return append(fs,
 		mkFinding(alerts.CheckAuditRBACChange, alerts.AlertAuditActivity, "User", "", "dave@example.com", alerts.SeverityWarning, alerts.StateOpen, now.Add(-20*time.Minute)),
-		mkFinding(alerts.CheckAgentMissing, alerts.AlertAgentMissing, "DaemonSet", "", "kubesentry/kubesentry-agent", alerts.SeverityWarning, alerts.StateOpen, now.Add(-10*time.Minute)),
+		mkFinding(alerts.CheckAgentMissing, alerts.AlertAgentMissing, "DaemonSet", "", "kunion/kunion-agent", alerts.SeverityWarning, alerts.StateOpen, now.Add(-10*time.Minute)),
 	)
 }
 
@@ -105,7 +105,7 @@ func TestAlertsAuditAndAgentGates(t *testing.T) {
 		// ViewNamespace in team-b, no ViewAudit; ViewNodes.
 		"bob": "workload-unhealthy/Deployment/team-b/web pod-evicted/Deployment/team-b/web",
 		// Cluster audit and agents, no namespace.
-		"gina": "agent-missing/DaemonSet//kubesentry/kubesentry-agent audit-rbac-change/User//dave@example.com",
+		"gina": "agent-missing/DaemonSet//kunion/kunion-agent audit-rbac-change/User//dave@example.com",
 		"hank": "workload-unhealthy/Deployment/team-b/web audit-exec/User/team-b/dave@example.com pod-evicted/Deployment/team-b/web",
 	} {
 		var r alertsResponse
@@ -240,16 +240,16 @@ func TestAlertsCacheFollowsTheBoard(t *testing.T) {
 	src := s.Alerts.(*staticAlerts)
 	h := s.Handler()
 	var first alertsResponse
-	if rec := getAs(t, h, "alice", "/api/v1/alerts", &first); rec.Header().Get("X-Kubesentry-Cache") != "miss" {
-		t.Fatalf("first = %s", rec.Header().Get("X-Kubesentry-Cache"))
+	if rec := getAs(t, h, "alice", "/api/v1/alerts", &first); rec.Header().Get("X-Kunion-Cache") != "miss" {
+		t.Fatalf("first = %s", rec.Header().Get("X-Kunion-Cache"))
 	}
-	if rec := getAs(t, h, "alice", "/api/v1/alerts", nil); rec.Header().Get("X-Kubesentry-Cache") != "hit" {
-		t.Errorf("second = %s", rec.Header().Get("X-Kubesentry-Cache"))
+	if rec := getAs(t, h, "alice", "/api/v1/alerts", nil); rec.Header().Get("X-Kunion-Cache") != "hit" {
+		t.Errorf("second = %s", rec.Header().Get("X-Kunion-Cache"))
 	}
 	src.set(nil)
 	var after alertsResponse
-	if rec := getAs(t, h, "alice", "/api/v1/alerts", &after); rec.Header().Get("X-Kubesentry-Cache") != "miss" || after.Count != 0 {
-		t.Errorf("after a new board: %s, %d items", rec.Header().Get("X-Kubesentry-Cache"), after.Count)
+	if rec := getAs(t, h, "alice", "/api/v1/alerts", &after); rec.Header().Get("X-Kunion-Cache") != "miss" || after.Count != 0 {
+		t.Errorf("after a new board: %s, %d items", rec.Header().Get("X-Kunion-Cache"), after.Count)
 	}
 }
 

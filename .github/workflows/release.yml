@@ -1,7 +1,7 @@
 # Release: builds and publishes everything for a version tag. Nothing is built
 # or pushed from a workstation.
 #
-# Cut a release from master (docs/release.md has the details):
+# Cut a release from main (docs/release.md has the details):
 #
 #   git tag v0.1.0
 #   git push origin v0.1.0
@@ -13,18 +13,18 @@
 #   version   checks the tag is vMAJOR.MINOR.PATCH[-PRERELEASE]
 #   ci        the whole CI workflow (ci.yml) on the tagged commit
 #   images    multi-arch (linux/amd64, linux/arm64) server and agent images to
-#             ghcr.io/byrongary/kubesentry and ghcr.io/byrongary/kubesentry-agent,
+#             ghcr.io/byrongary/kunion and ghcr.io/byrongary/kunion-agent,
 #             tagged 0.1.0, 0.1 and latest (not for pre-releases), with SBOM and
 #             provenance attestations, signed with cosign (keyless, GitHub OIDC)
-#   binaries  kubesentry for macOS, Linux and Windows and kubesentry-agent for
+#   binaries  kunion for macOS, Linux and Windows and kunion-agent for
 #             Linux (hack/release-binaries.sh), with SHA256SUMS, attached to a
 #             draft GitHub release
 #   chart     the Helm chart with version and appVersion from the tag, pushed to
-#             oci://ghcr.io/byrongary/charts/kubesentry
+#             oci://ghcr.io/byrongary/charts/kunion
 #   publish   publishes the draft release once everything above succeeded
 #
-# The first push creates the GHCR packages (kubesentry, kubesentry-agent,
-# charts/kubesentry) as private: make each public once under the repository
+# The first push creates the GHCR packages (kunion, kunion-agent,
+# charts/kunion) as private: make each public once under the repository
 # owner's Packages, Package settings, Change visibility.
 #
 # Re-running a failed job is safe: images and the chart are pushed again under
@@ -43,12 +43,15 @@ permissions:
 env:
   GO_VERSION: "1.27.x"
   HELM_VERSION: v4.3.0
-  SERVER_IMAGE: ghcr.io/byrongary/kubesentry
-  AGENT_IMAGE: ghcr.io/byrongary/kubesentry-agent
+  SERVER_IMAGE: ghcr.io/byrongary/kunion
+  AGENT_IMAGE: ghcr.io/byrongary/kunion-agent
   CHART_REPO: oci://ghcr.io/byrongary/charts
 
 jobs:
   version:
+    # Releases come from the public repository only; every other job needs this
+    # one, so a tag pushed to a private copy publishes nothing.
+    if: github.repository == 'ByronGary/kunion'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     outputs:
@@ -137,10 +140,10 @@ jobs:
             REVISION=${{ github.sha }}
             CREATED=${{ steps.commit.outputs.created }}
           annotations: |
-            index:org.opencontainers.image.source=https://github.com/ByronGary/kubesentry
+            index:org.opencontainers.image.source=https://github.com/ByronGary/kunion
             index:org.opencontainers.image.version=${{ github.ref_name }}
             index:org.opencontainers.image.revision=${{ github.sha }}
-            index:org.opencontainers.image.description=kubesentry ${{ matrix.component }}: self-hosted Kubernetes observability dashboard
+            index:org.opencontainers.image.description=kunion ${{ matrix.component }}: self-hosted Kubernetes observability dashboard
           sbom: true
           provenance: mode=max
       - uses: sigstore/cosign-installer@6f9f17788090df1f26f669e9d70d6ae9567deba6 # v4.1.2
@@ -175,14 +178,14 @@ jobs:
           PRERELEASE: ${{ needs.version.outputs.prerelease }}
         run: |
           cat >notes.md <<EOF
-          **Binaries** (attached; checksums in \`SHA256SUMS\`): \`kubesentry\` for macOS (\`darwin_arm64\`, \`darwin_amd64\`), Linux (\`linux_amd64\`, \`linux_arm64\`) and Windows (\`windows_amd64\`), and \`kubesentry-agent\` for Linux. Running from a workstation: [docs/run-remote.md](https://github.com/ByronGary/kubesentry/blob/$TAG/docs/run-remote.md).
+          **Binaries** (attached; checksums in \`SHA256SUMS\`): \`kunion\` for macOS (\`darwin_arm64\`, \`darwin_amd64\`), Linux (\`linux_amd64\`, \`linux_arm64\`) and Windows (\`windows_amd64\`), and \`kunion-agent\` for Linux. Running from a workstation: [docs/run-remote.md](https://github.com/ByronGary/kunion/blob/$TAG/docs/run-remote.md).
 
           **Images** (linux/amd64, linux/arm64; SBOM, provenance, cosign signature):
           \`$SERVER_IMAGE:$VERSION\`, \`$AGENT_IMAGE:$VERSION\`
 
-          **Helm chart:** \`helm install kubesentry $CHART_REPO/kubesentry --version $VERSION -n kubesentry --create-namespace\`
+          **Helm chart:** \`helm install kunion $CHART_REPO/kunion --version $VERSION -n kunion --create-namespace\`
 
-          Verifying downloads and signatures: [docs/release.md](https://github.com/ByronGary/kubesentry/blob/$TAG/docs/release.md).
+          Verifying downloads and signatures: [docs/release.md](https://github.com/ByronGary/kunion/blob/$TAG/docs/release.md).
 
           EOF
           flags=()
@@ -191,7 +194,7 @@ jobs:
             # A re-run: replace the assets of the existing (draft) release.
             gh release upload "$TAG" dist/* --clobber
           else
-            gh release create "$TAG" dist/* --draft --verify-tag --title "kubesentry $TAG" \
+            gh release create "$TAG" dist/* --draft --verify-tag --title "kunion $TAG" \
               --notes-file notes.md --generate-notes "${flags[@]}"
           fi
 
@@ -214,14 +217,14 @@ jobs:
         # images pushed above.
         env:
           VERSION: ${{ needs.version.outputs.version }}
-        run: helm package charts/kubesentry --version "$VERSION" --app-version "$VERSION" --destination dist
+        run: helm package charts/kunion --version "$VERSION" --app-version "$VERSION" --destination dist
       - name: push
         env:
           VERSION: ${{ needs.version.outputs.version }}
           REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           printf '%s' "$REGISTRY_TOKEN" | helm registry login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
-          helm push "dist/kubesentry-$VERSION.tgz" "$CHART_REPO"
+          helm push "dist/kunion-$VERSION.tgz" "$CHART_REPO"
           helm registry logout ghcr.io
 
   publish:

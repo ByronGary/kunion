@@ -82,7 +82,7 @@ type Service struct {
 	LoadBalancerClass   string
 	SourceRanges        []string // spec.loadBalancerSourceRanges
 	PublishNotReady     bool     // spec.publishNotReadyAddresses
-	// Annotations keeps only the keys kubesentry reads (AWS load balancer scheme
+	// Annotations keeps only the keys KUnion reads (AWS load balancer scheme
 	// and type); see internal/kube for the allowlist.
 	Annotations map[string]string
 	Created     time.Time
@@ -106,7 +106,7 @@ type Ingress struct {
 	Rules          []IngressRule
 	DefaultBackend string // service name, "" when unset
 	TLS            []IngressTLS
-	// Annotations keeps only the keys kubesentry reads (ALB scheme, certificate
+	// Annotations keeps only the keys KUnion reads (ALB scheme, certificate
 	// ARN, listen ports); see internal/kube for the allowlist.
 	Annotations map[string]string
 	Created     time.Time
@@ -175,7 +175,7 @@ type StorageClass struct {
 	AllowExpansion bool
 	Default        bool              // carries the is-default-class annotation
 	Parameters     map[string]string // e.g. type=gp3, iops, throughput
-	// PriceAnnotation is the kubesentry.io/price-per-gib-month annotation, "" when unset.
+	// PriceAnnotation is the kunion.io/price-per-gib-month annotation, "" when unset.
 	PriceAnnotation string
 	Created         time.Time
 }
@@ -185,7 +185,7 @@ type Namespace struct {
 	Name   string
 	Phase  string
 	Labels map[string]string
-	// Annotations keeps only kubesentry.io/* keys (the owner and alert
+	// Annotations keeps only kunion.io/* keys (the owner and alert
 	// routing hints) plus the configured owner annotation; see internal/kube
 	// for the allowlist.
 	Annotations map[string]string
@@ -340,7 +340,7 @@ type AWSAuthMapping struct {
 	Groups   []string
 }
 
-// ClusterInfo identifies the cluster kubesentry is looking at.
+// ClusterInfo identifies the cluster KUnion is looking at.
 type ClusterInfo struct {
 	Name     string // from -cluster-name; "" when not set
 	Version  string // API server git version from discovery

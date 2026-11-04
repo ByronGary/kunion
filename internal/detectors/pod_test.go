@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ByronGary/kubesentry/internal/model"
+	"github.com/ByronGary/kunion/internal/model"
 )
 
 var podNow = time.Date(2026, 10, 10, 12, 0, 0, 0, time.UTC)

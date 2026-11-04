@@ -167,7 +167,7 @@ func count(s *Stats, ns *Namespace) {
 		case *discoveryv1.EndpointSlice:
 			s.EndpointSlices++
 		case *networkingv1.Ingress:
-			s.Ingresses[v.Annotations["kubesentry.io/stress-kind"]]++
+			s.Ingresses[v.Annotations["kunion.io/stress-kind"]]++
 		case *corev1.PersistentVolumeClaim:
 			s.PVCs++
 		case *rbacv1.Role:
@@ -198,14 +198,14 @@ func serviceKind(s *corev1.Service) string {
 		return "NodePort"
 	case len(s.Spec.Selector) == 0:
 		return "SelectorLess"
-	case s.Labels["kubesentry.io/stress-kind"] == "multi-workload":
+	case s.Labels["kunion.io/stress-kind"] == "multi-workload":
 		return "MultiWorkload"
 	}
 	return "ClusterIP"
 }
 
 func meta(ns, name string, kv ...string) metav1.ObjectMeta {
-	m := map[string]string{"kubesentry.io/stress": "true"}
+	m := map[string]string{"kunion.io/stress": "true"}
 	for i := 0; i+1 < len(kv); i += 2 {
 		m[kv[i]] = kv[i+1]
 	}
@@ -226,7 +226,7 @@ type podOpts struct {
 }
 
 func fakeTemplate(r *rand.Rand, o podOpts, labels map[string]string) corev1.PodTemplateSpec {
-	labels["kubesentry.io/stress"] = "true"
+	labels["kunion.io/stress"] = "true"
 	sel := map[string]string{"type": "kwok"}
 	tol := []corev1.Toleration{{Key: KwokTaint.Key, Operator: corev1.TolerationOpExists, Effect: corev1.TaintEffectNoSchedule}}
 	if o.pool != "" {
@@ -337,7 +337,7 @@ func teamNamespace(i, systemNodes int) *Namespace {
 	r := rand.New(rand.NewPCG(Seed, uint64(i)))
 	name := NamespaceName(i)
 	team := Teams[i%len(Teams)]
-	nsLabels := []string{"kubesentry.io/team", team}
+	nsLabels := []string{"kunion.io/team", team}
 	switch i % 4 {
 	case 0:
 		nsLabels = append(nsLabels, "pod-security.kubernetes.io/enforce", "restricted")
@@ -458,7 +458,7 @@ func teamNamespace(i, systemNodes int) *Namespace {
 	// Volumes: statically bound PVC/PV pairs, half mounted by a 1-replica db Deployment.
 	for k, pv := range pvcPlan(i) {
 		add(&corev1.PersistentVolumeClaim{
-			ObjectMeta: meta(name, pv.claim, "kubesentry.io/stress-case", pv.kind),
+			ObjectMeta: meta(name, pv.claim, "kunion.io/stress-case", pv.kind),
 			Spec: corev1.PersistentVolumeClaimSpec{
 				AccessModes:      []corev1.PersistentVolumeAccessMode{pv.mode},
 				StorageClassName: ptr(pv.class), VolumeName: pv.pvName,
@@ -509,7 +509,7 @@ func teamNamespace(i, systemNodes int) *Namespace {
 		add(sl)
 		add(&discoveryv1.EndpointSlice{
 			ObjectMeta: meta(name, "legacy-db-manual", "kubernetes.io/service-name", "legacy-db",
-				"endpointslice.kubernetes.io/managed-by", "stress.kubesentry.io"),
+				"endpointslice.kubernetes.io/managed-by", "stress.kunion.io"),
 			AddressType: discoveryv1.AddressTypeIPv4,
 			Endpoints: []discoveryv1.Endpoint{
 				{Addresses: []string{fmt.Sprintf("10.20.%d.10", i%250)}, Conditions: discoveryv1.EndpointConditions{Ready: ptr(true)}},
@@ -520,7 +520,7 @@ func teamNamespace(i, systemNodes int) *Namespace {
 	}
 	if i%4 == 1 {
 		mw := service(name, "backend", corev1.ServiceTypeClusterIP, map[string]string{"tier": "backend"})
-		mw.Labels["kubesentry.io/stress-kind"] = "multi-workload"
+		mw.Labels["kunion.io/stress-kind"] = "multi-workload"
 		add(mw)
 	}
 
@@ -586,7 +586,7 @@ func ingress(ns, team, name, backend string, kind int) *networkingv1.Ingress {
 			}}}},
 		}}},
 	}
-	ing.Annotations = map[string]string{"kubesentry.io/stress-kind": ingressKinds[kind]}
+	ing.Annotations = map[string]string{"kunion.io/stress-kind": ingressKinds[kind]}
 	switch ingressKinds[kind] {
 	case "alb-tls":
 		ing.Spec.IngressClassName = ptr("alb")
@@ -606,7 +606,7 @@ func ingress(ns, team, name, backend string, kind int) *networkingv1.Ingress {
 func issuer(ns, name string) *unstructured.Unstructured {
 	u := &unstructured.Unstructured{Object: map[string]any{
 		"apiVersion": "cert-manager.io/v1", "kind": "Issuer",
-		"metadata": map[string]any{"namespace": ns, "name": name, "labels": map[string]any{"kubesentry.io/stress": "true"}},
+		"metadata": map[string]any{"namespace": ns, "name": name, "labels": map[string]any{"kunion.io/stress": "true"}},
 		"spec":     map[string]any{"selfSigned": map[string]any{}},
 	}}
 	return u
@@ -615,7 +615,7 @@ func issuer(ns, name string) *unstructured.Unstructured {
 func certificate(ns, name, duration, issuerKind, issuerName string) *unstructured.Unstructured {
 	return &unstructured.Unstructured{Object: map[string]any{
 		"apiVersion": "cert-manager.io/v1", "kind": "Certificate",
-		"metadata": map[string]any{"namespace": ns, "name": name, "labels": map[string]any{"kubesentry.io/stress": "true"}},
+		"metadata": map[string]any{"namespace": ns, "name": name, "labels": map[string]any{"kunion.io/stress": "true"}},
 		"spec": map[string]any{
 			"secretName": name,
 			"dnsNames":   []any{name + "." + ns + ".example.test"},
@@ -716,7 +716,7 @@ func teamPVs(i int) []runtime.Object {
 	var out []runtime.Object
 	for _, s := range pvcPlan(i) {
 		pv := &corev1.PersistentVolume{
-			ObjectMeta: meta("", s.pvName, "kubesentry.io/stress-case", s.kind),
+			ObjectMeta: meta("", s.pvName, "kunion.io/stress-case", s.kind),
 			Spec: corev1.PersistentVolumeSpec{
 				Capacity:                      corev1.ResourceList{corev1.ResourceStorage: resource.MustParse(s.size)},
 				AccessModes:                   []corev1.PersistentVolumeAccessMode{s.mode},
@@ -737,7 +737,7 @@ func teamPVs(i int) []runtime.Object {
 	if i%2 == 0 {
 		name := "pv-" + ns + "-released"
 		out = append(out, &corev1.PersistentVolume{
-			ObjectMeta: meta("", name, "kubesentry.io/stress-case", "released"),
+			ObjectMeta: meta("", name, "kunion.io/stress-case", "released"),
 			Spec: corev1.PersistentVolumeSpec{
 				Capacity:                      corev1.ResourceList{corev1.ResourceStorage: resource.MustParse("100Gi")},
 				AccessModes:                   []corev1.PersistentVolumeAccessMode{corev1.ReadWriteOnce},
@@ -783,7 +783,7 @@ func hash(s string) uint64 {
 // the system nodegroup so they do not multiply with the node count.
 func addonNamespace(name string, systemNodes int, s *Stats) *Namespace {
 	r := rand.New(rand.NewPCG(Seed, hash(name)))
-	ns := &Namespace{Index: -1, Object: &corev1.Namespace{ObjectMeta: meta("", name, "kubesentry.io/addon", "true")}}
+	ns := &Namespace{Index: -1, Object: &corev1.Namespace{ObjectMeta: meta("", name, "kunion.io/addon", "true")}}
 	add := func(o runtime.Object) { ns.Objects = append(ns.Objects, o) }
 	ds := func(app string) {
 		tpl := fakeTemplate(r, podOpts{team: "eks", app: app, pool: PoolSystem, system: true}, map[string]string{"app": app})

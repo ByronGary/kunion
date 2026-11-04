@@ -1,4 +1,4 @@
-// Shapes of the kubesentry JSON API. Keep in sync with internal/api.
+// Shapes of the KUnion JSON API. Keep in sync with internal/api.
 
 export type Status = 'ok' | 'warn' | 'crit' | 'unknown'
 
@@ -13,7 +13,7 @@ export interface Info {
   certs: boolean
   /** Who is calling, when the server knows (proxy or token mode). */
   identity?: { user: string; groups: string[]; source: 'proxy' | 'token' | 'none' }
-  /** kubesentry build version (main.version), shown in the sidebar footer. */
+  /** KUnion build version (main.version), shown in the sidebar footer. */
   version?: string
   /** Proxy mode: where "Sign out" goes (the oauth2-proxy sign-out path), from -auth-sign-out-url. */
   signOutURL?: string
@@ -74,11 +74,11 @@ export interface Info {
 }
 
 export type Capability = 'nodes' | 'pvs' | 'storageClasses' | 'clusterRBAC' | 'clusterIssuers' | 'processes' | 'audit' | 'clusterAudit' | 'agents' | 'podLogs' | 'cloudtrail'
-  /** `update alerts.kubesentry.io` somewhere: may ack and silence the alerts it can see there. */
+  /** `update alerts.kunion.io` somewhere: may ack and silence the alerts it can see there. */
   | 'alertsUpdate'
-  /** `create investigations.kubesentry.io` somewhere: may start AI investigations of incidents there. */
+  /** `create investigations.kunion.io` somewhere: may start AI investigations of incidents there. */
   | 'investigate'
-  /** `update settings.kubesentry.io` cluster-wide: may read and change the Settings page. */
+  /** `update settings.kunion.io` cluster-wide: may read and change the Settings page. */
   | 'settings'
 
 /** Optional paging on list responses: pass `continue` back to get the next page. */
@@ -606,7 +606,7 @@ export interface OverviewResponse {
     productionNamespaces?: string[]
   }
   waste: { unusedPVCs: number; monthlyUSD: number; usageBilled: number }
-  /** Owners (namespace annotation kubesentry.io/owner) of the caller's visible namespaces, for the filter. */
+  /** Owners (namespace annotation kunion.io/owner) of the caller's visible namespaces, for the filter. */
   owners: string[]
   /** Sidebar badges, keyed by nav item; absent when zero. */
   badges: Partial<Record<'workloads' | 'pods' | 'findings' | 'memory' | 'security' | 'certificates' | 'incidents' | 'alerts', { count: number; severity: AttentionSeverity }>>
@@ -650,7 +650,7 @@ export interface OverviewHistory {
 
 
 // ---- Alerts (GET /api/v1/alerts?namespace=&owner=&state=&limit=&continue=) ----
-// The findings kubesentry alerts on, scoped like every route: namespaced ones
+// The findings KUnion alerts on, scoped like every route: namespaced ones
 // need the namespace (RBAC ones also `list rolebindings` there), cluster-scoped
 // ones the clusterRBAC capability. Open, acknowledged and silenced findings,
 // and those resolved in the last 24 hours, most troubled first.
@@ -662,7 +662,7 @@ export type AlertSeverity = 'warning' | 'critical'
 export interface AlertFinding {
   /** Stable dedupe key: check/kind/namespace/name. */
   key: string
-  /** The alertname, e.g. "KubesentryWorkloadUnhealthy". */
+  /** The alertname, e.g. "KUnionWorkloadUnhealthy". */
   alert: string
   /** e.g. "workload-unhealthy", "cert-expiring", "cluster-admin". */
   check: string
@@ -676,7 +676,7 @@ export interface AlertFinding {
   production: boolean
   /** The label set last sent to Alertmanager. */
   labels: Record<string, string>
-  /** summary, description, runbook_url, kubesentry_url (with -external-url), dedupe_key, and per alert e.g. pods, reasons, predicted_oom. */
+  /** summary, description, runbook_url, kunion_url (with -external-url), dedupe_key, and per alert e.g. pods, reasons, predicted_oom. */
   annotations: Record<string, string>
   state: AlertState
   silencedUntil?: string
@@ -891,7 +891,7 @@ export interface IncidentLogsResponse {
 
 /** First record of /incidents/{id}/bundle?format=ndjson, and the top of the JSON form. */
 export interface IncidentBundleHeader {
-  schema: 'kubesentry.io/incident-bundle/v1'
+  schema: 'kunion.io/incident-bundle/v1'
   generatedAt: string
   cluster?: string
   incident: Incident
@@ -955,7 +955,7 @@ export interface InvestigationReport {
   timeline: { time: string; event: string; evidence: EvidenceRef[] }[]
   impact: string
   /**
-   * Read-only checks; kubesentry never runs them. A command that was not read-only is removed: `command` is
+   * Read-only checks; KUnion never runs them. A command that was not read-only is removed: `command` is
    * then "" and the description ends with "(command removed: not read-only)".
    */
   suggested_checks: { description: string; command: string }[]

@@ -1,4 +1,4 @@
-// Command demo runs kubesentry against synthetic data, so you can explore the
+// Command demo runs kunion against synthetic data, so you can explore the
 // UI without a cluster, Prometheus or audit log.
 package main
 
@@ -13,8 +13,8 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/ByronGary/kubesentry/internal/demo"
-	"github.com/ByronGary/kubesentry/internal/web"
+	"github.com/ByronGary/kunion/internal/demo"
+	"github.com/ByronGary/kunion/internal/web"
 )
 
 func main() {
@@ -45,7 +45,7 @@ func main() {
 		_ = httpSrv.Shutdown(shutdownCtx)
 	}()
 
-	slog.Info("kubesentry demo: synthetic data, not connected to a cluster", "url", "http://"+*addr)
+	slog.Info("kunion demo: synthetic data, not connected to a cluster", "url", "http://"+*addr)
 	if err := httpSrv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
 		slog.Error("http server", "err", err)
 		os.Exit(1)

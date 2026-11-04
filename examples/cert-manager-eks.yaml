@@ -1,6 +1,6 @@
 # cert-manager values to go with examples/monitoring-eks.yaml: metrics for the
 # cert-manager rules, and resource requests. A recommendation for your
-# monitoring and platform teams; kubesentry's chart does not install it.
+# monitoring and platform teams; KUnion's chart does not install it.
 #
 #   helm upgrade cert-manager jetstack/cert-manager -n cert-manager \
 #     --reuse-values -f examples/cert-manager-eks.yaml

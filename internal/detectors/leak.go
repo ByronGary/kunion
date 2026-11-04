@@ -5,7 +5,7 @@ import (
 	"sort"
 	"time"
 
-	"github.com/ByronGary/kubesentry/internal/model"
+	"github.com/ByronGary/kunion/internal/model"
 )
 
 // LeakOptions tunes memory leak detection.

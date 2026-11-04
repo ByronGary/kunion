@@ -6,10 +6,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ByronGary/kubesentry/internal/alerts"
-	"github.com/ByronGary/kubesentry/internal/incidents"
-	"github.com/ByronGary/kubesentry/internal/metrics"
-	"github.com/ByronGary/kubesentry/internal/model"
+	"github.com/ByronGary/kunion/internal/alerts"
+	"github.com/ByronGary/kunion/internal/incidents"
+	"github.com/ByronGary/kunion/internal/metrics"
+	"github.com/ByronGary/kunion/internal/model"
 )
 
 // plainLogs is a log source without a probe.
@@ -60,8 +60,8 @@ func TestIncidentLookup(t *testing.T) {
 	}
 }
 
-// kubesentry_incident_source_up has a sample per source that is not
-// absent; kubesentry_incidents_leader follows the runner.
+// kunion_incident_source_up has a sample per source that is not
+// absent; kunion_incidents_leader follows the runner.
 func TestIncidentSourceMetrics(t *testing.T) {
 	for state, want := range map[string]struct {
 		v  float64
@@ -81,15 +81,15 @@ func TestIncidentSourceMetrics(t *testing.T) {
 		t.Fatal(err)
 	}
 	out := b.String()
-	if !strings.Contains(out, `kubesentry_incident_source_up{source="logs:kubernetes"} 1`+"\n") {
+	if !strings.Contains(out, `kunion_incident_source_up{source="logs:kubernetes"} 1`+"\n") {
 		t.Errorf("logs:kubernetes is not up:\n%s", out)
 	}
 	for _, absent := range []string{"memory", "events", "cloudtrail", "audit", "alerts", "series"} {
-		if strings.Contains(out, `kubesentry_incident_source_up{source="`+absent+`"}`) {
+		if strings.Contains(out, `kunion_incident_source_up{source="`+absent+`"}`) {
 			t.Errorf("absent source %s exported", absent)
 		}
 	}
-	if !strings.Contains(out, "kubesentry_incidents_leader 0\n") {
-		t.Error("kubesentry_incidents_leader is not 0 on a runner that does not lead")
+	if !strings.Contains(out, "kunion_incidents_leader 0\n") {
+		t.Error("kunion_incidents_leader is not 0 on a runner that does not lead")
 	}
 }

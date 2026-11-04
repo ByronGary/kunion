@@ -56,14 +56,14 @@ function Gate({ state, title, needs, cap, children }: { state: ApiState<Info>; t
         <PageHead title={title} />
         <Empty title={`${title} is not available on this server`}>
           {needs === 'certs'
-            ? 'This kubesentry server does not read cert-manager objects.'
+            ? 'This KUnion server does not read cert-manager objects.'
             : needs === 'incidents'
-              ? 'This kubesentry server does not track incidents: it is older than incidents, or runs without -incidents.'
+              ? 'This KUnion server does not track incidents: it is older than incidents, or runs without -incidents.'
               : needs === 'alerts'
-                ? 'This kubesentry server does not evaluate alerts: it is older than alerting, or runs without -alerts.'
+                ? 'This KUnion server does not evaluate alerts: it is older than alerting, or runs without -alerts.'
                 : needs === 'settings'
-                  ? 'This kubesentry server has no Settings page: it is older than the page.'
-                : 'This kubesentry server does not list workloads, services and nodes, so this page has nothing to show.'}
+                  ? 'This KUnion server has no Settings page: it is older than the page.'
+                : 'This KUnion server does not list workloads, services and nodes, so this page has nothing to show.'}
         </Empty>
       </>
     )

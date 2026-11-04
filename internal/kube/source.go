@@ -12,7 +12,7 @@ import (
 	"k8s.io/client-go/dynamic"
 	"k8s.io/client-go/kubernetes"
 
-	"github.com/ByronGary/kubesentry/internal/model"
+	"github.com/ByronGary/kunion/internal/model"
 )
 
 const pageSize = 500
@@ -32,7 +32,7 @@ type SourceOptions struct {
 	AWSAuth          bool     // read kube-system/aws-auth
 	NodeLabelKeysAdd []string // extra node label keys to keep ("prefix*" matches by prefix)
 	// NamespaceAnnotationKeysAdd are namespace annotations kept besides
-	// kubesentry.io/* (the owner annotation, when configured elsewhere).
+	// kunion.io/* (the owner annotation, when configured elsewhere).
 	NamespaceAnnotationKeysAdd []string
 	// AppLabelKeys are workload labels kept besides DefaultAppLabelKeys
 	// (the custom app tag, -incident-app-label).

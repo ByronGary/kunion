@@ -111,11 +111,11 @@ func TestChecksSkipUnreadableSources(t *testing.T) {
 
 func TestHintLabel(t *testing.T) {
 	for in, want := range map[string]string{
-		"kubesentry.io/slack-channel":     "kubesentry_slack_channel",
-		"kubesentry.io/pagerduty.service": "kubesentry_pagerduty_service",
-		"kubesentry.io/Team_ü":            "kubesentry_Team__",
-		"example.com/slack":               "",
-		"kubesentry.io/":                  "",
+		"kunion.io/slack-channel":     "kunion_slack_channel",
+		"kunion.io/pagerduty.service": "kunion_pagerduty_service",
+		"kunion.io/Team_ü":            "kunion_Team__",
+		"example.com/slack":           "",
+		"kunion.io/":                  "",
 	} {
 		if got := HintLabel(in); got != want {
 			t.Errorf("HintLabel(%q) = %q, want %q", in, got, want)

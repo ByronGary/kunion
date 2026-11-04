@@ -8,9 +8,9 @@ import (
 	"errors"
 	"sort"
 
-	"github.com/ByronGary/kubesentry/internal/incidents"
-	"github.com/ByronGary/kubesentry/internal/investigate"
-	"github.com/ByronGary/kubesentry/internal/snapshot"
+	"github.com/ByronGary/kunion/internal/incidents"
+	"github.com/ByronGary/kunion/internal/investigate"
+	"github.com/ByronGary/kunion/internal/snapshot"
 )
 
 // Of returns the incident subject's workload, its pods (and the pods the

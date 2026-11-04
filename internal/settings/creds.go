@@ -93,7 +93,7 @@ func DetectCredentials(e CredentialEnv) Credentials {
 		c.Kind, c.Label = CredContainer, "Container credentials (ECS task role)"
 	case !strings.EqualFold(e.get("AWS_EC2_METADATA_DISABLED"), "true"):
 		c.Kind, c.Label = CredInstanceRole, "Instance role (EC2 instance metadata), if there is one"
-		c.Note = "No other source is configured; the AWS SDK falls back to the node's instance profile. On EKS, give kubesentry its own role (IRSA or Pod Identity) instead."
+		c.Note = "No other source is configured; the AWS SDK falls back to the node's instance profile. On EKS, give kunion its own role (IRSA or Pod Identity) instead."
 	default:
 		c.Kind, c.Label = CredNone, "No AWS credentials found"
 	}
@@ -108,7 +108,7 @@ func (c *Credentials) profile(e CredentialEnv, name string) {
 	if sec["sso_session"] != "" || sec["sso_start_url"] != "" {
 		c.SSO = true
 		c.Label = "AWS profile " + name + " (IAM Identity Center / SSO)"
-		c.Note = "Sign in with aws sso login --profile " + name + " before starting kubesentry; the session expires."
+		c.Note = "Sign in with aws sso login --profile " + name + " before starting kunion; the session expires."
 	}
 	if r := sec["role_arn"]; strings.HasPrefix(r, "arn:") {
 		c.RoleARN = r
@@ -148,7 +148,7 @@ func (e CredentialEnv) defaultProfile() bool {
 }
 
 // profileSection is a profile's keys from the config file; only the keys
-// kubesentry reports on (sso_*, role_arn) are kept.
+// KUnion reports on (sso_*, role_arn) are kept.
 func (e CredentialEnv) profileSection(name string) map[string]string {
 	if s, ok := e.sections()[name]; ok {
 		return s

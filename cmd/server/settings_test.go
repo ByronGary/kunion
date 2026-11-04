@@ -6,12 +6,12 @@ import (
 	"io"
 	"testing"
 
-	"github.com/ByronGary/kubesentry/internal/api"
-	"github.com/ByronGary/kubesentry/internal/incidents"
-	"github.com/ByronGary/kubesentry/internal/llm"
-	"github.com/ByronGary/kubesentry/internal/model"
-	"github.com/ByronGary/kubesentry/internal/settings"
-	"github.com/ByronGary/kubesentry/internal/snapshot"
+	"github.com/ByronGary/kunion/internal/api"
+	"github.com/ByronGary/kunion/internal/incidents"
+	"github.com/ByronGary/kunion/internal/llm"
+	"github.com/ByronGary/kunion/internal/model"
+	"github.com/ByronGary/kunion/internal/settings"
+	"github.com/ByronGary/kunion/internal/snapshot"
 )
 
 // The settings package names providers, APIs and fallbacks as internal/llm
@@ -154,8 +154,8 @@ func TestInvestigatorSettingsLockedAndWithoutIncidents(t *testing.T) {
 func TestSettingsEnvironmentAndTest(t *testing.T) {
 	noAWS(t)
 	s, _ := settingsSetup(t, "-cluster-name=prod-eks", "-aws-region=us-east-1")
-	env := map[string]string{"AWS_ROLE_ARN": "arn:aws:iam::111122223333:role/kubesentry", "AWS_WEB_IDENTITY_TOKEN_FILE": "/var/run/token",
-		"POD_NAMESPACE": "kubesentry", "KUBESENTRY_SERVICE_ACCOUNT": "kubesentry", "AWS_SECRET_ACCESS_KEY": "must-not-leak"}
+	env := map[string]string{"AWS_ROLE_ARN": "arn:aws:iam::111122223333:role/kunion", "AWS_WEB_IDENTITY_TOKEN_FILE": "/var/run/token",
+		"POD_NAMESPACE": "kunion", "KUNION_SERVICE_ACCOUNT": "kunion", "AWS_SECRET_ACCESS_KEY": "must-not-leak"}
 	var probed llm.ProbeConfig
 	ss := &settingsService{setup: s, getenv: func(k string) string { return env[k] }, probe: func(_ context.Context, pc llm.ProbeConfig) llm.ProbeResult {
 		probed = pc
@@ -164,7 +164,7 @@ func TestSettingsEnvironmentAndTest(t *testing.T) {
 	}}
 	// The view knows nothing of EKS: in-cluster elsewhere.
 	e, creds := ss.Context(context.Background())
-	if e.Kind != settings.EnvKubernetes || e.Cluster != "prod-eks" || e.Namespace != "kubesentry" || creds.Kind != settings.CredIRSA ||
+	if e.Kind != settings.EnvKubernetes || e.Cluster != "prod-eks" || e.Namespace != "kunion" || creds.Kind != settings.CredIRSA ||
 		creds.AccountID != "111122223333" {
 		t.Errorf("environment %+v, credentials %+v", e, creds)
 	}

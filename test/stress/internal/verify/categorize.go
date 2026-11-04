@@ -5,7 +5,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/ByronGary/kubesentry/test/stress/internal/truth"
+	"github.com/ByronGary/kunion/test/stress/internal/truth"
 )
 
 // Mismatch is one disagreement, attributed to a case and a category.
@@ -32,7 +32,7 @@ func caseOf(t *truth.Truth, generated map[string]bool, ids ...string) string {
 		if kindOf(id) == "Pod" {
 			ns := NamespaceOf(id)
 			if p := t.Pods[ns+"/"+strings.TrimPrefix(id, "Pod/"+ns+"/")]; p != nil {
-				if c := p.Labels["kubesentry.io/stress-case"]; c != "" {
+				if c := p.Labels["kunion.io/stress-case"]; c != "" {
 					return c
 				}
 			}
@@ -156,15 +156,15 @@ func caseOfWorkload(t *truth.Truth, generated map[string]bool, w string) string 
 	ns := NamespaceOf(w)
 	if strings.HasPrefix(ns, "stress-") {
 		for _, p := range t.Pods {
-			if p.Namespace == ns && (p.Top == w || p.Group == w) && p.Labels["kubesentry.io/stress-case"] != "" {
-				return p.Labels["kubesentry.io/stress-case"]
+			if p.Namespace == ns && (p.Top == w || p.Group == w) && p.Labels["kunion.io/stress-case"] != "" {
+				return p.Labels["kunion.io/stress-case"]
 			}
 		}
-		// A group kubesentry invented: attribute it through the pods it named.
+		// A group KUnion invented: attribute it through the pods it named.
 		name := strings.TrimPrefix(w, kindOf(w)+"/"+ns+"/")
 		for _, p := range t.Pods {
-			if p.Namespace == ns && strings.HasPrefix(p.Name, name) && p.Labels["kubesentry.io/stress-case"] != "" {
-				return p.Labels["kubesentry.io/stress-case"]
+			if p.Namespace == ns && strings.HasPrefix(p.Name, name) && p.Labels["kunion.io/stress-case"] != "" {
+				return p.Labels["kunion.io/stress-case"]
 			}
 		}
 		return ns

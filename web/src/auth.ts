@@ -60,10 +60,10 @@ export function writeNumber(store: KV | undefined, key: string, n: number): void
 export type AuthSource = NonNullable<Info['identity']>['source']
 
 /** Where the last /info said the identity came from; kept per tab so a 401 before /info answers is still handled. */
-export const AUTH_SOURCE_KEY = 'kubesentry.authSource'
+export const AUTH_SOURCE_KEY = 'kunion.authSource'
 
 /** When the page last reloaded itself to renew a single sign-on session. */
-export const REAUTH_KEY = 'kubesentry.reauthAt'
+export const REAUTH_KEY = 'kunion.reauthAt'
 
 /** A second expiry within this long of a reload means renewing does not work: stop and say so. */
 export const REAUTH_GAP_MS = 2 * 60_000
@@ -82,7 +82,7 @@ export function reauthDecision(lastReloadAt: number | undefined, now: number, ga
 
 /** How long a user waits between access rechecks (the server allows one a minute). */
 export const RECHECK_COOLDOWN_MS = 60_000
-export const RECHECK_KEY = 'kubesentry.recheckAt'
+export const RECHECK_KEY = 'kunion.recheckAt'
 
 /** Milliseconds until the recheck button works again; 0 when it does. */
 export function cooldownLeft(until: number | undefined, now: number): number {

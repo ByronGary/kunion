@@ -6,10 +6,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ByronGary/kubesentry/internal/alerts"
-	"github.com/ByronGary/kubesentry/internal/detectors"
-	"github.com/ByronGary/kubesentry/internal/model"
-	"github.com/ByronGary/kubesentry/internal/snapshot"
+	"github.com/ByronGary/kunion/internal/alerts"
+	"github.com/ByronGary/kunion/internal/detectors"
+	"github.com/ByronGary/kunion/internal/model"
+	"github.com/ByronGary/kunion/internal/snapshot"
 )
 
 // countSink counts the standing digest alerts it is handed.
@@ -51,7 +51,7 @@ func TestPGStandingDigestRuns(t *testing.T) {
 	}
 	mon := time.Date(2026, 10, 12, 12, 0, 0, 0, time.UTC)
 	inv := model.Inventory{
-		Namespaces:     []model.Namespace{{Name: "shop", Annotations: map[string]string{"kubesentry.io/owner": "shop"}}},
+		Namespaces:     []model.Namespace{{Name: "shop", Annotations: map[string]string{"kunion.io/owner": "shop"}}},
 		StorageClasses: []model.StorageClass{{Name: "gp3", PriceAnnotation: "0.08"}},
 		PVCs:           []model.PVC{{Namespace: "shop", Name: "old", StorageClass: "gp3", Phase: "Bound", CapacityBytes: 50 << 30, Created: mon.Add(-30 * 24 * time.Hour)}},
 	}

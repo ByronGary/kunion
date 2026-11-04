@@ -75,7 +75,7 @@ export function Overview({ route, shared }: { route: Route; shared: ApiState<Ove
           )}
         </div>
       </PageHead>
-      <Async state={state} what="the overview" busy="kubesentry is busy">
+      <Async state={state} what="the overview" busy="KUnion is busy">
         {(o) => <Body o={o} filter={filter} />}
       </Async>
     </>

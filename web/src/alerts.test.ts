@@ -54,7 +54,7 @@ const iso = (msAgo: number) => new Date(NOW - msAgo).toISOString()
 function finding(p: Partial<AlertFinding> & Pick<AlertFinding, 'key'>): AlertFinding {
   const [check, kind, namespace, name] = p.key.split('/')
   return {
-    alert: 'KubesentryWorkloadUnhealthy',
+    alert: 'KUnionWorkloadUnhealthy',
     check,
     kind,
     namespace: namespace || undefined,
@@ -334,7 +334,7 @@ describe('what an action did', () => {
 describe('details and history', () => {
   it('shows the annotations worth reading, the runbook first, URLs only when safe', () => {
     const rows = annotationRows({
-      summary: 's', description: 'd', dedupe_key: 'k', kubesentry_url: 'https://x/#/a', incident_url: 'https://x/#/incidents/1',
+      summary: 's', description: 'd', dedupe_key: 'k', kunion_url: 'https://x/#/a', incident_url: 'https://x/#/incidents/1',
       runbook_url: 'https://github.com/x/docs/alerts.md#a', examples: 'one\ntwo', predicted_oom: '2026-10-17T03:00:00Z', evil_url: 'javascript:alert(1)',
     })
     expect(rows.map((r) => r.key)).toEqual(['runbook_url', 'evil_url', 'examples', 'predicted_oom'])

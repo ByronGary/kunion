@@ -505,7 +505,7 @@ function Report({
                   {v.command ? (
                     <>
                       <Command text={v.command} />
-                      <span className="muted small">kubesentry does not run this; review before running.</span>
+                      <span className="muted small">KUnion does not run this; review before running.</span>
                     </>
                   ) : v.removed ? (
                     <span className="inv-removed small">

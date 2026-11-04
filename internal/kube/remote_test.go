@@ -398,7 +398,7 @@ func TestParseEKSExec(t *testing.T) {
 }
 
 // TestExecFallback: the kubeconfig's EKS exec plugin is not installed (a
-// container without the AWS CLI), so kubesentry's own token is used.
+// container without the AWS CLI), so KUnion's own token is used.
 func TestExecFallback(t *testing.T) {
 	api := newAPIServer(t)
 	execUser := `    exec:

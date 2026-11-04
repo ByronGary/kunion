@@ -322,7 +322,7 @@ export function startErrorText(e: Failure): string {
   const again = wait ? ` Try again in ${wait}.` : ' Try again later.'
   switch (e.status) {
     case 403:
-      return `You may not investigate this incident: ${sentence(e.message).replace(/^./, (c) => c.toLowerCase()) || 'that needs the kubesentry investigator role'}.`
+      return `You may not investigate this incident: ${sentence(e.message).replace(/^./, (c) => c.toLowerCase()) || 'that needs the KUnion investigator role'}.`
     case 404:
       return 'This incident is no longer stored, or this server does not run the investigator.'
     case 409:
@@ -608,7 +608,7 @@ export function chosenRun(items: readonly InvestigationSummary[], asked: string 
   return items[0]?.id
 }
 
-/** "kubesentry:anonymous, Oct 17, 16:04" and whether it came from the cache. */
+/** "kunion:anonymous, Oct 17, 16:04" and whether it came from the cache. */
 export function runByline(s: Pick<InvestigationSummary, 'requestedBy' | 'createdAt' | 'cachedFrom'>): string {
   return `${s.requestedBy}, ${formatDateTime(s.createdAt)}${s.cachedFrom ? ', from an earlier run' : ''}`
 }

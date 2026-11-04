@@ -25,7 +25,7 @@ import (
 	"k8s.io/client-go/dynamic"
 	"k8s.io/client-go/kubernetes"
 
-	"github.com/ByronGary/kubesentry/test/stress/internal/out"
+	"github.com/ByronGary/kunion/test/stress/internal/out"
 )
 
 // Applier creates objects concurrently, in batches with pauses so the API

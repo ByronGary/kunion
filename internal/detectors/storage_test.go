@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ByronGary/kubesentry/internal/model"
+	"github.com/ByronGary/kunion/internal/model"
 )
 
 func TestSummarizeStorageClaims(t *testing.T) {

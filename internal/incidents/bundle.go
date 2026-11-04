@@ -8,12 +8,12 @@ import (
 	"strings"
 	"time"
 
-	"github.com/ByronGary/kubesentry/internal/audit"
-	"github.com/ByronGary/kubesentry/internal/model"
+	"github.com/ByronGary/kunion/internal/audit"
+	"github.com/ByronGary/kunion/internal/model"
 )
 
 // BundleSchema names the bundle format.
-const BundleSchema = "kubesentry.io/incident-bundle/v1"
+const BundleSchema = "kunion.io/incident-bundle/v1"
 
 // Bundle sections, as named in omitted and truncated.
 const (

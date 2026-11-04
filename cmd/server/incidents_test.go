@@ -13,14 +13,14 @@ import (
 
 	"k8s.io/client-go/kubernetes/fake"
 
-	"github.com/ByronGary/kubesentry/internal/api"
-	"github.com/ByronGary/kubesentry/internal/detectors"
-	"github.com/ByronGary/kubesentry/internal/incidents"
-	"github.com/ByronGary/kubesentry/internal/kube"
-	"github.com/ByronGary/kubesentry/internal/metrics"
-	"github.com/ByronGary/kubesentry/internal/model"
-	"github.com/ByronGary/kubesentry/internal/prom"
-	"github.com/ByronGary/kubesentry/internal/snapshot"
+	"github.com/ByronGary/kunion/internal/api"
+	"github.com/ByronGary/kunion/internal/detectors"
+	"github.com/ByronGary/kunion/internal/incidents"
+	"github.com/ByronGary/kunion/internal/kube"
+	"github.com/ByronGary/kunion/internal/metrics"
+	"github.com/ByronGary/kunion/internal/model"
+	"github.com/ByronGary/kunion/internal/prom"
+	"github.com/ByronGary/kunion/internal/snapshot"
 )
 
 func TestIncidentsFlags(t *testing.T) {
@@ -174,7 +174,7 @@ func TestIncidentsEndToEnd(t *testing.T) {
 	}
 	now := time.Now()
 	inv := model.Inventory{
-		Namespaces: []model.Namespace{{Name: "shop", Annotations: map[string]string{"kubesentry.io/owner": "team-shop"}}},
+		Namespaces: []model.Namespace{{Name: "shop", Annotations: map[string]string{"kunion.io/owner": "team-shop"}}},
 		Workloads: []model.Workload{{Kind: "Deployment", Namespace: "shop", Name: "api", UID: "dep", Desired: 1, Ready: 1,
 			Selector: &model.LabelSelector{MatchLabels: map[string]string{"app": "api"}}}},
 		ReplicaSets: []model.ReplicaSet{{Namespace: "shop", Name: "api-7d9f", UID: "rs",

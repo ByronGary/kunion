@@ -4,7 +4,7 @@ import (
 	"context"
 	"time"
 
-	"github.com/ByronGary/kubesentry/internal/model"
+	"github.com/ByronGary/kunion/internal/model"
 )
 
 // The engine reads its inputs through these interfaces. Implementations live

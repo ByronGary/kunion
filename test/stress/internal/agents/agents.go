@@ -1,4 +1,4 @@
-// Package agents simulates kubesentry node agents on the KWOK fake nodes: each
+// Package agents simulates kunion node agents on the KWOK fake nodes: each
 // posts a procmon.Report for the pods on its node every interval.
 package agents
 
@@ -22,9 +22,9 @@ import (
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/client-go/kubernetes"
 
-	"github.com/ByronGary/kubesentry/test/stress/internal/hist"
-	"github.com/ByronGary/kubesentry/test/stress/internal/ks"
-	"github.com/ByronGary/kubesentry/test/stress/internal/out"
+	"github.com/ByronGary/kunion/test/stress/internal/hist"
+	"github.com/ByronGary/kunion/test/stress/internal/ks"
+	"github.com/ByronGary/kunion/test/stress/internal/out"
 )
 
 // Process mirrors procmon.Process.

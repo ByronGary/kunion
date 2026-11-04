@@ -8,9 +8,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ByronGary/kubesentry/internal/incidents"
-	"github.com/ByronGary/kubesentry/internal/incidents/incidentstest"
-	"github.com/ByronGary/kubesentry/internal/model"
+	"github.com/ByronGary/kunion/internal/incidents"
+	"github.com/ByronGary/kunion/internal/incidents/incidentstest"
+	"github.com/ByronGary/kunion/internal/model"
 )
 
 // A store is checked against a plain model of it: incidents by ID with

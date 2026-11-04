@@ -6,7 +6,7 @@ import (
 	"strings"
 )
 
-// Redactor removes secrets from text before kubesentry shows or bundles it:
+// Redactor removes secrets from text before KUnion shows or bundles it:
 // log lines, event messages, CloudTrail records, the bundle. It is best
 // effort: it knows the common shapes (AWS access keys, key=value secrets,
 // bearer tokens, JWTs, PEM private keys, credentials in URLs, GitHub, Slack,

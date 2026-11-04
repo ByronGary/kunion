@@ -4,7 +4,7 @@ package api
 // (-auth-mode=none, or token mode without a token on loopback) is reachable
 // from any web page the user opens: DNS rebinding points a name the page
 // controls at 127.0.0.1, and the browser then sends the page's requests,
-// with the page's Host, to kubesentry. Refusing Host names that do not name
+// with the page's Host, to kunion. Refusing Host names that do not name
 // this server stops that, as kubectl proxy's --accept-hosts does.
 
 import (
@@ -13,7 +13,7 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/ByronGary/kubesentry/internal/auth"
+	"github.com/ByronGary/kunion/internal/auth"
 )
 
 // LoopbackHosts is the allowlist a server that trusts every local caller

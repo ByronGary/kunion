@@ -8,7 +8,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/ByronGary/kubesentry/internal/model"
+	"github.com/ByronGary/kunion/internal/model"
 )
 
 // Bounds of the memory stores.

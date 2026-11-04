@@ -49,12 +49,12 @@ if [ "$VARIANT" = after ]; then
   USERS_1GI=${USERS_1GI:-0}
   AUDIT_1GI=${AUDIT_1GI:-0}
   SHIPPED_LIMIT=${SHIPPED_LIMIT:-1Gi}
-  KS=(--base http://kubesentry.kubesentry.svc:4180 --auth jwt --ingest http://kubesentry-ingest.kubesentry.svc:8081)
-  CONN_EXTRA=(--kubesentry-svc kubesentry.kubesentry.svc.cluster.local:4180 --ops http://kubesentry-ops.kubesentry.svc:9090)
+  KS=(--base http://kunion.kunion.svc:4180 --auth jwt --ingest http://kunion-ingest.kunion.svc:8081)
+  CONN_EXTRA=(--kunion-svc kunion.kunion.svc.cluster.local:4180 --ops http://kunion-ops.kunion.svc:9090)
   # Every virtual user is a distinct identity (persona i; the 5/15/80 mix),
   # so authorization reviews and their cache scale as with real users.
   USERS_EXTRA=(--ui after --level "${1:-L3}" --personas "${USERS_PERSONAS:-2000}")
-  AGENTS_EXTRA=(--fanout kubesentry-ingest-headless.kubesentry.svc --gzip)
+  AGENTS_EXTRA=(--fanout kunion-ingest-headless.kunion.svc --gzip)
 else
   STEPS=${STEPS:-gen verify conn users audit agents report}
   KS=()
@@ -124,11 +124,11 @@ do_gen() {
 
 set_limit() {
   local cur
-  cur=$(kubesentry_memory_limit)
+  cur=$(kunion_memory_limit)
   [ "$cur" = "$1" ] && return 0
-  log "kubesentry memory limit $cur → $1"
-  k -n kubesentry set resources deployment/kubesentry --limits=memory="$1" >/dev/null
-  k -n kubesentry rollout status deployment/kubesentry --timeout 5m
+  log "kunion memory limit $cur → $1"
+  k -n kunion set resources deployment/kunion --limits=memory="$1" >/dev/null
+  k -n kunion rollout status deployment/kunion --timeout 5m
 }
 
 do_users() {
@@ -141,7 +141,7 @@ do_users() {
   return $rc
 }
 
-# server_metrics records kubesentry's, Postgres' and oauth2-proxy's numbers
+# server_metrics records kunion's, Postgres' and oauth2-proxy's numbers
 # for windows of this run (stress server-metrics) while Prometheus has them.
 server_metrics() {
   [ "$VARIANT" = after ] || return 0
@@ -151,11 +151,11 @@ server_metrics() {
 
 # pg_sample prints one CSV line: time, database size, audit partitions, estimated audit rows.
 pg_sample() {
-  k -n stress-pg exec postgres-0 -- psql -U kubesentry -d kubesentry -At -F, -c \
-    "select to_char(now() at time zone 'utc', 'YYYY-MM-DD\"T\"HH24:MI:SS\"Z\"'), pg_database_size('kubesentry'),
-       (select count(*) from pg_inherits where inhparent = 'kubesentry.audit_events'::regclass),
+  k -n stress-pg exec postgres-0 -- psql -U kunion -d kunion -At -F, -c \
+    "select to_char(now() at time zone 'utc', 'YYYY-MM-DD\"T\"HH24:MI:SS\"Z\"'), pg_database_size('kunion'),
+       (select count(*) from pg_inherits where inhparent = 'kunion.audit_events'::regclass),
        (select coalesce(sum(c.reltuples), 0)::bigint from pg_inherits i join pg_class c on c.oid = i.inhrelid
-          where i.inhparent = 'kubesentry.audit_events'::regclass)" 2>/dev/null
+          where i.inhparent = 'kunion.audit_events'::regclass)" 2>/dev/null
 }
 
 secs_of() { # 2h, 90m, 300s → seconds
@@ -167,7 +167,7 @@ secs_of() { # 2h, 90m, 300s → seconds
 do_soak() {
   local dur=${SOAK_FOR:-2h} users=${SOAK_USERS:-500} rate=${SOAK_AUDIT_RATE:-300} secs r0 sampler upid apid gpid rc=0
   secs=$(secs_of "$dur")
-  r0=$(kubesentry_restarts)
+  r0=$(kunion_restarts)
   ( while true; do pg_sample >>"$DIR/pg-soak.csv"; sleep 300; done ) &
   sampler=$!
   echo "$sampler" >.kind/stress-pids/pg-sampler.pid
@@ -183,7 +183,7 @@ do_soak() {
   pg_sample >>"$DIR/pg-soak.csv"
   kill "$sampler" 2>/dev/null
   rm -f .kind/stress-pids/pg-sampler.pid
-  "$STRESS_BIN" soak-report --context "$CTX" --dir "$DIR" --restarts "$(( $(kubesentry_restarts) - r0 )) ($(kubesentry_last_reason))" ||
+  "$STRESS_BIN" soak-report --context "$CTX" --dir "$DIR" --restarts "$(( $(kunion_restarts) - r0 )) ($(kunion_last_reason))" ||
     log "soak-report failed"
   server_metrics --users users-soak.json
   return $rc

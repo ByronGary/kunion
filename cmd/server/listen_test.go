@@ -11,8 +11,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/ByronGary/kubesentry/internal/api"
-	"github.com/ByronGary/kubesentry/internal/auth"
+	"github.com/ByronGary/kunion/internal/api"
+	"github.com/ByronGary/kunion/internal/auth"
 )
 
 // shortTempDir returns a temporary directory with a path short enough for a
@@ -57,7 +57,7 @@ func TestListenUnixSocket(t *testing.T) {
 	c := &http.Client{Transport: &http.Transport{DialContext: func(ctx context.Context, _, _ string) (net.Conn, error) {
 		return (&net.Dialer{}).DialContext(ctx, "unix", path)
 	}}}
-	resp, err := c.Get("http://kubesentry/api/v1/info")
+	resp, err := c.Get("http://kunion/api/v1/info")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -113,9 +113,9 @@ func TestListenReplacesOnlyStaleSockets(t *testing.T) {
 }
 
 func TestProxyListenerFlags(t *testing.T) {
-	t.Setenv("KUBESENTRY_API_TOKEN", "")
+	t.Setenv("KUNION_API_TOKEN", "")
 	// A Unix socket web listener trusts the socket only.
-	c, err := parseFlags([]string{"-auth-mode=proxy", "-addr=unix:///var/run/kubesentry/web.sock", "-ingest-addr=:8081"}, io.Discard)
+	c, err := parseFlags([]string{"-auth-mode=proxy", "-addr=unix:///var/run/kunion/web.sock", "-ingest-addr=:8081"}, io.Discard)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -156,7 +156,7 @@ func TestProxyListenerFlags(t *testing.T) {
 }
 
 func TestWebAllowedHosts(t *testing.T) {
-	t.Setenv("KUBESENTRY_API_TOKEN", "")
+	t.Setenv("KUNION_API_TOKEN", "")
 	for _, tc := range []struct {
 		args []string
 		want string
@@ -166,7 +166,7 @@ func TestWebAllowedHosts(t *testing.T) {
 		{[]string{"-auth-mode=none", "-allowed-hosts=dev.local:8080"}, "dev.local:8080"},
 		{[]string{"-api-token=s3cret", "-addr=:8080"}, ""},
 		{[]string{"-auth-mode=proxy", "-addr=:8080"}, ""},
-		{[]string{"-auth-mode=proxy", "-addr=:8080", "-allowed-hosts=kubesentry.corp.example"}, "kubesentry.corp.example"},
+		{[]string{"-auth-mode=proxy", "-addr=:8080", "-allowed-hosts=kunion.corp.example"}, "kunion.corp.example"},
 	} {
 		c, err := parseFlags(tc.args, io.Discard)
 		if err != nil {

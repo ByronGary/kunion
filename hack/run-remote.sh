@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Runs kubesentry on this machine against a remote cluster, on loopback with
+# Runs kunion on this machine against a remote cluster, on loopback with
 # no sign-in (-auth-mode none): see docs/run-remote.md.
 #
 #   hack/run-remote.sh -c prod-eks
@@ -10,7 +10,7 @@
 # Options:
 #   -c, --context NAME     kubeconfig context (-kube-context)
 #   --kubeconfig PATH      kubeconfig file (default: KUBECONFIG, then ~/.kube/config)
-#   --eks NAME             sign in to this EKS cluster with kubesentry's own token
+#   --eks NAME             sign in to this EKS cluster with KUnion's own token
 #                          (-eks-cluster); without --context or --kubeconfig the
 #                          endpoint and CA come from eks:DescribeCluster
 #   --region REGION        AWS region (-aws-region)
@@ -25,7 +25,7 @@
 #                          --eks or --cluster-name)
 #   --cluster-name NAME    shown in the UI; names the CloudWatch log group
 #   --port N               listen on 127.0.0.1:N (default 8080); one per cluster
-#   --bin PATH             the kubesentry binary (default: kubesentry on PATH,
+#   --bin PATH             the kunion binary (default: kunion on PATH,
 #                          else go run ./cmd/server from this repository)
 #   --dry-run              print the command instead of running it
 #   -- FLAGS...            any other server flags
@@ -59,11 +59,11 @@ case "$port" in ''|*[!0-9]*) echo "--port must be a number" >&2; exit 2 ;; esac
 cmd=()
 if [ -n "$bin" ]; then
   cmd=("$bin")
-elif command -v kubesentry >/dev/null; then
-  cmd=(kubesentry)
+elif command -v kunion >/dev/null; then
+  cmd=(kunion)
 else
   cd "$(dirname "$0")/.."
-  command -v go >/dev/null || { echo "kubesentry is not on PATH and Go is not installed: download a release (docs/run-remote.md)" >&2; exit 1; }
+  command -v go >/dev/null || { echo "KUnion is not on PATH and Go is not installed: download a release (docs/run-remote.md)" >&2; exit 1; }
   cmd=(go run ./cmd/server)
 fi
 cmd+=(-addr "127.0.0.1:$port" -auth-mode none "${args[@]}")
@@ -73,5 +73,5 @@ if $dry; then
   echo
   exit 0
 fi
-echo "kubesentry on http://127.0.0.1:$port (Ctrl-C stops it)" >&2
+echo "kunion on http://127.0.0.1:$port (Ctrl-C stops it)" >&2
 exec "${cmd[@]}"

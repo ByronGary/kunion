@@ -18,8 +18,8 @@ import (
 	"github.com/aws/aws-sdk-go-v2/service/cloudwatchlogs"
 	"github.com/aws/aws-sdk-go-v2/service/cloudwatchlogs/types"
 
-	"github.com/ByronGary/kubesentry/internal/cloudwatch"
-	"github.com/ByronGary/kubesentry/internal/incidents"
+	"github.com/ByronGary/kunion/internal/cloudwatch"
+	"github.com/ByronGary/kunion/internal/incidents"
 )
 
 var t0 = time.Date(2026, 10, 15, 10, 20, 0, 0, time.UTC)

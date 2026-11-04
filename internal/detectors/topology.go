@@ -5,7 +5,7 @@ import (
 	"sort"
 	"time"
 
-	"github.com/ByronGary/kubesentry/internal/model"
+	"github.com/ByronGary/kunion/internal/model"
 )
 
 // TopologyInput is everything BuildTopology needs, for the whole cluster.
@@ -290,7 +290,7 @@ func (b *graphBuilder) ownerNode(nid string, r Ref, a *Assoc, t Thresholds, now 
 	case r.Kind == KindController:
 		n.OwnerKind = a.ControllerKind(r)
 		n.Status, n.Detail = podsVerdict(a.PodsOf(r), t, now)
-		n.Detail = "Managed by " + n.OwnerKind + " " + r.Name + ", which kubesentry does not track; " + n.Detail
+		n.Detail = "Managed by " + n.OwnerKind + " " + r.Name + ", which KUnion does not track; " + n.Detail
 	case r.Kind == KindReplicaSet && a.Found(r):
 		rs, _ := a.ReplicaSet(r.Namespace, r.Name)
 		w := model.Workload{Kind: "ReplicaSet", Desired: rs.Desired, Ready: rs.Ready, Updated: rs.Desired}

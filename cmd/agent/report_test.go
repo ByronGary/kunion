@@ -18,7 +18,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ByronGary/kubesentry/internal/procmon"
+	"github.com/ByronGary/kunion/internal/procmon"
 )
 
 func TestJitterBounds(t *testing.T) {
@@ -314,21 +314,21 @@ func replicas(t *testing.T, n int, tlsOn bool) ([]*agentServer, []string, string
 
 func TestFanoutToEveryReplica(t *testing.T) {
 	servers, ips, port, _ := replicas(t, 3, false)
-	r := testReporter(t, "http://kubesentry-ingest.kubesentry.svc:"+port, "kubesentry-ingest-headless.kubesentry.svc", nil)
+	r := testReporter(t, "http://kunion-ingest.kunion.svc:"+port, "kunion-ingest-headless.kunion.svc", nil)
 	var lookedUp string
 	r.resolve = func(_ context.Context, host string) ([]string, error) {
 		lookedUp = host
 		return append(ips, ips[0]), nil // duplicates are posted to once
 	}
 	out := r.report(context.Background(), testReport())
-	if lookedUp != "kubesentry-ingest-headless.kubesentry.svc" || len(out) != 3 {
+	if lookedUp != "kunion-ingest-headless.kunion.svc" || len(out) != 3 {
 		t.Fatalf("lookup %q, outcomes %+v", lookedUp, out)
 	}
 	for i, as := range servers {
 		if as.got() != 1 {
 			t.Errorf("replica %s got %d reports", ips[i], as.got())
 		}
-		if as.hosts[0] != "kubesentry-ingest.kubesentry.svc:"+port {
+		if as.hosts[0] != "kunion-ingest.kunion.svc:"+port {
 			t.Errorf("Host header %q", as.hosts[0])
 		}
 	}
@@ -368,7 +368,7 @@ func TestFanoutFallsBackToServer(t *testing.T) {
 	as := &agentServer{}
 	srv := httptest.NewServer(as)
 	defer srv.Close()
-	r := testReporter(t, srv.URL, "kubesentry-ingest-headless.kubesentry.svc", nil)
+	r := testReporter(t, srv.URL, "kunion-ingest-headless.kunion.svc", nil)
 	for _, resolve := range []func(context.Context, string) ([]string, error){
 		func(context.Context, string) ([]string, error) { return nil, errors.New("no such host") },
 		func(context.Context, string) ([]string, error) { return nil, nil },
@@ -443,14 +443,14 @@ func TestFanoutTLSVerifiesTheServerName(t *testing.T) {
 
 func TestValidFanoutHost(t *testing.T) {
 	for h, ok := range map[string]bool{
-		"":                                  true,
-		"kubesentry-ingest-headless":        true,
-		"kubesentry-ingest-headless.ks.svc": true,
-		"10.0.0.1":                          true,
-		"fd00::1":                           true,
-		"https://kubesentry-ingest":         false,
-		"kubesentry-ingest:8081":            false,
-		"kubesentry-ingest/agent":           false,
+		"":                              true,
+		"kunion-ingest-headless":        true,
+		"kunion-ingest-headless.ks.svc": true,
+		"10.0.0.1":                      true,
+		"fd00::1":                       true,
+		"https://kunion-ingest":         false,
+		"kunion-ingest:8081":            false,
+		"kunion-ingest/agent":           false,
 	} {
 		if err := validFanoutHost(h); (err == nil) != ok {
 			t.Errorf("validFanoutHost(%q) = %v", h, err)

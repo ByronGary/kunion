@@ -1,4 +1,4 @@
-// Package chaos runs chaos scenarios against a running kubesentry on the kind
+// Package chaos runs chaos scenarios against a running kunion on the kind
 // cluster: the checkpoint-D smoke set (a replica killed: CloudWatch lock and
 // agents; Prometheus down and up; Postgres down for two minutes under an
 // audit firehose; an API server restart; identity headers spoofed through
@@ -27,10 +27,10 @@ import (
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/client-go/kubernetes"
 
-	"github.com/ByronGary/kubesentry/test/stress/internal/cwserve"
-	"github.com/ByronGary/kubesentry/test/stress/internal/firehose"
-	"github.com/ByronGary/kubesentry/test/stress/internal/ks"
-	"github.com/ByronGary/kubesentry/test/stress/internal/out"
+	"github.com/ByronGary/kunion/test/stress/internal/cwserve"
+	"github.com/ByronGary/kunion/test/stress/internal/firehose"
+	"github.com/ByronGary/kunion/test/stress/internal/ks"
+	"github.com/ByronGary/kunion/test/stress/internal/out"
 )
 
 // Options configure the run.
@@ -39,7 +39,7 @@ type Options struct {
 	Context      string
 	ProbeNode    string // kind node container the probes run from
 	ControlPlane string
-	Namespace    string // kubesentry's
+	Namespace    string // kunion's
 	AdminToken   string
 	NobodyToken  string
 	AgentToken   string
@@ -171,7 +171,7 @@ func (r *runner) serverPods(ctx context.Context) []pod {
 	return out
 }
 
-// metric reads one kubesentry metric from a pod's ops listener (from the node).
+// metric reads one kunion metric from a pod's ops listener (from the node).
 func (r *runner) metric(ctx context.Context, p pod, name string) (float64, bool) {
 	code, body := r.curl(ctx, "GET", "http://"+p.ip+":9090/metrics", nil, nil)
 	if code != 200 {
@@ -197,12 +197,12 @@ func (r *runner) readyz(ctx context.Context, p pod) (int, string) {
 // Run runs the selected scenarios in order.
 func Run(ctx context.Context, o Options) (*Result, error) {
 	r := &runner{o: o, start: time.Now()}
-	svc, err := o.CS.CoreV1().Services(o.Namespace).Get(ctx, "kubesentry", metav1.GetOptions{})
+	svc, err := o.CS.CoreV1().Services(o.Namespace).Get(ctx, "kunion", metav1.GetOptions{})
 	if err != nil {
 		return nil, err
 	}
 	r.webIP = svc.Spec.ClusterIP
-	isvc, err := o.CS.CoreV1().Services(o.Namespace).Get(ctx, "kubesentry-ingest", metav1.GetOptions{})
+	isvc, err := o.CS.CoreV1().Services(o.Namespace).Get(ctx, "kunion-ingest", metav1.GetOptions{})
 	if err != nil {
 		return nil, err
 	}
@@ -376,7 +376,7 @@ func (r *runner) spoof(ctx context.Context) {
 			r.fail("port %d served /api/v1/pods to forged headers", port)
 		}
 	}
-	r.scenario.Summary = fmt.Sprintf("%d port-forward probes; forged identity headers never reached kubesentry", checks)
+	r.scenario.Summary = fmt.Sprintf("%d port-forward probes; forged identity headers never reached kunion", checks)
 }
 
 func processes(n int, cmdlineBytes int) []map[string]any {
@@ -445,7 +445,7 @@ func (r *runner) oversize(ctx context.Context) {
 	r.scenario.Summary = fmt.Sprintf("413/413/413/415 expected; got %v", r.scenario.Numbers)
 }
 
-// prometheus: Prometheus down, then up. kubesentry keeps serving, says so,
+// prometheus: Prometheus down, then up. KUnion keeps serving, says so,
 // and recovers.
 func (r *runner) prometheus(ctx context.Context) {
 	patch := func(n int) error {
@@ -542,13 +542,13 @@ func excerpt(body, key string) string {
 // firehose runs through the webhook. Backpressure (503 + Retry-After) is fine;
 // once it is back every accepted event must be stored exactly once.
 func (r *runner) postgres(ctx context.Context) {
-	p, stop, err := r.portForward(ctx, "svc/kubesentry-ingest", 8081)
+	p, stop, err := r.portForward(ctx, "svc/kunion-ingest", 8081)
 	if err != nil {
 		r.fail("port-forward ingest: %v", err)
 		return
 	}
 	defer stop()
-	idsFile := "/tmp/kubesentry-chaos-pg-ids.txt"
+	idsFile := "/tmp/kunion-chaos-pg-ids.txt"
 	total := int(r.o.FirehoseRate * r.o.FirehoseFor.Seconds())
 	done := make(chan *firehose.Result, 1)
 	go func() {
@@ -571,7 +571,7 @@ func (r *runner) postgres(ctx context.Context) {
 	lastReady := map[string]string{}
 	for time.Since(down) < r.o.PGDown {
 		for _, sp := range r.serverPods(ctx) {
-			if v, ok := r.metric(ctx, sp, "kubesentry_audit_queue_depth"); ok && v > maxQueue {
+			if v, ok := r.metric(ctx, sp, "kunion_audit_queue_depth"); ok && v > maxQueue {
 				maxQueue = v
 			}
 			c, b := r.readyz(ctx, sp)
@@ -598,7 +598,7 @@ func (r *runner) postgres(ctx context.Context) {
 	for i := 0; i < 60; i++ {
 		q := 0.0
 		for _, sp := range r.serverPods(ctx) {
-			if v, ok := r.metric(ctx, sp, "kubesentry_audit_queue_depth"); ok {
+			if v, ok := r.metric(ctx, sp, "kunion_audit_queue_depth"); ok {
 				q += v
 			}
 		}
@@ -632,9 +632,9 @@ func (r *runner) checkIDs(ctx context.Context, file string) (found, missing, dup
 	}
 	script := "CREATE TEMP TABLE ids(id text COLLATE \"C\");\nCOPY ids FROM STDIN;\n" + string(ids) + "\\.\n" +
 		"SELECT count(*) FILTER (WHERE n = 1), count(*) FILTER (WHERE n = 0), count(*) FILTER (WHERE n > 1) FROM " +
-		"(SELECT i.id, count(e.audit_id) n FROM ids i LEFT JOIN kubesentry.audit_events e ON e.audit_id = i.id GROUP BY i.id) x;\n"
+		"(SELECT i.id, count(e.audit_id) n FROM ids i LEFT JOIN kunion.audit_events e ON e.audit_id = i.id GROUP BY i.id) x;\n"
 	cmd := exec.CommandContext(ctx, "kubectl", "--context", r.o.Context, "-n", "stress-pg", "exec", "-i", "postgres-0", "--",
-		"psql", "-U", "kubesentry", "-d", "kubesentry", "-At", "-q", "-v", "ON_ERROR_STOP=1")
+		"psql", "-U", "kunion", "-d", "kunion", "-At", "-q", "-v", "ON_ERROR_STOP=1")
 	cmd.Stdin = strings.NewReader(script)
 	b, err := cmd.CombinedOutput()
 	if err != nil {
@@ -650,7 +650,7 @@ func (r *runner) checkIDs(ctx context.Context, file string) (found, missing, dup
 	return found, missing, dups, nil
 }
 
-// apiserver: restart the kube-apiserver container. kubesentry keeps serving
+// apiserver: restart the kube-apiserver container. KUnion keeps serving
 // its last view and catches up afterwards.
 func (r *runner) apiserver(ctx context.Context) {
 	pods := r.serverPods(ctx)
@@ -710,7 +710,7 @@ func (r *runner) apiserver(ctx context.Context) {
 		return
 	}
 	r.note("API server ready again", fmt.Sprintf("after %.0fs", back.Sub(stopped).Seconds()))
-	// Then until kubesentry's view is fresh.
+	// Then until KUnion's view is fresh.
 	fresh := time.Time{}
 	for time.Since(back) < 5*time.Minute {
 		_, body := r.api(ctx, r.o.AdminToken, "/api/v1/info")
@@ -745,7 +745,7 @@ func (r *runner) apiserver(ctx context.Context) {
 	if !fresh.IsZero() {
 		freshAfter = fresh.Sub(back).Seconds()
 	}
-	// The API server's RBAC caches warm up after a restart: kubesentry's
+	// The API server's RBAC caches warm up after a restart: kunion's
 	// ServiceAccount can see a moment of "forbidden" on its watches.
 	since := fmt.Sprintf("--since-time=%s", stopped.UTC().Format(time.RFC3339))
 	logs, _ := r.kubectl(ctx, "-n", r.o.Namespace, "logs", "-l", "app.kubernetes.io/component=server", "-c", "server", "--prefix", since, "--tail=-1")
@@ -761,7 +761,7 @@ func (r *runner) apiserver(ctx context.Context) {
 	}
 	r.scenario.Numbers["serverLogForbiddenLines"] = forbidden
 	if forbidden > 0 {
-		r.note("caution: transient forbidden errors in kubesentry's log after the restart", fmt.Sprintf("%d lines, e.g. %s", forbidden, firstForbidden))
+		r.note("caution: transient forbidden errors in KUnion's log after the restart", fmt.Sprintf("%d lines, e.g. %s", forbidden, firstForbidden))
 	}
 	r.scenario.Numbers = map[string]any{"apiserverDownSeconds": back.Sub(stopped).Seconds(), "probes": n, "probesOK": okN,
 		"maxSnapshotAgeSeconds": maxAge, "staleReported": staleSeen, "minReadyReplicas": readyMin, "freshSecondsAfterAPIServer": freshAfter}
@@ -773,14 +773,14 @@ func (r *runner) apiserver(ctx context.Context) {
 	if fresh.IsZero() {
 		r.fail("the view did not become fresh within 5 minutes of the API server coming back")
 	}
-	r.scenario.Summary = fmt.Sprintf("API server down %.0fs; kubesentry answered %d/%d probes, max snapshot age %.0fs, fresh again %.0fs later",
+	r.scenario.Summary = fmt.Sprintf("API server down %.0fs; KUnion answered %d/%d probes, max snapshot age %.0fs, fresh again %.0fs later",
 		back.Sub(stopped).Seconds(), okN, n, maxAge, freshAfter)
 }
 
-// advisoryHolders returns, per granted advisory lock in the kubesentry
+// advisoryHolders returns, per granted advisory lock in the kunion
 // database, the client address holding it (pg_locks joined to pg_stat_activity).
 func (r *runner) advisoryHolders(ctx context.Context) (map[string]string, error) {
-	out, err := r.kubectl(ctx, "-n", "stress-pg", "exec", "postgres-0", "--", "psql", "-U", "kubesentry", "-d", "kubesentry", "-At", "-c",
+	out, err := r.kubectl(ctx, "-n", "stress-pg", "exec", "postgres-0", "--", "psql", "-U", "kunion", "-d", "kunion", "-At", "-c",
 		"select l.objid, host(a.client_addr) from pg_locks l join pg_stat_activity a on a.pid = l.pid where l.locktype = 'advisory' and l.granted")
 	if err != nil {
 		return nil, fmt.Errorf("%v: %s", err, out)
@@ -810,7 +810,7 @@ func (r *runner) cloudwatchLeader(ctx context.Context, lockID string) (leader po
 	}
 	lag := map[string]float64{}
 	for _, p := range pods {
-		if v, ok := r.metric(ctx, p, "kubesentry_cloudwatch_lag_seconds"); ok {
+		if v, ok := r.metric(ctx, p, "kunion_cloudwatch_lag_seconds"); ok {
 			lag[p.name] = v
 		}
 	}
@@ -876,23 +876,23 @@ func (r *runner) lockMove(ctx context.Context, standbyOnly bool) {
 			other = p
 		}
 	}
-	agentsBefore, _ := r.metric(ctx, other, "kubesentry_agent_nodes_reporting")
+	agentsBefore, _ := r.metric(ctx, other, "kunion_agent_nodes_reporting")
 	r.note("leader (pg_locks)", fmt.Sprintf("%s %s holds advisory lock %s; standby %s", leader.name, leader.ip, lockID, other.name))
 	if standbyOnly {
 		if _, err := r.kubectl(ctx, "-n", r.o.Namespace, "annotate", "pod", leader.name, "controller.kubernetes.io/pod-deletion-cost=-1000", "--overwrite"); err != nil {
 			r.fail("annotate %s: %v", leader.name, err)
 			return
 		}
-		if _, err := r.kubectl(ctx, "-n", r.o.Namespace, "scale", "deployment/kubesentry", "--replicas=1"); err != nil {
+		if _, err := r.kubectl(ctx, "-n", r.o.Namespace, "scale", "deployment/kunion", "--replicas=1"); err != nil {
 			r.fail("scale to 1: %v", err)
 			return
 		}
 		r.note("scaled to 1 with the leader marked cheapest to delete", "")
 		defer func() {
-			if _, err := r.kubectl(ctx, "-n", r.o.Namespace, "scale", "deployment/kubesentry", "--replicas=2"); err != nil {
+			if _, err := r.kubectl(ctx, "-n", r.o.Namespace, "scale", "deployment/kunion", "--replicas=2"); err != nil {
 				r.fail("scale back to 2: %v", err)
 			}
-			_, _ = r.kubectl(ctx, "-n", r.o.Namespace, "rollout", "status", "deployment/kubesentry", "--timeout=5m")
+			_, _ = r.kubectl(ctx, "-n", r.o.Namespace, "rollout", "status", "deployment/kunion", "--timeout=5m")
 			r.note("scaled back to 2", "")
 		}()
 	} else {
@@ -923,7 +923,7 @@ func (r *runner) lockMove(ctx context.Context, standbyOnly bool) {
 				r.note("lock taken", fmt.Sprintf("by %s (%s) after %.1fs", who, ip, took.Sub(killed).Seconds()))
 			}
 		}
-		if v, ok := r.metric(ctx, other, "kubesentry_agent_nodes_reporting"); ok && v < minAgents {
+		if v, ok := r.metric(ctx, other, "kunion_agent_nodes_reporting"); ok && v < minAgents {
 			minAgents = v
 		}
 		if c, _ := r.api(ctx, r.o.AdminToken, "/api/v1/agents"); c != 200 {
@@ -966,7 +966,7 @@ func (r *runner) lockMove(ctx context.Context, standbyOnly bool) {
 	r.note("agents after", fmt.Sprintf("HTTP %d, %d agents, %d fresh; nodes reporting to %s never below %.0f", code, len(ag), fresh, other.name, minAgents))
 	r.note("waiting for CloudWatch late deliveries", "4m")
 	time.Sleep(4 * time.Minute)
-	cw, err := cwserve.Verify(ctx, r.o.CW, r.o.Context, "stress-pg", "postgres-0", "kubesentry", 4*time.Minute, 30*time.Minute)
+	cw, err := cwserve.Verify(ctx, r.o.CW, r.o.Context, "stress-pg", "postgres-0", "kunion", 4*time.Minute, 30*time.Minute)
 	if err != nil {
 		r.fail("CloudWatch check: %v", err)
 	} else {

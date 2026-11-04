@@ -1,4 +1,4 @@
-// Package ks is a small client for the kubesentry HTTP API, with the response
+// Package ks is a small client for the kunion HTTP API, with the response
 // shapes the harness reads mirrored from internal/api and web/src/types.ts
 // (the harness is a separate module and does not import product code).
 package ks
@@ -16,7 +16,7 @@ import (
 	"time"
 )
 
-// Identity authenticates a request. Today kubesentry has one shared bearer
+// Identity authenticates a request. Today KUnion has one shared bearer
 // token; in Phase 2 users sign in through oauth2-proxy, so identities become
 // trusted headers or JWTs per virtual user. Load generators take an Identity
 // per user so that change needs no rewrite.
@@ -81,7 +81,7 @@ type JWT struct {
 func (j JWT) Name() string          { return j.Subject }
 func (j JWT) Apply(r *http.Request) { r.Header.Set("Authorization", "Bearer "+j.Token) }
 
-// Client calls kubesentry.
+// Client calls kunion.
 type Client struct {
 	Base string
 	HTTP *http.Client

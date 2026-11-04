@@ -1,7 +1,7 @@
 package kube
 
 // Running outside the cluster: bearer tokens from a token source (the EKS
-// token kubesentry mints itself), the fallback for an EKS exec plugin that is
+// token KUnion mints itself), the fallback for an EKS exec plugin that is
 // not installed, and Services reached through the API server's proxy.
 
 import (
@@ -50,7 +50,7 @@ func applyCredentials(cfg *rest.Config, o ClientOptions) error {
 			if _, err := exec.LookPath(e.Command); err != nil {
 				s, err := o.ExecFallback(e)
 				if err != nil {
-					return fmt.Errorf("the kubeconfig's credential plugin %q is not installed, and kubesentry's own EKS token failed: %w", e.Command, err)
+					return fmt.Errorf("the kubeconfig's credential plugin %q is not installed, and KUnion's own EKS token failed: %w", e.Command, err)
 				}
 				src = s
 			}

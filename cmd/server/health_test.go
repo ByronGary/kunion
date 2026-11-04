@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ByronGary/kubesentry/internal/pgstore"
+	"github.com/ByronGary/kunion/internal/pgstore"
 )
 
 type fakePinger struct {

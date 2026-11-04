@@ -6,7 +6,7 @@
 # Every INTERVAL seconds it samples available memory (free -m, which on WSL2
 # sees the whole VM) and the memory of the kind containers (docker stats) into
 # a CSV. When available memory drops below MIN_MB it stops the load: deletes
-# the load-generator Jobs and Deployments (label kubesentry.io/stress-load=true,
+# the load-generator Jobs and Deployments (label kunion.io/stress-load=true,
 # all on the loadgen worker), kills host-side generator processes listed in
 # .kind/stress-pids/, writes a STOP file that hack/stress-run.sh checks between
 # steps, and records why in guard-events.log.
@@ -14,14 +14,14 @@
 #   hack/stress-guard.sh            # run in the foreground (stress-run.sh starts it)
 #   hack/stress-guard.sh --once     # one sample; exit 1 if below the threshold
 #
-# Env: INTERVAL (10), MIN_MB (1536), RESULTS (test/stress/results), CTX (kind-kubesentry)
+# Env: INTERVAL (10), MIN_MB (1536), RESULTS (test/stress/results), CTX (kind-kunion)
 set -uo pipefail
 cd "$(dirname "$0")/.."
 
 INTERVAL=${INTERVAL:-10}
 MIN_MB=${MIN_MB:-1536}
 RESULTS=${RESULTS:-test/stress/results}
-CTX=${CTX:-kind-kubesentry}
+CTX=${CTX:-kind-kunion}
 ONCE=0
 [ "${1:-}" = "--once" ] && ONCE=1
 
@@ -45,7 +45,7 @@ container_mem() {
       if (v ~ /MB$/)  { sub(/MB$/, "", v);  return v }
       sub(/B$/, "", v); return v / 1048576
     }
-    { m = mib($2); all += m; if ($1 ~ /^kubesentry-/) kind += m }
+    { m = mib($2); all += m; if ($1 ~ /^kunion-/) kind += m }
     END { printf "%d %d\n", kind, all }'
 }
 
@@ -61,7 +61,7 @@ stop_load() {
   local why="$1"
   echo "$(date -u +%FT%TZ) STOP: $why" | tee -a "$EVENTS" >&2
   touch "$STOP"
-  kubectl --context "$CTX" delete jobs,deployments -A -l kubesentry.io/stress-load=true --wait=false 2>&1 | sed 's/^/  /' | tee -a "$EVENTS" >&2
+  kubectl --context "$CTX" delete jobs,deployments -A -l kunion.io/stress-load=true --wait=false 2>&1 | sed 's/^/  /' | tee -a "$EVENTS" >&2
   for f in .kind/stress-pids/*.pid; do
     [ -e "$f" ] || continue
     pid=$(cat "$f")

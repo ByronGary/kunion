@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ByronGary/kubesentry/internal/settings"
+	"github.com/ByronGary/kunion/internal/settings"
 )
 
 // TestPGSettingsMatchMemory runs the same writes on both stores and

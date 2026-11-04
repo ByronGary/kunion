@@ -1,4 +1,4 @@
-// Command server runs the kubesentry HTTP API.
+// Command server runs the kunion HTTP API.
 package main
 
 import (
@@ -16,19 +16,19 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/ByronGary/kubesentry/internal/alerts"
-	"github.com/ByronGary/kubesentry/internal/api"
-	"github.com/ByronGary/kubesentry/internal/audit"
-	"github.com/ByronGary/kubesentry/internal/auth"
-	"github.com/ByronGary/kubesentry/internal/detectors"
-	"github.com/ByronGary/kubesentry/internal/incidents"
-	"github.com/ByronGary/kubesentry/internal/kube"
-	"github.com/ByronGary/kubesentry/internal/metrics"
-	"github.com/ByronGary/kubesentry/internal/model"
-	"github.com/ByronGary/kubesentry/internal/procmon"
-	"github.com/ByronGary/kubesentry/internal/prom"
-	"github.com/ByronGary/kubesentry/internal/snapshot"
-	"github.com/ByronGary/kubesentry/internal/web"
+	"github.com/ByronGary/kunion/internal/alerts"
+	"github.com/ByronGary/kunion/internal/api"
+	"github.com/ByronGary/kunion/internal/audit"
+	"github.com/ByronGary/kunion/internal/auth"
+	"github.com/ByronGary/kunion/internal/detectors"
+	"github.com/ByronGary/kunion/internal/incidents"
+	"github.com/ByronGary/kunion/internal/kube"
+	"github.com/ByronGary/kunion/internal/metrics"
+	"github.com/ByronGary/kunion/internal/model"
+	"github.com/ByronGary/kunion/internal/procmon"
+	"github.com/ByronGary/kunion/internal/prom"
+	"github.com/ByronGary/kunion/internal/snapshot"
+	"github.com/ByronGary/kunion/internal/web"
 )
 
 // version is stamped at build time with -ldflags "-X main.version=...".
@@ -40,15 +40,15 @@ func main() {
 		return
 	}
 	if err != nil {
-		fmt.Fprintln(os.Stderr, "kubesentry:", err)
+		fmt.Fprintln(os.Stderr, "kunion:", err)
 		os.Exit(2)
 	}
 	if cfg.showVersion {
-		fmt.Println("kubesentry", version)
+		fmt.Println("kunion", version)
 		return
 	}
 	if err := run(cfg); err != nil {
-		slog.Error("kubesentry stopped", "err", err)
+		slog.Error("KUnion stopped", "err", err)
 		os.Exit(1)
 	}
 }
@@ -337,7 +337,7 @@ func serve(ctx context.Context, stop context.CancelFunc, cfg *config, srv *api.S
 			l.tls = false
 			where = l.addr
 		}
-		slog.Info("kubesentry listening", "listener", l.name, "addr", where, "tls", l.tls, "version", version)
+		slog.Info("kunion listening", "listener", l.name, "addr", where, "tls", l.tls, "version", version)
 		go func() {
 			var err error
 			if l.tls {

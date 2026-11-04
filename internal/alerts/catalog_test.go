@@ -6,8 +6,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ByronGary/kubesentry/internal/audit"
-	"github.com/ByronGary/kubesentry/internal/model"
+	"github.com/ByronGary/kunion/internal/audit"
+	"github.com/ByronGary/kunion/internal/model"
 )
 
 // sentByKey indexes sent alerts by dedupe key.
@@ -180,8 +180,8 @@ func TestDisabledChecks(t *testing.T) {
 // privileged, audit and agent checks raise (testdata/catalog.golden.json;
 // go test -update rewrites it).
 func TestCatalogPayloadGolden(t *testing.T) {
-	const ds = "kubesentry/kubesentry-agent"
-	h, fa := auditHarness(t, Options{ExternalURL: "https://kubesentry.example.com/", Cluster: "prod-eks", AgentDaemonSet: ds,
+	const ds = "kunion/kunion-agent"
+	h, fa := auditHarness(t, Options{ExternalURL: "https://kunion.example.com/", Cluster: "prod-eks", AgentDaemonSet: ds,
 		Audit: AuditOptions{Redact: func(s string) string { return strings.ReplaceAll(s, "hunter2", "[REDACTED]") }}})
 	h.inv, h.agents = agentFixture(fixture(), t0)
 	h.at(0)
@@ -211,14 +211,14 @@ func TestCatalogPayloadGolden(t *testing.T) {
 	golden(t, "catalog", out)
 }
 
-// agentFixture adds the agent DaemonSet kubesentry/kubesentry-agent with a
+// agentFixture adds the agent DaemonSet kunion/kunion-agent with a
 // pod on each of six nodes: n-ok reports, n-silent stopped 5 minutes ago,
 // n-never never did, n-young joined 5 minutes ago, n-notready is NotReady,
 // n-fargate is a Fargate node. One more DaemonSet's node never reports
 // either but is not the agent's.
 func agentFixture(inv model.Inventory, at time.Time) (model.Inventory, *AgentReports) {
-	inv.Namespaces = append(inv.Namespaces, model.Namespace{Name: "kubesentry"})
-	inv.Workloads = append(inv.Workloads, model.Workload{Kind: "DaemonSet", Namespace: "kubesentry", Name: "kubesentry-agent", UID: "ds-agent"},
+	inv.Namespaces = append(inv.Namespaces, model.Namespace{Name: "kunion"})
+	inv.Workloads = append(inv.Workloads, model.Workload{Kind: "DaemonSet", Namespace: "kunion", Name: "kunion-agent", UID: "ds-agent"},
 		model.Workload{Kind: "DaemonSet", Namespace: "kube-system", Name: "other", UID: "ds-other"})
 	node := func(name string, ready bool, age time.Duration, labels map[string]string) model.Node {
 		return model.Node{Name: name, Ready: ready, Created: at.Add(-age), Labels: labels}
@@ -233,8 +233,8 @@ func agentFixture(inv model.Inventory, at time.Time) (model.Inventory, *AgentRep
 		if n.Name == "n-other" {
 			continue
 		}
-		inv.Pods = append(inv.Pods, model.Pod{UID: "agent-" + n.Name, Namespace: "kubesentry", Name: "kubesentry-agent-" + n.Name, Phase: "Running",
-			NodeName: n.Name, Created: at.Add(-time.Hour), Owners: []model.OwnerRef{{Kind: "DaemonSet", Name: "kubesentry-agent", UID: "ds-agent", Controller: true}}})
+		inv.Pods = append(inv.Pods, model.Pod{UID: "agent-" + n.Name, Namespace: "kunion", Name: "kunion-agent-" + n.Name, Phase: "Running",
+			NodeName: n.Name, Created: at.Add(-time.Hour), Owners: []model.OwnerRef{{Kind: "DaemonSet", Name: "kunion-agent", UID: "ds-agent", Controller: true}}})
 	}
 	inv.Pods = append(inv.Pods, model.Pod{UID: "other-0", Namespace: "kube-system", Name: "other-0", Phase: "Running", NodeName: "n-other",
 		Owners: []model.OwnerRef{{Kind: "DaemonSet", Name: "other", UID: "ds-other", Controller: true}}})
@@ -249,7 +249,7 @@ func agentFixture(inv model.Inventory, at time.Time) (model.Inventory, *AgentRep
 // without reports; nothing when the DaemonSet is gone.
 func TestAgentMissing(t *testing.T) {
 	inv, rep := agentFixture(fixture(), t0)
-	const ds = "kubesentry/kubesentry-agent"
+	const ds = "kunion/kunion-agent"
 	f := run(Input{View: view(inv, t0), Agents: rep, Now: t0}, runOptions{agentDaemonSet: ds})
 	var c *Candidate
 	for i := range f.Candidates {
@@ -260,7 +260,7 @@ func TestAgentMissing(t *testing.T) {
 	if c == nil {
 		t.Fatalf("no agent-missing candidate: %+v", f.Candidates)
 	}
-	if c.Key() != "agent-missing/DaemonSet//kubesentry/kubesentry-agent" || c.Extra["nodes"] != "n-never,n-silent" || c.Extra["count"] != "2" ||
+	if c.Key() != "agent-missing/DaemonSet//kunion/kunion-agent" || c.Extra["nodes"] != "n-never,n-silent" || c.Extra["count"] != "2" ||
 		c.Node != "" || c.Namespace != "" || c.Severity != SeverityWarning || c.Link != "#/agents" {
 		t.Errorf("candidate %+v", c)
 	}

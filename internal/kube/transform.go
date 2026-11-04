@@ -40,14 +40,14 @@ func truncateTo(s string, n int) string {
 	return s[:cut]
 }
 
-// Annotation keys kubesentry reads, besides the per-type allowlists below.
+// Annotation keys KUnion reads, besides the per-type allowlists below.
 const (
 	defaultClassAnnotation     = "storageclass.kubernetes.io/is-default-class"
 	betaDefaultClassAnnotation = "storageclass.beta.kubernetes.io/is-default-class"
 	// PriceAnnotation on a StorageClass overrides the storage price, in USD per GiB-month.
-	PriceAnnotation = "kubesentry.io/price-per-gib-month"
+	PriceAnnotation = "kunion.io/price-per-gib-month"
 	// PrometheusAnnotation set to "true" on a Service marks the Prometheus to discover.
-	PrometheusAnnotation      = "kubesentry.io/prometheus"
+	PrometheusAnnotation      = "kunion.io/prometheus"
 	certificateNameAnnotation = "cert-manager.io/certificate-name"
 	// revisionAnnotation numbers a Deployment's rollouts; each ReplicaSet
 	// carries the revision it was created for.
@@ -55,13 +55,13 @@ const (
 	// daemonSetGenerationAnnotation counts a DaemonSet's pod template
 	// changes (the API server keeps spec.templateGeneration here in apps/v1).
 	daemonSetGenerationAnnotation = appsv1.DeprecatedTemplateGeneration
-	// namespaceAnnotationPrefix: every kubesentry.io/* annotation on a
-	// namespace is kept: the owner (kubesentry.io/owner) and the routing hints
-	// alerting reads (kubesentry.io/slack-channel, ...).
-	namespaceAnnotationPrefix = "kubesentry.io/"
+	// namespaceAnnotationPrefix: every kunion.io/* annotation on a
+	// namespace is kept: the owner (kunion.io/owner) and the routing hints
+	// alerting reads (kunion.io/slack-channel, ...).
+	namespaceAnnotationPrefix = "kunion.io/"
 )
 
-// Labels, names and keys kubesentry reads.
+// Labels, names and keys KUnion reads.
 const (
 	serviceNameLabel         = discoveryv1.LabelServiceName // kubernetes.io/service-name
 	managedByLabel           = discoveryv1.LabelManagedBy   // endpointslice.kubernetes.io/managed-by
@@ -168,9 +168,9 @@ func newNodeLabelFilter(add []string) labelFilter {
 	return f
 }
 
-// newNamespaceAnnotationFilter keeps kubesentry.io/* annotations and the
+// newNamespaceAnnotationFilter keeps kunion.io/* annotations and the
 // extra keys (the owner annotation, when -owner-annotation names one outside
-// kubesentry.io/; "prefix*" matches by prefix).
+// kunion.io/; "prefix*" matches by prefix).
 func newNamespaceAnnotationFilter(add []string) labelFilter {
 	f := labelFilter{exact: map[string]bool{}, prefixes: []string{namespaceAnnotationPrefix}}
 	f.add(add)

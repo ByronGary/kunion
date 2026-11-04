@@ -26,7 +26,7 @@ import (
 	"k8s.io/client-go/kubernetes"
 	"k8s.io/client-go/tools/cache"
 
-	"github.com/ByronGary/kubesentry/internal/model"
+	"github.com/ByronGary/kunion/internal/model"
 )
 
 // ErrNotSynced is returned by Cache reads before the informers have synced.
@@ -45,7 +45,7 @@ type CacheOptions struct {
 	// "prefix*" keeps every key with that prefix.
 	NodeLabelKeysAdd []string
 	// NamespaceAnnotationKeysAdd are namespace annotations kept besides
-	// kubesentry.io/* (the owner annotation, when configured elsewhere).
+	// kunion.io/* (the owner annotation, when configured elsewhere).
 	NamespaceAnnotationKeysAdd []string
 	// AppLabelKeys are workload labels kept besides DefaultAppLabelKeys
 	// (the custom app tag, -incident-app-label; "prefix*" matches by prefix).
@@ -65,7 +65,7 @@ type CacheOptions struct {
 }
 
 // Cache serves the cluster from shared informers. Start probes which
-// resources kubesentry may list and watch, starts informers for those, and
+// resources KUnion may list and watch, starts informers for those, and
 // records the rest as unavailable. Objects are stripped by a transform before
 // they are stored, and conversions are memoized by UID and resourceVersion.
 //
@@ -364,7 +364,7 @@ func (c *Cache) permitted(ctx context.Context, a access) (bool, string) {
 	return permitted(ctx, c.cs, a, "list", "watch")
 }
 
-// permitted asks with SelfSubjectAccessReviews whether kubesentry may do
+// permitted asks with SelfSubjectAccessReviews whether KUnion may do
 // every verb on a. A review that cannot be made counts as allowed: the
 // reader then finds out for itself.
 func permitted(ctx context.Context, cs kubernetes.Interface, a access, verbs ...string) (bool, string) {

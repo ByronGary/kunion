@@ -1,6 +1,6 @@
 node_modules/
 .kind/
-.claude/worktrees/
+.claude/
 
 # Stress-test output stays local; the headline numbers live in docs/stress-notes.md.
 test/stress/results/

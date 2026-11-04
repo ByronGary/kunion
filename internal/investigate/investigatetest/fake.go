@@ -14,7 +14,7 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/ByronGary/kubesentry/internal/investigate"
+	"github.com/ByronGary/kunion/internal/investigate"
 )
 
 // Turn produces one reply to a request.

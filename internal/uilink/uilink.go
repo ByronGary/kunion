@@ -2,7 +2,7 @@
 // finding, with the query parameters those pages read (web/src/pages):
 // Workloads namespace and q, Security check and q, Certificates q, Nodes
 // node, the Overview owner, an incident. The Overview's attention list and
-// the alerts' kubesentry_url share them. Stdlib only.
+// the alerts' kunion_url share them. Stdlib only.
 package uilink
 
 import "net/url"
@@ -61,7 +61,7 @@ func Owner(owner string) string {
 	return "#/?" + url.Values{"owner": {owner}}.Encode()
 }
 
-// Absolute joins an external base URL (e.g. https://kubesentry.example.com)
+// Absolute joins an external base URL (e.g. https://kunion.example.com)
 // and a hash route; "" when base is empty.
 func Absolute(base, route string) string {
 	if base == "" {

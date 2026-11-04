@@ -8,7 +8,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/ByronGary/kubesentry/internal/metrics"
+	"github.com/ByronGary/kunion/internal/metrics"
 )
 
 func (s *Server) healthz(w http.ResponseWriter, _ *http.Request) {

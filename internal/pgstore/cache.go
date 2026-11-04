@@ -7,7 +7,7 @@ import (
 	"math"
 	"time"
 
-	"github.com/ByronGary/kubesentry/internal/audit"
+	"github.com/ByronGary/kunion/internal/audit"
 )
 
 // Summaries and coverage are cached stale-while-revalidate. Every dashboard

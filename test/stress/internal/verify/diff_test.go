@@ -4,8 +4,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/ByronGary/kubesentry/test/stress/internal/ks"
-	"github.com/ByronGary/kubesentry/test/stress/internal/truth"
+	"github.com/ByronGary/kunion/test/stress/internal/ks"
+	"github.com/ByronGary/kunion/test/stress/internal/truth"
 )
 
 func set(keys ...string) map[string]bool {
@@ -97,9 +97,9 @@ func TestAddNodesAndSecurity(t *testing.T) {
 
 func TestCategorizePairsWrongOwners(t *testing.T) {
 	tr := &truth.Truth{Pods: map[string]*truth.Pod{
-		"t/c1":   {Namespace: "t", Name: "c1", Top: "Deployment/t/canary", Labels: map[string]string{"kubesentry.io/stress-case": "overlap"}},
-		"t/o1":   {Namespace: "t", Name: "o1", Top: "ReplicaSet/t/orphan-1", Labels: map[string]string{"kubesentry.io/stress-case": "orphan"}},
-		"t/bare": {Namespace: "t", Name: "bare", Labels: map[string]string{"kubesentry.io/stress-case": "bare"}},
+		"t/c1":   {Namespace: "t", Name: "c1", Top: "Deployment/t/canary", Labels: map[string]string{"kunion.io/stress-case": "overlap"}},
+		"t/o1":   {Namespace: "t", Name: "o1", Top: "ReplicaSet/t/orphan-1", Labels: map[string]string{"kunion.io/stress-case": "orphan"}},
+		"t/bare": {Namespace: "t", Name: "bare", Labels: map[string]string{"kunion.io/stress-case": "bare"}},
 	}, Endpoints: map[string][]truth.Endpoint{}}
 	missing := []string{"Deployment/t/canary|Pod/t/c1", "ReplicaSet/t/orphan-1|Pod/t/o1"}
 	extra := []string{"Deployment/t/web|Pod/t/c1", "Deployment/t/web|Pod/t/bare"}
@@ -133,7 +133,7 @@ func TestCompareIgnoresChurnBetweenSnapshots(t *testing.T) {
 	before := set("CronJob/a/c|Job/a/c-1", "D/a/web|Pod/a/w1")
 	after := set("CronJob/a/c|Job/a/c-2", "D/a/web|Pod/a/w1")
 	req, all := Stable(before, after)
-	// kubesentry saw the old Job: neither a miss for c-2 nor an error for c-1.
+	// KUnion saw the old Job: neither a miss for c-2 nor an error for c-1.
 	s, missing, extra := Compare("cronjob-job", "map", req, all, set("CronJob/a/c|Job/a/c-1", "D/a/web|Pod/a/w1"), nil)
 	if s.Truth != 1 || s.Volatile != 2 || s.Precision != 1 || s.Recall != 1 || len(missing)+len(extra) != 0 {
 		t.Errorf("%+v missing %v extra %v", s, missing, extra)

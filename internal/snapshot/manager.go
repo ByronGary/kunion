@@ -8,7 +8,7 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/ByronGary/kubesentry/internal/detectors"
+	"github.com/ByronGary/kunion/internal/detectors"
 )
 
 // Default debounce bounds for a Manager.

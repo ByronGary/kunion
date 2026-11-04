@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/ByronGary/kubesentry/internal/detectors"
+	"github.com/ByronGary/kunion/internal/detectors"
 )
 
 // The demo is only useful if it actually exercises each feature, so these

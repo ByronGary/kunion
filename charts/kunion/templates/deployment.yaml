@@ -1,0 +1,438 @@
+{{- include "kunion.validate" . -}}
+{{- $fullname := include "kunion.fullname" . -}}
+{{- $o := .Values.oauth2Proxy -}}
+{{- $pg := .Values.audit.postgres -}}
+{{- $file := .Values.audit.sources.file -}}
+{{- $al := .Values.alerts -}}
+{{- $amCA := and $al.enabled (or $al.alertmanager.ca.configMap $al.alertmanager.ca.secret) -}}
+{{- $reqProfiles := and .Values.incidents.enabled .Values.incidents.requestProfiles -}}
+{{- $preStop := and (gt (int .Values.preStopSleepSeconds) 0) (semverCompare ">=1.30-0" .Capabilities.KubeVersion.Version) -}}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $fullname }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "kunion.labels" . | nindent 4 }}
+    app.kubernetes.io/component: server
+spec:
+  replicas: {{ .Values.replicas }}
+  revisionHistoryLimit: 5
+  strategy:
+    type: {{ .Values.updateStrategy.type }}
+    {{- if and (eq .Values.updateStrategy.type "RollingUpdate") .Values.updateStrategy.rollingUpdate }}
+    rollingUpdate:
+      {{- toYaml .Values.updateStrategy.rollingUpdate | nindent 6 }}
+    {{- end }}
+  selector:
+    matchLabels:
+      {{- include "kunion.selectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "kunion.selectorLabels" . | nindent 8 }}
+        app.kubernetes.io/version: {{ include "kunion.imageTag" (dict "image" .Values.image "root" .) | trunc 63 | quote }}
+        {{- with .Values.podLabels }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+      annotations:
+        kubectl.kubernetes.io/default-container: server
+        {{- if .Values.auth.groupMap }}
+        checksum/group-map: {{ toJson .Values.auth.groupMap | sha256sum }}
+        {{- end }}
+        {{- if $reqProfiles }}
+        checksum/request-profiles: {{ toJson .Values.incidents.requestProfiles | sha256sum }}
+        {{- end }}
+        {{- with .Values.podAnnotations }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+    spec:
+      serviceAccountName: {{ include "kunion.serviceAccountName" . }}
+      automountServiceAccountToken: true
+      enableServiceLinks: false
+      terminationGracePeriodSeconds: {{ .Values.terminationGracePeriodSeconds }}
+      {{- with .Values.priorityClassName }}
+      priorityClassName: {{ . }}
+      {{- end }}
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      securityContext:
+        {{- toYaml .Values.podSecurityContext | nindent 8 }}
+      {{- with .Values.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.affinity }}
+      affinity:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- if .Values.topologySpread.enabled }}
+      topologySpreadConstraints:
+        {{- range .Values.topologySpread.topologyKeys }}
+        - topologyKey: {{ . }}
+          maxSkew: {{ $.Values.topologySpread.maxSkew }}
+          whenUnsatisfiable: {{ $.Values.topologySpread.whenUnsatisfiable }}
+          labelSelector:
+            matchLabels:
+              {{- include "kunion.selectorLabels" $ | nindent 14 }}
+          matchLabelKeys:
+            - pod-template-hash
+        {{- end }}
+      {{- end }}
+      containers:
+        - name: server
+          image: {{ include "kunion.image" (dict "image" .Values.image "root" .) }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          args:
+            {{- include "kunion.serverArgs" . | nindent 12 }}
+          env:
+            - name: POD_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.name
+            - name: POD_NAMESPACE
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.namespace
+            # The Settings page's setup steps name KUnion's service account.
+            - name: KUNION_SERVICE_ACCOUNT
+              valueFrom:
+                fieldRef:
+                  fieldPath: spec.serviceAccountName
+            # GOMEMLIMIT is left unset on purpose: the server sets it to 90% of the
+            # cgroup memory limit, leaving headroom for non-heap memory.
+            {{- with include "kunion.awsRegion" . }}
+            - name: AWS_REGION
+              value: {{ . | quote }}
+            {{- end }}
+            {{- if .Values.tokens.api.enabled }}
+            - name: KUNION_API_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "kunion.apiTokenSecret" . }}
+                  key: {{ .Values.tokens.api.key }}
+            {{- end }}
+            {{- if include "kunion.agentTokenWanted" . }}
+            - name: KUNION_AGENT_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "kunion.agentTokenSecret" . }}
+                  key: {{ .Values.tokens.agent.key }}
+            {{- end }}
+            {{- if .Values.audit.sources.webhook.enabled }}
+            - name: KUNION_AUDIT_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "kunion.auditTokenSecret" . }}
+                  key: {{ .Values.tokens.audit.key }}
+            {{- end }}
+            {{- if eq .Values.audit.store "postgres" }}
+            - name: KUNION_PG_DSN
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $pg.existingSecret }}
+                  key: {{ $pg.dsnKey }}
+            {{- with $pg.sslmode }}
+            - name: PGSSLMODE
+              value: {{ . | quote }}
+            {{- end }}
+            {{- if or $pg.sslRootCert.configMap $pg.sslRootCert.secret }}
+            - name: PGSSLROOTCERT
+              value: /etc/kunion/pg-ca/{{ $pg.sslRootCert.key }}
+            {{- end }}
+            {{- end }}
+            {{- if and $al.enabled $al.alertmanager.existingSecret }}
+            {{- if $al.alertmanager.basicAuth.username }}
+            - name: ALERTMANAGER_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $al.alertmanager.existingSecret }}
+                  key: {{ $al.alertmanager.basicAuth.passwordKey }}
+            {{- else }}
+            - name: ALERTMANAGER_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $al.alertmanager.existingSecret }}
+                  key: {{ $al.alertmanager.tokenKey }}
+            {{- end }}
+            {{- end }}
+            {{- if .Values.prometheus.bearerTokenSecret.name }}
+            - name: PROMETHEUS_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.prometheus.bearerTokenSecret.name }}
+                  key: {{ .Values.prometheus.bearerTokenSecret.key }}
+            {{- end }}
+            {{- $ivr := .Values.incidents.investigator }}
+            {{- /* Whenever a Secret is named, so the Settings page can switch to the Anthropic API live. */}}
+            {{- if and .Values.incidents.enabled $ivr.existingSecret }}
+            - name: ANTHROPIC_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $ivr.existingSecret }}
+                  key: {{ $ivr.apiKeyKey }}
+            {{- end }}
+            {{- with .Values.extraEnv }}
+            {{- toYaml . | nindent 12 }}
+            {{- end }}
+          ports:
+            {{- if not $o.enabled }}
+            - name: web
+              containerPort: 8080
+              protocol: TCP
+            {{- end }}
+            - name: ingest
+              containerPort: 8081
+              protocol: TCP
+            - name: ops
+              containerPort: 9090
+              protocol: TCP
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: ops
+            {{- toYaml .Values.probes.readiness | nindent 12 }}
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: ops
+            {{- toYaml .Values.probes.liveness | nindent 12 }}
+          {{- if $preStop }}
+          lifecycle:
+            preStop:
+              # Keep serving while the load balancer deregisters this pod.
+              sleep:
+                seconds: {{ .Values.preStopSleepSeconds }}
+          {{- end }}
+          securityContext:
+            {{- toYaml .Values.securityContext | nindent 12 }}
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+            {{- if $o.enabled }}
+            - name: web-socket
+              mountPath: {{ include "kunion.webSocketDir" . }}
+            {{- end }}
+            {{- if .Values.auth.groupMap }}
+            - name: auth-group-map
+              mountPath: /etc/kunion/auth
+              readOnly: true
+            {{- end }}
+            {{- if .Values.tls.enabled }}
+            - name: tls
+              mountPath: /etc/kunion/tls
+              readOnly: true
+            {{- end }}
+            {{- if $reqProfiles }}
+            - name: incidents
+              mountPath: /etc/kunion/incidents
+              readOnly: true
+            {{- end }}
+            {{- if and (eq .Values.audit.store "postgres") (or $pg.sslRootCert.configMap $pg.sslRootCert.secret) }}
+            - name: pg-ca
+              mountPath: /etc/kunion/pg-ca
+              readOnly: true
+            {{- end }}
+            {{- if $amCA }}
+            - name: alertmanager-ca
+              mountPath: /etc/kunion/alertmanager-ca
+              readOnly: true
+            {{- end }}
+            {{- if and $file.path $file.hostPathDir }}
+            - name: audit-log
+              mountPath: {{ $file.hostPathDir }}
+              readOnly: true
+            {{- end }}
+            {{- with .Values.extraVolumeMounts }}
+            {{- toYaml . | nindent 12 }}
+            {{- end }}
+        {{- if $o.enabled }}
+        - name: oauth2-proxy
+          image: {{ printf "%s:%s" $o.image.repository $o.image.tag }}
+          imagePullPolicy: {{ $o.image.pullPolicy }}
+          args:
+            - --http-address=0.0.0.0:4180
+            # KUnion listens only on this socket, in a volume only these two
+            # containers mount; it trusts identity headers on it and nowhere else.
+            - --upstream=unix://{{ include "kunion.webSocket" . }}
+            # Longer than KUnion's longest route timeout, so a slow request
+            # ends in KUnion's own 503 rather than oauth2-proxy's 502.
+            - --upstream-timeout={{ $o.upstreamTimeout }}
+            - --provider={{ $o.provider }}
+            {{- with $o.issuerURL }}
+            - --oidc-issuer-url={{ . }}
+            {{- end }}
+            - --client-id={{ $o.clientID }}
+            {{- if $o.redirectURL }}
+            - --redirect-url={{ $o.redirectURL }}
+            {{- else if .Values.ingress.host }}
+            - --redirect-url=https://{{ .Values.ingress.host }}/oauth2/callback
+            {{- end }}
+            - --scope={{ $o.scope }}
+            - --oidc-groups-claim={{ $o.groupsClaim }}
+            - --oidc-email-claim={{ $o.emailClaim }}
+            {{- with $o.codeChallengeMethod }}
+            - --code-challenge-method={{ . }}
+            {{- end }}
+            {{- range $o.emailDomains }}
+            - --email-domain={{ . }}
+            {{- end }}
+            {{- range $o.allowedGroups }}
+            - --allowed-group={{ . }}
+            {{- end }}
+            # Identity reaches KUnion only in these headers, and only over the socket.
+            - --pass-user-headers=true
+            - --set-xauthrequest=true
+            - --skip-auth-strip-headers=true
+            # API calls get 401 instead of a login redirect.
+            - --api-route=^/api/
+            # Behind the ALB: trust its X-Forwarded-Proto/Host for redirects, from
+            # these peers only (none listed: oauth2-proxy trusts every peer).
+            - --reverse-proxy=true
+            {{- range $o.trustedProxyIPs }}
+            - --trusted-proxy-ip={{ . }}
+            {{- end }}
+            - --skip-provider-button=true
+            - --silence-ping-logging=true
+            - --cookie-name={{ $o.cookie.name }}
+            - --cookie-secure={{ $o.cookie.secure }}
+            - --cookie-expire={{ $o.cookie.expire }}
+            {{- with $o.cookie.refresh }}
+            - --cookie-refresh={{ . }}
+            {{- end }}
+            - --cookie-samesite={{ $o.cookie.sameSite }}
+            - --session-store-type={{ $o.sessionStore.type }}
+            {{- if eq $o.sessionStore.type "redis" }}
+            {{- with $o.sessionStore.redis.connectionURL }}
+            - --redis-connection-url={{ . }}
+            {{- end }}
+            {{- if $o.sessionStore.redis.useCluster }}
+            - --redis-use-cluster=true
+            {{- range $o.sessionStore.redis.clusterConnectionURLs }}
+            - --redis-cluster-connection-urls={{ . }}
+            {{- end }}
+            {{- end }}
+            {{- end }}
+            {{- range $o.extraArgs }}
+            - {{ . }}
+            {{- end }}
+          env:
+            - name: OAUTH2_PROXY_CLIENT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $o.existingSecret }}
+                  key: {{ $o.clientSecretKey }}
+            - name: OAUTH2_PROXY_COOKIE_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $o.existingSecret }}
+                  key: {{ $o.cookieSecretKey }}
+            {{- if and (eq $o.sessionStore.type "redis") $o.sessionStore.redis.existingSecret }}
+            - name: OAUTH2_PROXY_REDIS_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $o.sessionStore.redis.existingSecret }}
+                  key: {{ $o.sessionStore.redis.passwordKey }}
+            {{- end }}
+            {{- with $o.extraEnv }}
+            {{- toYaml . | nindent 12 }}
+            {{- end }}
+          ports:
+            - name: web
+              containerPort: 4180
+              protocol: TCP
+          readinessProbe:
+            httpGet:
+              path: /ready
+              port: web
+            periodSeconds: 5
+            timeoutSeconds: 3
+          livenessProbe:
+            httpGet:
+              path: /ping
+              port: web
+            periodSeconds: 20
+            timeoutSeconds: 5
+          {{- if $preStop }}
+          lifecycle:
+            preStop:
+              # Keep serving while the load balancer deregisters this pod.
+              sleep:
+                seconds: {{ .Values.preStopSleepSeconds }}
+          {{- end }}
+          securityContext:
+            {{- toYaml $o.securityContext | nindent 12 }}
+          resources:
+            {{- toYaml $o.resources | nindent 12 }}
+          volumeMounts:
+            - name: web-socket
+              mountPath: {{ include "kunion.webSocketDir" . }}
+        {{- end }}
+        {{- with .Values.extraContainers }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+      volumes:
+        - name: tmp
+          emptyDir:
+            sizeLimit: 64Mi
+        {{- if $o.enabled }}
+        # The web socket between oauth2-proxy and kunion (mode 0660; both
+        # run with the pod's fsGroup).
+        - name: web-socket
+          emptyDir:
+            medium: Memory
+            sizeLimit: 1Mi
+        {{- end }}
+        {{- if .Values.auth.groupMap }}
+        - name: auth-group-map
+          configMap:
+            name: {{ $fullname }}-auth
+        {{- end }}
+        {{- if .Values.tls.enabled }}
+        - name: tls
+          secret:
+            secretName: {{ .Values.tls.existingSecret }}
+        {{- end }}
+        {{- if $reqProfiles }}
+        - name: incidents
+          configMap:
+            name: {{ $fullname }}-incidents
+        {{- end }}
+        {{- if eq .Values.audit.store "postgres" }}
+        {{- if $pg.sslRootCert.configMap }}
+        - name: pg-ca
+          configMap:
+            name: {{ $pg.sslRootCert.configMap }}
+        {{- else if $pg.sslRootCert.secret }}
+        - name: pg-ca
+          secret:
+            secretName: {{ $pg.sslRootCert.secret }}
+        {{- end }}
+        {{- end }}
+        {{- if $amCA }}
+        - name: alertmanager-ca
+          {{- if $al.alertmanager.ca.configMap }}
+          configMap:
+            name: {{ $al.alertmanager.ca.configMap }}
+          {{- else }}
+          secret:
+            secretName: {{ $al.alertmanager.ca.secret }}
+          {{- end }}
+        {{- end }}
+        {{- if and $file.path $file.hostPathDir }}
+        - name: audit-log
+          hostPath:
+            path: {{ $file.hostPathDir }}
+            type: Directory
+        {{- end }}
+        {{- with .Values.extraVolumes }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}

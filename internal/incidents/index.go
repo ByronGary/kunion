@@ -4,8 +4,8 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/ByronGary/kubesentry/internal/model"
-	"github.com/ByronGary/kubesentry/internal/snapshot"
+	"github.com/ByronGary/kunion/internal/model"
+	"github.com/ByronGary/kunion/internal/snapshot"
 )
 
 // Annotations the related-resource index reads. internal/kube must keep

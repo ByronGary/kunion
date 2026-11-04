@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/ByronGary/kubesentry/internal/model"
+	"github.com/ByronGary/kunion/internal/model"
 )
 
 // SummarizeStorage judges claims, volumes and storage classes with the

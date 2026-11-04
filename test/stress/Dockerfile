@@ -1,6 +1,6 @@
-# The stress harness image (never shipped). It imports kubesentry's cwfake, so
+# The stress harness image (never shipped). It imports kunion's cwfake, so
 # build it from the repository root:
-#   docker build -t kubesentry-stress:dev -f test/stress/Dockerfile .
+#   docker build -t kunion-stress:dev -f test/stress/Dockerfile .
 FROM golang:1.27 AS build
 WORKDIR /src
 COPY go.mod go.sum ./

@@ -2,7 +2,7 @@ package cloudwatch
 
 // End to end against Postgres: cwfake → Reader → pgstore Leader, with a
 // leadership handover and a leader whose session dies mid-run. Needs
-// KUBESENTRY_TEST_PG_DSN (eval "$(hack/pg-test.sh)"). Only this test file
+// KUNION_TEST_PG_DSN (eval "$(hack/pg-test.sh)"). Only this test file
 // links pgstore into the cloudwatch package.
 
 import (
@@ -15,15 +15,15 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ByronGary/kubesentry/internal/audit"
-	"github.com/ByronGary/kubesentry/internal/cloudwatch/cwfake"
-	"github.com/ByronGary/kubesentry/internal/pgstore"
+	"github.com/ByronGary/kunion/internal/audit"
+	"github.com/ByronGary/kunion/internal/cloudwatch/cwfake"
+	"github.com/ByronGary/kunion/internal/pgstore"
 )
 
 func TestReaderIntoPostgresAcrossLeaders(t *testing.T) {
-	dsn := os.Getenv("KUBESENTRY_TEST_PG_DSN")
+	dsn := os.Getenv("KUNION_TEST_PG_DSN")
 	if dsn == "" {
-		t.Skip("KUBESENTRY_TEST_PG_DSN not set; run eval \"$(hack/pg-test.sh)\"")
+		t.Skip("KUNION_TEST_PG_DSN not set; run eval \"$(hack/pg-test.sh)\"")
 	}
 	ctx := context.Background()
 	app := fmt.Sprintf("cwtest-%d", rand.Intn(1_000_000))

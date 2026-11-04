@@ -51,7 +51,7 @@ func TestMintVerifiesAgainstJWKS(t *testing.T) {
 	eb, _ := base64.RawURLEncoding.DecodeString(jwks.Keys[0].E)
 	pub := &rsa.PublicKey{N: new(big.Int).SetBytes(nb), E: int(new(big.Int).SetBytes(eb).Int64())}
 
-	tok, err := k.Mint("http://issuer.test", "kubesentry", Claims{Email: "alice@corp.example", Groups: []string{"a", "b"}}, time.Now())
+	tok, err := k.Mint("http://issuer.test", "kunion", Claims{Email: "alice@corp.example", Groups: []string{"a", "b"}}, time.Now())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -67,7 +67,7 @@ func TestMintVerifiesAgainstJWKS(t *testing.T) {
 	var claims map[string]any
 	body, _ := base64.RawURLEncoding.DecodeString(parts[1])
 	_ = json.Unmarshal(body, &claims)
-	if claims["email"] != "alice@corp.example" || claims["aud"] != "kubesentry" || claims["email_verified"] != true || len(claims["groups"].([]any)) != 2 {
+	if claims["email"] != "alice@corp.example" || claims["aud"] != "kunion" || claims["email_verified"] != true || len(claims["groups"].([]any)) != 2 {
 		t.Errorf("claims %v", claims)
 	}
 }

@@ -8,8 +8,8 @@ import (
 	"sort"
 	"time"
 
-	"github.com/ByronGary/kubesentry/internal/audit"
-	"github.com/ByronGary/kubesentry/internal/auth"
+	"github.com/ByronGary/kunion/internal/audit"
+	"github.com/ByronGary/kunion/internal/auth"
 )
 
 // overviewActivity mirrors the activity tile of web/src/types.ts

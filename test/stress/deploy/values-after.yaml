@@ -1,5 +1,5 @@
 # Stress overlay for the "after" run, on top of deploy/kind/values-kind.yaml:
-#   helm upgrade --install kubesentry charts/kubesentry -n kubesentry \
+#   helm upgrade --install kunion charts/kunion -n kunion \
 #     -f deploy/kind/values-kind.yaml -f test/stress/deploy/values-after.yaml
 # The enterprise configuration under test: two replicas, 1Gi, Postgres audit
 # store, SSO through the oauth2-proxy sidecar (bearer JWTs from the harness's
@@ -33,8 +33,8 @@ oauth2Proxy:
   enabled: true
   provider: oidc
   issuerURL: https://oidc.stress-oidc.svc.cluster.local
-  clientID: kubesentry
-  existingSecret: kubesentry-oauth2-proxy
+  clientID: kunion
+  existingSecret: kunion-oauth2-proxy
   redirectURL: http://localhost:4180/oauth2/callback
   cookie:
     secure: false
@@ -42,7 +42,7 @@ oauth2Proxy:
     # Virtual users send ID tokens as bearer tokens: verified against the
     # issuer's JWKS, then passed on as X-Forwarded-Email / X-Forwarded-Groups.
     - --skip-jwt-bearer-tokens=true
-    - --extra-jwt-issuers=https://oidc.stress-oidc.svc.cluster.local=kubesentry
+    - --extra-jwt-issuers=https://oidc.stress-oidc.svc.cluster.local=kunion
     # The test issuer's certificate is self-signed.
     - --ssl-insecure-skip-verify=true
   resources:
@@ -58,7 +58,7 @@ prometheus:
 audit:
   store: postgres
   postgres:
-    existingSecret: kubesentry-pg
+    existingSecret: kunion-pg
     dsnKey: dsn
     sslmode: disable
   sources:
@@ -71,12 +71,12 @@ audit:
       hostPathDir: /var/log/kubernetes/audit
     cloudwatch:
       enabled: true
-      logGroup: /aws/eks/kind-kubesentry/cluster
+      logGroup: /aws/eks/kind-kunion/cluster
       endpoint: http://cwfake.stress-cw.svc.cluster.local:8080
       start: 6h
 
 eks:
-  clusterName: kind-kubesentry
+  clusterName: kind-kunion
   region: us-east-1
 
 # The AWS SDK signs requests even to an endpoint override: give it dummy keys.

@@ -1,7 +1,7 @@
 // Package awsjson sends AWS JSON protocol requests (awsJson1_0, awsJson1_1)
 // over a plain HTTP client whose transport signs them (awsauth.Transport):
 // POST / with an X-Amz-Target header naming the operation and a JSON body.
-// It is how kubesentry calls CloudWatch GetMetricData and CloudTrail
+// It is how KUnion calls CloudWatch GetMetricData and CloudTrail
 // LookupEvents without their SDK modules. A Limiter spaces calls (APIs such
 // as LookupEvents allow a couple per second per account), and throttled or
 // failed-on-the-server calls are retried with a doubling backoff.

@@ -19,13 +19,13 @@ import (
 )
 
 // ClientOptions tunes the clients ConnectWith builds. Zero values take the
-// defaults: QPS 50, Burst 100, UserAgent "kubesentry".
+// defaults: QPS 50, Burst 100, UserAgent "kunion".
 type ClientOptions struct {
 	QPS       float32
 	Burst     int
 	UserAgent string
 	// Observe, if set, is told about every API request (for
-	// kubesentry_kube_requests_total), including those of NewReviewer.
+	// kunion_kube_requests_total), including those of NewReviewer.
 	Observe RequestObserver
 
 	// Context picks this kubeconfig context instead of the current one
@@ -38,7 +38,7 @@ type ClientOptions struct {
 	CAData []byte
 	// TokenSource, if set, authenticates every request with the bearer token
 	// it returns, replacing the kubeconfig's credentials (tokens, client
-	// certificates, exec and auth provider plugins). This is how kubesentry
+	// certificates, exec and auth provider plugins). This is how kunion
 	// signs in to EKS by itself (-eks-cluster), without the AWS CLI.
 	TokenSource TokenSource
 	// ExecFallback, if set, is asked for a TokenSource when the kubeconfig's
@@ -53,7 +53,7 @@ type ClientOptions struct {
 const (
 	DefaultQPS       = 50
 	DefaultBurst     = 100
-	DefaultUserAgent = "kubesentry"
+	DefaultUserAgent = "kunion"
 )
 
 func (o ClientOptions) withDefaults() ClientOptions {
@@ -69,7 +69,7 @@ func (o ClientOptions) withDefaults() ClientOptions {
 	return o
 }
 
-// Clients bundles the clients kubesentry uses. Config is the rest.Config they
+// Clients bundles the clients KUnion uses. Config is the rest.Config they
 // were built from (nil for fakes in tests); NewReviewer copies it to give
 // SubjectAccessReviews their own rate limit. InCluster is true when Config
 // came from the pod's service account.

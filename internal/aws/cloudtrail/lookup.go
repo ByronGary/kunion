@@ -8,9 +8,9 @@ import (
 
 	"github.com/aws/aws-sdk-go-v2/aws"
 
-	"github.com/ByronGary/kubesentry/internal/aws/awsjson"
-	"github.com/ByronGary/kubesentry/internal/awsauth"
-	"github.com/ByronGary/kubesentry/internal/incidents"
+	"github.com/ByronGary/kunion/internal/aws/awsjson"
+	"github.com/ByronGary/kunion/internal/awsauth"
+	"github.com/ByronGary/kunion/internal/incidents"
 )
 
 // Protocol constants of CloudTrail's AWS JSON 1.1 API.

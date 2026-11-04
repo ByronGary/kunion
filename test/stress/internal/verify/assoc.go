@@ -9,11 +9,11 @@ import (
 	"strings"
 	"time"
 
-	"github.com/ByronGary/kubesentry/test/stress/internal/ks"
-	"github.com/ByronGary/kubesentry/test/stress/internal/out"
-	"github.com/ByronGary/kubesentry/test/stress/internal/plan"
-	"github.com/ByronGary/kubesentry/test/stress/internal/tricky"
-	"github.com/ByronGary/kubesentry/test/stress/internal/truth"
+	"github.com/ByronGary/kunion/test/stress/internal/ks"
+	"github.com/ByronGary/kunion/test/stress/internal/out"
+	"github.com/ByronGary/kunion/test/stress/internal/plan"
+	"github.com/ByronGary/kunion/test/stress/internal/tricky"
+	"github.com/ByronGary/kunion/test/stress/internal/truth"
 	"k8s.io/client-go/kubernetes"
 )
 
@@ -26,7 +26,7 @@ type AssocOptions struct {
 	Timeout time.Duration
 }
 
-// CallTiming is one kubesentry request made by the verifier.
+// CallTiming is one kunion request made by the verifier.
 type CallTiming struct {
 	Path    string  `json:"path"`
 	Ms      float64 `json:"ms"`
@@ -36,18 +36,18 @@ type CallTiming struct {
 	Started string  `json:"started"`
 }
 
-// CaseCheck is one expectation from expected.json, judged on truth and on kubesentry.
+// CaseCheck is one expectation from expected.json, judged on truth and on kunion.
 type CaseCheck struct {
-	Case       string `json:"case"`
-	Relation   string `json:"relation"`
-	From       string `json:"from"`
-	To         string `json:"to"`
-	Want       string `json:"want"`
-	Truth      string `json:"truth"`
-	TruthOK    bool   `json:"truthOK"`
-	Kubesentry string `json:"kubesentry"`
-	OK         bool   `json:"ok"`
-	Note       string `json:"note,omitempty"`
+	Case     string `json:"case"`
+	Relation string `json:"relation"`
+	From     string `json:"from"`
+	To       string `json:"to"`
+	Want     string `json:"want"`
+	Truth    string `json:"truth"`
+	TruthOK  bool   `json:"truthOK"`
+	KUnion   string `json:"kunion"`
+	OK       bool   `json:"ok"`
+	Note     string `json:"note,omitempty"`
 }
 
 // AssocResult is assoc.json.
@@ -93,7 +93,7 @@ func Assoc(ctx context.Context, cs kubernetes.Interface, o AssocOptions) (*Assoc
 		return err
 	}
 
-	// Truth is taken before and after kubesentry is queried; only what both
+	// Truth is taken before and after KUnion is queried; only what both
 	// snapshots agree on is required, and anything in either is accepted.
 	if err := tricky.EnsureTerminating(ctx, cs); err != nil {
 		out.Logf("verify: could not re-arm the terminating-endpoint case: %v", err)
@@ -282,12 +282,12 @@ func checkCases(t *truth.Truth, obs *Observed) []CaseCheck {
 					cc.Want = "no owner"
 					tv, ov := edgesInto(t.Relations[truth.PodOwner], ps), edgesInto(obs.Rel("map", truth.PodOwner), ps)
 					cc.Truth, cc.TruthOK = fmt.Sprintf("%d pods, %d owner edges", len(ps), tv), tv == 0 && len(ps) == e.Count
-					cc.Kubesentry, cc.OK = fmt.Sprintf("%d owner edges", ov), ov == 0
+					cc.KUnion, cc.OK = fmt.Sprintf("%d owner edges", ov), ov == 0
 				} else {
 					cc.Want = fmt.Sprintf("%d pods", e.Count)
 					tv, ov := edgesFrom(t.Relations[truth.PodOwner], e.From), edgesFrom(obs.Rel("map", truth.PodOwner), e.From)
 					cc.Truth, cc.TruthOK = fmt.Sprint(tv), tv == e.Count
-					cc.Kubesentry, cc.OK = fmt.Sprint(ov), ov == e.Count
+					cc.KUnion, cc.OK = fmt.Sprint(ov), ov == e.Count
 				}
 			case truth.ServicePods:
 				cc.Want = fmt.Sprintf("%d pods", e.Count)
@@ -298,7 +298,7 @@ func checkCases(t *truth.Truth, obs *Observed) []CaseCheck {
 					cc.Want = fmt.Sprintf("as the EndpointSlice: %d pods", tv)
 				}
 				cc.Truth, cc.TruthOK = fmt.Sprint(tv), tv == want
-				cc.Kubesentry, cc.OK = fmt.Sprint(ov), ov == want
+				cc.KUnion, cc.OK = fmt.Sprint(ov), ov == want
 				if eps := t.Endpoints[e.From]; len(eps) > 0 {
 					var ready, notReady, term int
 					for _, ep := range eps {
@@ -318,9 +318,9 @@ func checkCases(t *truth.Truth, obs *Observed) []CaseCheck {
 				tv := t.WorkloadPods[e.From]
 				ov, ok := obs.WorkloadPods[e.From]
 				cc.Truth, cc.TruthOK = fmt.Sprint(tv), tv == e.Count
-				cc.Kubesentry, cc.OK = fmt.Sprint(ov), ok && ov == e.Count
+				cc.KUnion, cc.OK = fmt.Sprint(ov), ok && ov == e.Count
 				if !ok {
-					cc.Kubesentry = "not listed"
+					cc.KUnion = "not listed"
 				}
 			case truth.PodNode:
 				ps := podsWith(strings.TrimPrefix(e.From, "Pod/"+c.Namespace+"/"))
@@ -328,33 +328,33 @@ func checkCases(t *truth.Truth, obs *Observed) []CaseCheck {
 				if e.To == "" {
 					cc.Want = "no node"
 					cc.Truth, cc.TruthOK = fmt.Sprintf("%d node edges", tv), tv == 0 && len(ps) > 0
-					cc.Kubesentry, cc.OK = fmt.Sprintf("%d node edges", ov), ov == 0
+					cc.KUnion, cc.OK = fmt.Sprintf("%d node edges", ov), ov == 0
 				} else {
 					cc.Want = "on " + e.To
 					cc.Truth, cc.TruthOK = fmt.Sprint(tv), tv > 0
-					cc.Kubesentry, cc.OK = fmt.Sprint(ov), ov > 0
+					cc.KUnion, cc.OK = fmt.Sprint(ov), ov > 0
 				}
 			case truth.PodPVC:
 				ps := podsWith(strings.TrimPrefix(e.From, "Pod/"+c.Namespace+"/"))
 				tv, ov := edgesOut(t.Relations[truth.PodPVC], ps, e.To), edgesOut(obs.Rel("map", truth.PodPVC), ps, e.To)
 				cc.Want = "mounts " + e.To
 				cc.Truth, cc.TruthOK = fmt.Sprint(tv), tv > 0
-				cc.Kubesentry, cc.OK = fmt.Sprint(ov), ov > 0
+				cc.KUnion, cc.OK = fmt.Sprint(ov), ov > 0
 			case truth.CronJobJob:
 				tv, ov := edgesFrom(t.Relations[truth.CronJobJob], e.From), edgesFrom(obs.Rel("map", truth.CronJobJob), e.From)
 				cc.Want = "at least 1 Job"
 				cc.Truth, cc.TruthOK = fmt.Sprint(tv), tv > 0
-				cc.Kubesentry, cc.OK = fmt.Sprint(ov), ov > 0
+				cc.KUnion, cc.OK = fmt.Sprint(ov), ov > 0
 			case truth.IngressService:
 				tv, ov := edgesFrom(t.Relations[truth.IngressService], e.From), edgesFrom(obs.Rel("map", truth.IngressService), e.From)
 				if e.To == "" {
 					cc.Want = "no backend edge"
 					cc.Truth, cc.TruthOK = fmt.Sprint(tv), tv == 0
-					cc.Kubesentry, cc.OK = fmt.Sprint(ov), ov == 0
+					cc.KUnion, cc.OK = fmt.Sprint(ov), ov == 0
 				} else {
 					cc.Want = "→ " + e.To
 					cc.Truth, cc.TruthOK = fmt.Sprint(tv), t.Relations[truth.IngressService][truth.Key(e.From, e.To)]
-					cc.Kubesentry, cc.OK = fmt.Sprint(ov), obs.Rel("map", truth.IngressService)[truth.Key(e.From, e.To)]
+					cc.KUnion, cc.OK = fmt.Sprint(ov), obs.Rel("map", truth.IngressService)[truth.Key(e.From, e.To)]
 				}
 			case "status":
 				ps := podsWith(strings.TrimPrefix(e.From, "Pod/"+c.Namespace+"/"))
@@ -371,7 +371,7 @@ func checkCases(t *truth.Truth, obs *Observed) []CaseCheck {
 				}
 				cc.Truth = strings.Join(tr, ",")
 				cc.TruthOK = len(ps) > 0 && strings.Contains(cc.Truth, e.To)
-				cc.Kubesentry = strings.Join(ks, ",")
+				cc.KUnion = strings.Join(ks, ",")
 				cc.OK = len(ps) > 0 && !anyOK
 			}
 			out = append(out, cc)

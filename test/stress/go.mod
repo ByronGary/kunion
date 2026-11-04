@@ -1,9 +1,9 @@
-module github.com/ByronGary/kubesentry/test/stress
+module github.com/ByronGary/kunion/test/stress
 
 go 1.26.0
 
 require (
-	github.com/ByronGary/kubesentry v0.0.0-00010101000000-000000000000
+	github.com/ByronGary/kunion v0.0.0-00010101000000-000000000000
 	k8s.io/api v0.36.5
 	k8s.io/apimachinery v0.36.5
 	k8s.io/client-go v0.36.5
@@ -57,4 +57,4 @@ require (
 )
 
 // cwfake (the CloudWatch Logs fake) is hosted in the cluster by `stress cwfake`.
-replace github.com/ByronGary/kubesentry => ../..
+replace github.com/ByronGary/kunion => ../..

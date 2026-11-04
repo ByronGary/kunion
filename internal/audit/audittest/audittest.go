@@ -9,7 +9,7 @@ import (
 	"sort"
 	"time"
 
-	"github.com/ByronGary/kubesentry/internal/audit"
+	"github.com/ByronGary/kunion/internal/audit"
 )
 
 // Base is the reference time random events are spread after.

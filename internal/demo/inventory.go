@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/ByronGary/kubesentry/internal/model"
+	"github.com/ByronGary/kunion/internal/model"
 )
 
 // workload builds a Deployment, StatefulSet or DaemonSet whose pods carry
@@ -236,9 +236,9 @@ func (c *Cluster) addInventory(now time.Time) {
 	// Owners on the namespace annotation, prod labelled production; kube-system
 	// has no owner.
 	owner := func(team string, routing ...string) map[string]string {
-		a := map[string]string{"kubesentry.io/owner": team}
+		a := map[string]string{"kunion.io/owner": team}
 		if len(routing) > 0 {
-			a["kubesentry.io/slack-channel"] = routing[0]
+			a["kunion.io/slack-channel"] = routing[0]
 		}
 		return a
 	}

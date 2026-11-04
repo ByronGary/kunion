@@ -6,7 +6,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/ByronGary/kubesentry/internal/procmon"
+	"github.com/ByronGary/kunion/internal/procmon"
 )
 
 const mebibyte = int64(1) << 20

@@ -88,8 +88,8 @@ func startSink(t *testing.T, o AlertmanagerOptions) (*Alertmanager, *counts) {
 // pins, with the bearer token.
 func TestAlertmanagerPostsPayload(t *testing.T) {
 	am := newFakeAM(t)
-	a, c := startSink(t, AlertmanagerOptions{URLs: []string{am.URL + "/"}, BearerToken: "s3cret", UserAgent: "kubesentry/test"})
-	h := newHarness(t, Options{ExternalURL: "https://kubesentry.example.com/", Cluster: "prod-eks"})
+	a, c := startSink(t, AlertmanagerOptions{URLs: []string{am.URL + "/"}, BearerToken: "s3cret", UserAgent: "kunion/test"})
+	h := newHarness(t, Options{ExternalURL: "https://kunion.example.com/", Cluster: "prod-eks"})
 	h.at(0)
 	_, alerts := h.at(10 * time.Minute)
 	a.Send(alerts)
@@ -100,7 +100,7 @@ func TestAlertmanagerPostsPayload(t *testing.T) {
 	}
 	r := reqs[0]
 	if r.Method != http.MethodPost || r.URL.Path != "/api/v2/alerts" || r.Header.Get("Content-Type") != "application/json" ||
-		r.Header.Get("Authorization") != "Bearer s3cret" || r.Header.Get("User-Agent") != "kubesentry/test" {
+		r.Header.Get("Authorization") != "Bearer s3cret" || r.Header.Get("User-Agent") != "kunion/test" {
 		t.Errorf("request %s %s %v", r.Method, r.URL.Path, r.Header)
 	}
 	var got []Alert

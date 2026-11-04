@@ -13,14 +13,14 @@ import (
 
 	"k8s.io/client-go/kubernetes"
 
-	"github.com/ByronGary/kubesentry/test/stress/internal/agents"
-	"github.com/ByronGary/kubesentry/test/stress/internal/conn"
-	"github.com/ByronGary/kubesentry/test/stress/internal/firehose"
-	"github.com/ByronGary/kubesentry/test/stress/internal/gen"
-	"github.com/ByronGary/kubesentry/test/stress/internal/hist"
-	"github.com/ByronGary/kubesentry/test/stress/internal/out"
-	"github.com/ByronGary/kubesentry/test/stress/internal/users"
-	"github.com/ByronGary/kubesentry/test/stress/internal/verify"
+	"github.com/ByronGary/kunion/test/stress/internal/agents"
+	"github.com/ByronGary/kunion/test/stress/internal/conn"
+	"github.com/ByronGary/kunion/test/stress/internal/firehose"
+	"github.com/ByronGary/kunion/test/stress/internal/gen"
+	"github.com/ByronGary/kunion/test/stress/internal/hist"
+	"github.com/ByronGary/kunion/test/stress/internal/out"
+	"github.com/ByronGary/kunion/test/stress/internal/users"
+	"github.com/ByronGary/kunion/test/stress/internal/verify"
 )
 
 // Step is one line of steps.tsv, written by hack/stress-run.sh.
@@ -79,30 +79,30 @@ type Usage struct {
 type StepReport struct {
 	Step
 	Seconds         float64          `json:"seconds"`
-	Usage           map[string]Usage `json:"usage"` // kubesentry, kube-apiserver, etcd, prometheus, kwok, controller-manager
-	KubesentryAPI   *APILoad         `json:"kubesentryAPI,omitempty"`
+	Usage           map[string]Usage `json:"usage"` // kunion, kube-apiserver, etcd, prometheus, kwok, controller-manager
+	KUnionAPI       *APILoad         `json:"kunionAPI,omitempty"`
 	APIServerRPS    Stat             `json:"apiserverRequestsPerSecond"`
 	HostAvailMinMiB float64          `json:"hostAvailableMinMiB"`
-	Restarts        int              `json:"kubesentryRestarts"` // restartCount delta; LastReason says whether OOMKilled
+	Restarts        int              `json:"kunionRestarts"` // restartCount delta; LastReason says whether OOMKilled
 }
 
 // Report is report.json.
 type Report struct {
-	Run           string                      `json:"run"`
-	Level         string                      `json:"level"`
-	Variant       string                      `json:"variant"`
-	Generated     time.Time                   `json:"generated"`
-	MemoryLimit   string                      `json:"kubesentryMemoryLimit"`
-	Steps         []StepReport                `json:"steps"`
-	Gen           *gen.Result                 `json:"gen,omitempty"`
-	Assoc         *verify.AssocResult         `json:"assoc,omitempty"`
-	Conn          *conn.Result                `json:"conn,omitempty"`
-	Users         map[string]*users.Result    `json:"users,omitempty"`
-	Audit         *firehose.Result            `json:"audit,omitempty"`
-	AuditExtra    map[string]*firehose.Result `json:"auditExtra,omitempty"` // e.g. audit-1Gi.json
-	Agents        map[string]*agents.Result   `json:"agents,omitempty"`
-	KubesentryMem []Point                     `json:"kubesentryMemMiB"`
-	OOMQuery      *OOMQuery                   `json:"oomQuery,omitempty"`
+	Run         string                      `json:"run"`
+	Level       string                      `json:"level"`
+	Variant     string                      `json:"variant"`
+	Generated   time.Time                   `json:"generated"`
+	MemoryLimit string                      `json:"kunionMemoryLimit"`
+	Steps       []StepReport                `json:"steps"`
+	Gen         *gen.Result                 `json:"gen,omitempty"`
+	Assoc       *verify.AssocResult         `json:"assoc,omitempty"`
+	Conn        *conn.Result                `json:"conn,omitempty"`
+	Users       map[string]*users.Result    `json:"users,omitempty"`
+	Audit       *firehose.Result            `json:"audit,omitempty"`
+	AuditExtra  map[string]*firehose.Result `json:"auditExtra,omitempty"` // e.g. audit-1Gi.json
+	Agents      map[string]*agents.Result   `json:"agents,omitempty"`
+	KUnionMem   []Point                     `json:"kunionMemMiB"`
+	OOMQuery    *OOMQuery                   `json:"oomQuery,omitempty"`
 	Extras
 	Errors []string `json:"errors,omitempty"`
 }
@@ -131,14 +131,14 @@ type Options struct {
 }
 
 var components = map[string]string{
-	"kubesentry":         `namespace="kubesentry",container="server"`,
+	"kunion":             `namespace="kunion",container="server"`,
 	"kube-apiserver":     `namespace="kube-system",container="kube-apiserver"`,
 	"etcd":               `namespace="kube-system",container="etcd"`,
 	"prometheus":         `namespace="monitoring",container="prometheus"`,
 	"kwok":               `namespace="kube-system",container="kwok-controller"`,
 	"controller-manager": `namespace="kube-system",container="kube-controller-manager"`,
 	"stress-load":        `namespace="stress-load"`,
-	"oauth2-proxy":       `namespace="kubesentry",container="oauth2-proxy"`,
+	"oauth2-proxy":       `namespace="kunion",container="oauth2-proxy"`,
 	"postgres":           `namespace="stress-pg",container="postgres"`,
 }
 
@@ -233,14 +233,14 @@ func Build(ctx context.Context, cs kubernetes.Interface, o Options) (*Report, er
 	} else {
 		r.Errors = append(r.Errors, err.Error())
 	}
-	for _, pt := range mem["kubesentry"] {
-		if len(r.KubesentryMem) == 0 || pt.T.Sub(r.KubesentryMem[len(r.KubesentryMem)-1].T) >= time.Minute {
-			r.KubesentryMem = append(r.KubesentryMem, pt)
+	for _, pt := range mem["kunion"] {
+		if len(r.KUnionMem) == 0 || pt.T.Sub(r.KUnionMem[len(r.KUnionMem)-1].T) >= time.Minute {
+			r.KUnionMem = append(r.KUnionMem, pt)
 		}
 	}
 	guard := readGuard(o.GuardCSV)
 	{
-		// Same query and step as kubesentry's findLeaks for window=24h.
+		// Same query and step as KUnion's findLeaks for window=24h.
 		oq := &OOMQuery{CapMB: 64}
 		b, ser, pts, err := p.RawSize(ctx, `max by (namespace, pod, container) (container_memory_working_set_bytes{container!="",container!="POD"})`, to, 24*time.Hour, 6*time.Minute)
 		oq.Bytes, oq.Series, oq.Points = b, ser, pts
@@ -277,7 +277,7 @@ func Build(ctx context.Context, cs kubernetes.Interface, o Options) (*Report, er
 	}
 	var loads map[string]*APILoad
 	if !o.SkipAudit && o.ControlPlane != "" {
-		loads, err = AuditLog(ctx, o.ControlPlane, "system:serviceaccount:kubesentry:kubesentry", windows)
+		loads, err = AuditLog(ctx, o.ControlPlane, "system:serviceaccount:kunion:kunion", windows)
 		if err != nil {
 			r.Errors = append(r.Errors, "audit log: "+err.Error())
 		}
@@ -293,15 +293,15 @@ func Build(ctx context.Context, cs kubernetes.Interface, o Options) (*Report, er
 			sr.Restarts = s.RestartsEnd
 		}
 		if loads != nil {
-			sr.KubesentryAPI = loads[keys[i]]
+			sr.KUnionAPI = loads[keys[i]]
 		}
 		sr.HostAvailMinMiB = guardMin(guard, s.Start, s.End)
 		if ps, ok := prevSteps[s.Name+"@"+s.Start.Format(time.RFC3339)]; ok {
-			if ps.Usage["kubesentry"].MemMiB.N > sr.Usage["kubesentry"].MemMiB.N {
+			if ps.Usage["kunion"].MemMiB.N > sr.Usage["kunion"].MemMiB.N {
 				sr.Usage, sr.APIServerRPS = ps.Usage, ps.APIServerRPS
 			}
-			if sr.KubesentryAPI == nil || (ps.KubesentryAPI != nil && ps.KubesentryAPI.Requests > sr.KubesentryAPI.Requests) {
-				sr.KubesentryAPI = ps.KubesentryAPI
+			if sr.KUnionAPI == nil || (ps.KUnionAPI != nil && ps.KUnionAPI.Requests > sr.KUnionAPI.Requests) {
+				sr.KUnionAPI = ps.KUnionAPI
 			}
 		}
 		r.Steps = append(r.Steps, sr)
@@ -380,7 +380,7 @@ func ms(v float64) string {
 // Markdown renders report.md.
 func (r *Report) Markdown() string {
 	var b strings.Builder
-	fmt.Fprintf(&b, "# Stress report: %s (%s, level %s)\n\nGenerated %s. kubesentry memory limit: %s.\n\n", r.Run, r.Variant, r.Level, r.Generated.Format(time.RFC3339), r.MemoryLimit)
+	fmt.Fprintf(&b, "# Stress report: %s (%s, level %s)\n\nGenerated %s. kunion memory limit: %s.\n\n", r.Run, r.Variant, r.Level, r.Generated.Format(time.RFC3339), r.MemoryLimit)
 	if g := r.Gen; g != nil {
 		fmt.Fprintf(&b, "## Cluster\n\n- Plan: %d fake nodes (%v), %d team + %d add-on namespaces, %d Deployments, %d StatefulSets, %d DaemonSets, %d Jobs, %d CronJobs, %d bare pods\n",
 			g.Plan.Nodes, g.Plan.NodesByPool, g.Plan.TeamNamespaces, g.Plan.AddonNamespaces, g.Plan.Deployments, g.Plan.StatefulSets, g.Plan.DaemonSets, g.Plan.Jobs, g.Plan.CronJobs, g.Plan.BarePods)
@@ -389,12 +389,12 @@ func (r *Report) Markdown() string {
 		fmt.Fprintf(&b, "- After settling: %d nodes (%d fake, %d ready), %d pods %v; generator: %d created, %d existed, %d failed; phases %v\n\n",
 			g.Settle.Nodes, g.Settle.FakeNodes, g.Settle.FakeNodesReady, g.Settle.Pods, g.Settle.PodsByPhase, g.Created, g.Existed, g.Failed, g.PhaseSeconds)
 	}
-	fmt.Fprintf(&b, "## Steps and resource use\n\n| Step | Status | Duration | kubesentry mem avg/max MiB | kubesentry CPU avg/max | restarts | last termination | kubesentry API req/s avg (peak min) | apiserver mem max MiB | apiserver CPU max | etcd mem max | Prometheus mem max | Postgres mem / CPU max | oauth2-proxy CPU max | host avail min MiB |\n|---|---|---:|---|---|---:|---|---|---:|---:|---:|---:|---|---:|---:|\n")
+	fmt.Fprintf(&b, "## Steps and resource use\n\n| Step | Status | Duration | kunion mem avg/max MiB | kunion CPU avg/max | restarts | last termination | kunion API req/s avg (peak min) | apiserver mem max MiB | apiserver CPU max | etcd mem max | Prometheus mem max | Postgres mem / CPU max | oauth2-proxy CPU max | host avail min MiB |\n|---|---|---:|---|---|---:|---|---|---:|---:|---:|---:|---|---:|---:|\n")
 	for _, s := range r.Steps {
-		k := s.Usage["kubesentry"]
+		k := s.Usage["kunion"]
 		api := "-"
-		if s.KubesentryAPI != nil {
-			api = fmt.Sprintf("%.2f (%.2f)", s.KubesentryAPI.PerSecond, s.KubesentryAPI.PeakPerSec)
+		if s.KUnionAPI != nil {
+			api = fmt.Sprintf("%.2f (%.2f)", s.KUnionAPI.PerSecond, s.KUnionAPI.PeakPerSec)
 		}
 		pg := "-"
 		if u := s.Usage["postgres"]; u.MemMiB.N > 0 {
@@ -406,7 +406,7 @@ func (r *Report) Markdown() string {
 			pg, s.Usage["oauth2-proxy"].CPU.Max, s.HostAvailMinMiB)
 	}
 	for _, s := range r.Steps {
-		if s.KubesentryAPI == nil || s.KubesentryAPI.Requests == 0 {
+		if s.KUnionAPI == nil || s.KUnionAPI.Requests == 0 {
 			continue
 		}
 		type kv struct {
@@ -414,7 +414,7 @@ func (r *Report) Markdown() string {
 			v int
 		}
 		var top []kv
-		for k, v := range s.KubesentryAPI.ByVerbRes {
+		for k, v := range s.KUnionAPI.ByVerbRes {
 			top = append(top, kv{k, v})
 		}
 		sort.Slice(top, func(i, j int) bool { return top[i].v > top[j].v })
@@ -425,11 +425,11 @@ func (r *Report) Markdown() string {
 		for _, t := range top {
 			parts = append(parts, fmt.Sprintf("%s %d", t.k, t.v))
 		}
-		fmt.Fprintf(&b, "\n- kubesentry → API server during **%s**: %d requests (%.2f/s, peak minute %.2f/s), codes %v, server time p50 %s p99 %s; top: %s",
-			s.Name, s.KubesentryAPI.Requests, s.KubesentryAPI.PerSecond, s.KubesentryAPI.PeakPerSec, s.KubesentryAPI.Codes,
-			ms(s.KubesentryAPI.ServerTimeMs.P50), ms(s.KubesentryAPI.ServerTimeMs.P99), strings.Join(parts, ", "))
-		if s.KubesentryAPI.Truncated {
-			fmt.Fprintf(&b, " (audit log rotated: oldest line %s)", s.KubesentryAPI.OldestSeen.Format(time.RFC3339))
+		fmt.Fprintf(&b, "\n- kunion → API server during **%s**: %d requests (%.2f/s, peak minute %.2f/s), codes %v, server time p50 %s p99 %s; top: %s",
+			s.Name, s.KUnionAPI.Requests, s.KUnionAPI.PerSecond, s.KUnionAPI.PeakPerSec, s.KUnionAPI.Codes,
+			ms(s.KUnionAPI.ServerTimeMs.P50), ms(s.KUnionAPI.ServerTimeMs.P99), strings.Join(parts, ", "))
+		if s.KUnionAPI.Truncated {
+			fmt.Fprintf(&b, " (audit log rotated: oldest line %s)", s.KUnionAPI.OldestSeen.Format(time.RFC3339))
 		}
 	}
 	b.WriteString("\n\n")
@@ -451,7 +451,7 @@ func (r *Report) Markdown() string {
 				pass++
 			}
 		}
-		fmt.Fprintf(&b, "\nTricky-case expectations kubesentry meets: %d/%d. Top mismatch categories:\n\n", pass, total)
+		fmt.Fprintf(&b, "\nTricky-case expectations KUnion meets: %d/%d. Top mismatch categories:\n\n", pass, total)
 		gs := append([]verify.Group(nil), a.Mismatches...)
 		sort.Slice(gs, func(i, j int) bool { return gs[i].Count > gs[j].Count })
 		for i, g := range gs {
@@ -463,7 +463,7 @@ func (r *Report) Markdown() string {
 		fmt.Fprintf(&b, "\nSee assoc.md for the full case table.\n\n")
 	}
 	if q := r.OOMQuery; q != nil {
-		fmt.Fprintf(&b, "## /oom and Prometheus\n\nThe range query behind /api/v1/oom?window=24h, run for the end of this run, returned %.1f MB (%d series, %d points, %.0f bytes/point; Prometheus keeps 6h here). With 24h of history (240 points per series) it would be about **%.0f MB** against kubesentry's %.0f MiB read cap.%s\n\n",
+		fmt.Fprintf(&b, "## /oom and Prometheus\n\nThe range query behind /api/v1/oom?window=24h, run for the end of this run, returned %.1f MB (%d series, %d points, %.0f bytes/point; Prometheus keeps 6h here). With 24h of history (240 points per series) it would be about **%.0f MB** against KUnion's %.0f MiB read cap.%s\n\n",
 			float64(q.Bytes)/1e6, q.Series, q.Points, q.BytesPerPoint, q.Projected24hMB, q.CapMB, map[bool]string{true: " Error: " + q.Error, false: ""}[q.Error != ""])
 	}
 	if c := r.Conn; c != nil {

@@ -18,7 +18,7 @@ import (
 // AlertsPath is Alertmanager's v2 endpoint for posting alerts.
 const AlertsPath = "/api/v2/alerts"
 
-// Delivery results, for kubesentry_alerts_sent_total{result}.
+// Delivery results, for kunion_alerts_sent_total{result}.
 const (
 	ResultSent    = "sent"    // Alertmanager took the alert
 	ResultFailed  = "failed"  // every attempt failed, or Alertmanager refused it

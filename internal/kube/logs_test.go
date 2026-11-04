@@ -19,7 +19,7 @@ import (
 	"k8s.io/client-go/kubernetes/fake"
 	k8stesting "k8s.io/client-go/testing"
 
-	"github.com/ByronGary/kubesentry/internal/incidents"
+	"github.com/ByronGary/kunion/internal/incidents"
 )
 
 var logBase = time.Date(2026, 10, 15, 12, 0, 0, 0, time.UTC)
@@ -312,7 +312,7 @@ func TestPodLogsLimitsAndErrors(t *testing.T) {
 		t.Errorf("pod cap: %d streams, truncated %v, warnings %v", n, res.Truncated, res.Warnings)
 	}
 
-	// kubesentry itself may not read logs: an error, not a warning.
+	// KUnion itself may not read logs: an error, not a warning.
 	f.logs["cp00"] = apierrors.NewForbidden(schema.GroupResource{Resource: "pods"}, "p00", errors.New("RBAC"))
 	if _, err := p.Logs(context.Background(), incidents.LogQuery{Namespace: "app", Pods: []string{"p00"}, From: logBase}); !apierrors.IsForbidden(err) {
 		t.Errorf("forbidden: %v", err)

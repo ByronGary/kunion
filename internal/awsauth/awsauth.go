@@ -1,6 +1,6 @@
 // Package awsauth signs HTTP requests with AWS Signature Version 4, so the
 // Prometheus client can query Amazon Managed Prometheus (AMP), and mints the
-// bearer tokens EKS accepts (eks.go), so kubesentry can sign in to an EKS
+// bearer tokens EKS accepts (eks.go), so KUnion can sign in to an EKS
 // cluster without the AWS CLI. It is the only package besides the CloudWatch
 // reader that imports the AWS SDK.
 //

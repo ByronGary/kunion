@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ByronGary/kubesentry/internal/investigate"
+	"github.com/ByronGary/kunion/internal/investigate"
 )
 
 var invBase = time.Date(2026, 10, 16, 9, 0, 0, 0, time.UTC)

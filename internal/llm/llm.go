@@ -31,8 +31,8 @@ import (
 	"github.com/anthropics/anthropic-sdk-go/packages/param"
 	"github.com/anthropics/anthropic-sdk-go/shared/constant"
 
-	"github.com/ByronGary/kubesentry/internal/investigate"
-	"github.com/ByronGary/kubesentry/internal/metrics"
+	"github.com/ByronGary/kunion/internal/investigate"
+	"github.com/ByronGary/kunion/internal/metrics"
 )
 
 // Providers, Bedrock APIs and fallback settings (docs/contracts.md "AI
@@ -98,7 +98,7 @@ type Config struct {
 	// HTTPClient sends the requests; nil uses a client whose transport
 	// honours HTTPS_PROXY and NO_PROXY.
 	HTTPClient *http.Client
-	// OnRequest counts every HTTP attempt (kubesentry_llm_requests_total);
+	// OnRequest counts every HTTP attempt (kunion_llm_requests_total);
 	// nil uses internal/metrics. code is the status, or "error".
 	OnRequest func(provider, code string)
 }

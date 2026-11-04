@@ -3,8 +3,8 @@ package report
 import (
 	"fmt"
 
-	"github.com/ByronGary/kubesentry/test/stress/internal/firehose"
-	"github.com/ByronGary/kubesentry/test/stress/internal/hist"
+	"github.com/ByronGary/kunion/test/stress/internal/firehose"
+	"github.com/ByronGary/kunion/test/stress/internal/hist"
 	"sort"
 	"strings"
 )
@@ -20,7 +20,7 @@ func Summary(title string, reps []*Report) string {
 		}
 		fmt.Fprintf(&b, "%s (%s, limit %s)", r.Run, r.Level, r.MemoryLimit)
 	}
-	b.WriteString("\n\n## Levels\n\n| Run | Fake nodes | Pods | Namespaces | Services | Deployments | kubesentry mem max MiB | restarts (OOMKilled) | apiserver mem max MiB | etcd mem max MiB | host avail min MiB |\n|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|\n")
+	b.WriteString("\n\n## Levels\n\n| Run | Fake nodes | Pods | Namespaces | Services | Deployments | kunion mem max MiB | restarts (OOMKilled) | apiserver mem max MiB | etcd mem max MiB | host avail min MiB |\n|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|\n")
 	for _, r := range reps {
 		nodes, pods, ns, svcs, deps := 0, 0, 0, 0, 0
 		if g := r.Gen; g != nil {
@@ -33,7 +33,7 @@ func Summary(title string, reps []*Report) string {
 		restarts := 0
 		reasons := map[string]bool{}
 		for _, s := range r.Steps {
-			kmax = max(kmax, s.Usage["kubesentry"].MemMiB.Max)
+			kmax = max(kmax, s.Usage["kunion"].MemMiB.Max)
 			amax = max(amax, s.Usage["kube-apiserver"].MemMiB.Max)
 			emax = max(emax, s.Usage["etcd"].MemMiB.Max)
 			if s.HostAvailMinMiB > 0 && (hmin == 0 || s.HostAvailMinMiB < hmin) {
@@ -85,7 +85,7 @@ func Summary(title string, reps []*Report) string {
 			if u.Aborted {
 				fmt.Fprintf(&b, "Aborted: %s.\n\n", u.Reason)
 			}
-			fmt.Fprintf(&b, "| Users | req/s | info | pods | diagnostics | processes | oom | workloads | nodes | map | security | audit-events | errors | timeouts | kubesentry API req/s |\n|---:|---:|---|---|---|---|---|---|---|---|---|---|---:|---:|---:|\n")
+			fmt.Fprintf(&b, "| Users | req/s | info | pods | diagnostics | processes | oom | workloads | nodes | map | security | audit-events | errors | timeouts | kunion API req/s |\n|---:|---:|---|---|---|---|---|---|---|---|---|---|---:|---:|---:|\n")
 			for _, s := range u.Stages {
 				fmt.Fprintf(&b, "| %d | %.1f |", s.Users, s.RPS)
 				for _, rn := range []string{"info", "pods", "diagnostics", "processes", "oom", "workloads", "nodes", "map", "security", "audit-events"} {
@@ -108,10 +108,10 @@ func Summary(title string, reps []*Report) string {
 				}
 				api := "-"
 				for _, st := range r.Steps {
-					if strings.HasPrefix(st.Name, n) && st.KubesentryAPI != nil && !s.Started.Before(st.Start) && !s.Started.After(st.End) {
+					if strings.HasPrefix(st.Name, n) && st.KUnionAPI != nil && !s.Started.Before(st.Start) && !s.Started.After(st.End) {
 						// per-stage rate from the per-minute counts
 						var cnt, mins int
-						for _, m := range st.KubesentryAPI.Minutes {
+						for _, m := range st.KUnionAPI.Minutes {
 							if !m.T.Before(s.Started) && m.T.Before(s.Started.Add(secs(s.Seconds))) {
 								cnt += m.N
 								mins++
@@ -157,7 +157,7 @@ func Summary(title string, reps []*Report) string {
 		}
 		fmt.Fprintf(&b, " %d/%d |\n", pass, len(r.Assoc.Cases))
 	}
-	b.WriteString("\n(workload-pods: share of workloads whose pod count is exact.)\n\n## Connectivity\n\n| Run | probes passed | by check | Prometheus via kubesentry | agents fresh |\n|---|---|---|---|---|\n")
+	b.WriteString("\n(workload-pods: share of workloads whose pod count is exact.)\n\n## Connectivity\n\n| Run | probes passed | by check | Prometheus via kunion | agents fresh |\n|---|---|---|---|---|\n")
 	for _, r := range reps {
 		if c := r.Conn; c != nil {
 			fmt.Fprintf(&b, "| %s | %d/%d | %v | metrics=%v oom=%v (%s) | %d/%d |\n", r.Run, c.Passed, c.Passed+c.Failed, c.ByCheck, c.Prometheus.InfoMetrics, c.Prometheus.OOMOK, ms(c.Prometheus.OOMMs), countAgents(c.Agents), len(c.Agents))

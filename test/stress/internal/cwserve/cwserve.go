@@ -1,4 +1,4 @@
-// Package cwserve hosts kubesentry's CloudWatch Logs fake (cwfake) in the
+// Package cwserve hosts KUnion's CloudWatch Logs fake (cwfake) in the
 // cluster and checks, against Postgres, that every event it serves was stored
 // exactly once.
 package cwserve
@@ -14,8 +14,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/ByronGary/kubesentry/internal/cloudwatch/cwfake"
-	"github.com/ByronGary/kubesentry/test/stress/internal/out"
+	"github.com/ByronGary/kunion/internal/cloudwatch/cwfake"
+	"github.com/ByronGary/kunion/test/stress/internal/out"
 )
 
 // Options describe the fake log group. The same options give the same events.
@@ -94,7 +94,7 @@ func Verify(ctx context.Context, o Options, kubeContext, pgNamespace, pgPod, sch
 	q := fmt.Sprintf(`COPY (SELECT audit_id, count(*), max(time) FROM %s.audit_events WHERE time >= '%s' AND time <= '%s' GROUP BY audit_id) TO STDOUT`,
 		schema, first.Format(time.RFC3339Nano), last.Add(time.Second).Format(time.RFC3339Nano))
 	cmd := exec.CommandContext(ctx, "kubectl", "--context", kubeContext, "-n", pgNamespace, "exec", pgPod, "--",
-		"psql", "-U", "kubesentry", "-d", "kubesentry", "-At", "-c", q)
+		"psql", "-U", "kunion", "-d", "kunion", "-At", "-c", q)
 	stdout, err := cmd.StdoutPipe()
 	if err != nil {
 		return nil, err
@@ -152,7 +152,7 @@ func Verify(ctx context.Context, o Options, kubeContext, pgNamespace, pgPod, sch
 		q2 := fmt.Sprintf(`COPY (SELECT DISTINCT audit_id FROM %s.audit_events WHERE time > '%s' AND time <= '%s') TO STDOUT`,
 			schema, f.Time(hi).Add(-time.Second).Format(time.RFC3339Nano), now.Add(time.Second).Format(time.RFC3339Nano))
 		out, err := exec.CommandContext(ctx, "kubectl", "--context", kubeContext, "-n", pgNamespace, "exec", pgPod, "--",
-			"psql", "-U", "kubesentry", "-d", "kubesentry", "-At", "-c", q2).Output()
+			"psql", "-U", "kunion", "-d", "kunion", "-At", "-c", q2).Output()
 		if err == nil {
 			recent := map[string]bool{}
 			for _, l := range strings.Split(string(out), "\n") {

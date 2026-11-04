@@ -19,7 +19,7 @@ var migrations embed.FS
 // clusters sharing a database do not contend.
 func lockKey(schema, name string) int64 {
 	h := fnv.New64a()
-	h.Write([]byte("kubesentry/" + schema + "/" + name))
+	h.Write([]byte("kunion/" + schema + "/" + name))
 	return int64(h.Sum64())
 }
 

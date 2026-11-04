@@ -110,7 +110,7 @@ type fakeCandidates map[string][]string
 func (f fakeCandidates) Namespaces(user string, _ []string, _ Capability) []string { return f[user] }
 
 // podCandidates proposes namespaces only for list pods, as an RBAC index
-// would for users whose roles grant nothing in kubesentry.io.
+// would for users whose roles grant nothing in kunion.io.
 type podCandidates map[string][]string
 
 func (f podCandidates) Namespaces(user string, _ []string, c Capability) []string {

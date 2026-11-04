@@ -6,7 +6,7 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/ByronGary/kubesentry/internal/model"
+	"github.com/ByronGary/kunion/internal/model"
 )
 
 // PodMemory returns the working-set memory history for the containers of a

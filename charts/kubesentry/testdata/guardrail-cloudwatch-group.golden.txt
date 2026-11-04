@@ -1,3 +1,0 @@
-Error: execution error at (kubesentry/templates/deployment.yaml:1:4): kubesentry: audit.sources.cloudwatch.enabled needs eks.clusterName (log group /aws/eks/<name>/cluster) or an explicit audit.sources.cloudwatch.logGroup.
-
-Use --debug flag to render out invalid YAML

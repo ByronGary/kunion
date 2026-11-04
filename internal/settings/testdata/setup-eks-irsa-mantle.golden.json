@@ -4,7 +4,7 @@
     {
       "id": "irsa",
       "title": "EKS: IRSA",
-      "summary": "No keys: kubesentry's service account assumes an IAM role through the cluster's OIDC provider, and reaches Bedrock through a VPC endpoint.",
+      "summary": "No keys: KUnion's service account assumes an IAM role through the cluster's OIDC provider, and reaches Bedrock through a VPC endpoint.",
       "steps": [
         {
           "title": "Enable model access",
@@ -19,13 +19,13 @@
         {
           "title": "Endpoint security group",
           "text": "Allow HTTPS (TCP 443) into the endpoint from the nodes (or from the pods' security group with security groups for pods).",
-          "code": "aws ec2 create-security-group --region us-east-1 --vpc-id <VPC_ID> \\\n  --group-name kubesentry-bedrock-endpoint --description 'Bedrock endpoint for kubesentry'\naws ec2 authorize-security-group-ingress --region us-east-1 --group-id <ENDPOINT_SG_ID> \\\n  --protocol tcp --port 443 --source-group <NODE_SG_ID>",
+          "code": "aws ec2 create-security-group --region us-east-1 --vpc-id <VPC_ID> \\\n  --group-name kunion-bedrock-endpoint --description 'Bedrock endpoint for kunion'\naws ec2 authorize-security-group-ingress --region us-east-1 --group-id <ENDPOINT_SG_ID> \\\n  --protocol tcp --port 443 --source-group <NODE_SG_ID>",
           "lang": "shell"
         },
         {
           "title": "Endpoint policy",
-          "text": "Only kubesentry's role, only the inference action and the models. Save it as endpoint-policy.json.",
-          "code": "{\n  \"Version\": \"2012-10-17\",\n  \"Statement\": [\n    {\n      \"Sid\": \"KubesentryInvestigatorBedrockMantle\",\n      \"Effect\": \"Allow\",\n      \"Principal\": {\n        \"AWS\": \"arn:aws:iam::111122223333:role/kubesentry\"\n      },\n      \"Action\": [\n        \"bedrock-mantle:CreateInference\"\n      ],\n      \"Resource\": \"arn:aws:bedrock-mantle:us-east-1:111122223333:project/*\",\n      \"Condition\": {\n        \"StringLike\": {\n          \"bedrock-mantle:Model\": [\n            \"anthropic.claude-opus-5-5\",\n            \"anthropic.claude-opus-5\"\n          ]\n        }\n      }\n    }\n  ]\n}",
+          "text": "Only KUnion's role, only the inference action and the models. Save it as endpoint-policy.json.",
+          "code": "{\n  \"Version\": \"2012-10-17\",\n  \"Statement\": [\n    {\n      \"Sid\": \"KUnionInvestigatorBedrockMantle\",\n      \"Effect\": \"Allow\",\n      \"Principal\": {\n        \"AWS\": \"arn:aws:iam::111122223333:role/kunion\"\n      },\n      \"Action\": [\n        \"bedrock-mantle:CreateInference\"\n      ],\n      \"Resource\": \"arn:aws:bedrock-mantle:us-east-1:111122223333:project/*\",\n      \"Condition\": {\n        \"StringLike\": {\n          \"bedrock-mantle:Model\": [\n            \"anthropic.claude-opus-5-5\",\n            \"anthropic.claude-opus-5\"\n          ]\n        }\n      }\n    }\n  ]\n}",
           "lang": "json"
         },
         {
@@ -36,44 +36,44 @@
         },
         {
           "title": "Role policy",
-          "text": "kubesentry's role needs bedrock-mantle:CreateInference on the account's Mantle projects (Bedrock API: mantle). Save it as investigator-policy.json.",
-          "code": "{\n  \"Version\": \"2012-10-17\",\n  \"Statement\": [\n    {\n      \"Sid\": \"KubesentryInvestigatorBedrockMantle\",\n      \"Effect\": \"Allow\",\n      \"Action\": [\n        \"bedrock-mantle:CreateInference\"\n      ],\n      \"Resource\": \"arn:aws:bedrock-mantle:us-east-1:111122223333:project/*\",\n      \"Condition\": {\n        \"StringLike\": {\n          \"bedrock-mantle:Model\": [\n            \"anthropic.claude-opus-5-5\",\n            \"anthropic.claude-opus-5\"\n          ]\n        }\n      }\n    }\n  ]\n}",
+          "text": "KUnion's role needs bedrock-mantle:CreateInference on the account's Mantle projects (Bedrock API: mantle). Save it as investigator-policy.json.",
+          "code": "{\n  \"Version\": \"2012-10-17\",\n  \"Statement\": [\n    {\n      \"Sid\": \"KUnionInvestigatorBedrockMantle\",\n      \"Effect\": \"Allow\",\n      \"Action\": [\n        \"bedrock-mantle:CreateInference\"\n      ],\n      \"Resource\": \"arn:aws:bedrock-mantle:us-east-1:111122223333:project/*\",\n      \"Condition\": {\n        \"StringLike\": {\n          \"bedrock-mantle:Model\": [\n            \"anthropic.claude-opus-5-5\",\n            \"anthropic.claude-opus-5\"\n          ]\n        }\n      }\n    }\n  ]\n}",
           "lang": "json"
         },
         {
           "title": "The cluster's OIDC issuer",
-          "text": "IRSA trusts the cluster's OIDC provider. kubesentry does not know it: look it up, and replace <OIDC_ISSUER> below with it (without https://). Create the IAM OIDC provider once per cluster if it does not exist (eksctl utils associate-iam-oidc-provider).",
+          "text": "IRSA trusts the cluster's OIDC provider. KUnion does not know it: look it up, and replace <OIDC_ISSUER> below with it (without https://). Create the IAM OIDC provider once per cluster if it does not exist (eksctl utils associate-iam-oidc-provider).",
           "code": "aws eks describe-cluster --name prod-eks --region us-east-1 \\\n  --query cluster.identity.oidc.issuer --output text",
           "lang": "shell"
         },
         {
           "title": "Trust policy (IRSA)",
-          "text": "Only kubesentry's service account kubesentry/kubesentry may assume the role. Save it as trust-irsa.json.",
-          "code": "{\n  \"Version\": \"2012-10-17\",\n  \"Statement\": [\n    {\n      \"Effect\": \"Allow\",\n      \"Principal\": {\n        \"Federated\": \"arn:aws:iam::111122223333:oidc-provider/<OIDC_ISSUER>\"\n      },\n      \"Action\": \"sts:AssumeRoleWithWebIdentity\",\n      \"Condition\": {\n        \"StringEquals\": {\n          \"<OIDC_ISSUER>:aud\": \"sts.amazonaws.com\",\n          \"<OIDC_ISSUER>:sub\": \"system:serviceaccount:kubesentry:kubesentry\"\n        }\n      }\n    }\n  ]\n}",
+          "text": "Only KUnion's service account kunion/kunion may assume the role. Save it as trust-irsa.json.",
+          "code": "{\n  \"Version\": \"2012-10-17\",\n  \"Statement\": [\n    {\n      \"Effect\": \"Allow\",\n      \"Principal\": {\n        \"Federated\": \"arn:aws:iam::111122223333:oidc-provider/<OIDC_ISSUER>\"\n      },\n      \"Action\": \"sts:AssumeRoleWithWebIdentity\",\n      \"Condition\": {\n        \"StringEquals\": {\n          \"<OIDC_ISSUER>:aud\": \"sts.amazonaws.com\",\n          \"<OIDC_ISSUER>:sub\": \"system:serviceaccount:kunion:kunion\"\n        }\n      }\n    }\n  ]\n}",
           "lang": "json"
         },
         {
           "title": "Create the role",
           "text": "Create the role with the trust policy and attach the inference policy.",
-          "code": "aws iam create-role --role-name kubesentry \\\n  --assume-role-policy-document file://trust-irsa.json\naws iam put-role-policy --role-name kubesentry --policy-name kubesentry-investigator \\\n  --policy-document file://investigator-policy.json",
+          "code": "aws iam create-role --role-name kunion \\\n  --assume-role-policy-document file://trust-irsa.json\naws iam put-role-policy --role-name kunion --policy-name kunion-investigator \\\n  --policy-document file://investigator-policy.json",
           "lang": "shell"
         },
         {
           "title": "Helm values",
-          "text": "Annotate kubesentry's service account with the role.",
-          "code": "serviceAccount:\n  annotations:\n    eks.amazonaws.com/role-arn: arn:aws:iam::111122223333:role/kubesentry\nincidents:\n  enabled: true\n  investigator:\n    provider: bedrock\n    bedrockAPI: mantle\n    region: us-east-1\n    # enabled: true and acknowledgeDataEgress: true here, or turn it on in Settings\n    # settings: locked   # GitOps: Helm is the only source, the Settings page is read-only\n",
+          "text": "Annotate KUnion's service account with the role.",
+          "code": "serviceAccount:\n  annotations:\n    eks.amazonaws.com/role-arn: arn:aws:iam::111122223333:role/kunion\nincidents:\n  enabled: true\n  investigator:\n    provider: bedrock\n    bedrockAPI: mantle\n    region: us-east-1\n    # enabled: true and acknowledgeDataEgress: true here, or turn it on in Settings\n    # settings: locked   # GitOps: Helm is the only source, the Settings page is read-only\n",
           "lang": "yaml"
         },
         {
           "title": "Test the connection",
-          "text": "Restart kubesentry so its pods pick up the role (kubectl -n kubesentry rollout restart deployment), then press Test connection above: it shows the role kubesentry runs as and sends a one-token request to the model. Turn the investigator on when it passes."
+          "text": "Restart kunion so its pods pick up the role (kubectl -n kunion rollout restart deployment), then press Test connection above: it shows the role KUnion runs as and sends a one-token request to the model. Turn the investigator on when it passes."
         }
       ]
     },
     {
       "id": "pod-identity",
       "title": "EKS: Pod Identity",
-      "summary": "No keys: an EKS Pod Identity association gives kubesentry's service account an IAM role; Bedrock through a VPC endpoint.",
+      "summary": "No keys: an EKS Pod Identity association gives KUnion's service account an IAM role; Bedrock through a VPC endpoint.",
       "steps": [
         {
           "title": "Enable model access",
@@ -88,13 +88,13 @@
         {
           "title": "Endpoint security group",
           "text": "Allow HTTPS (TCP 443) into the endpoint from the nodes (or from the pods' security group with security groups for pods).",
-          "code": "aws ec2 create-security-group --region us-east-1 --vpc-id <VPC_ID> \\\n  --group-name kubesentry-bedrock-endpoint --description 'Bedrock endpoint for kubesentry'\naws ec2 authorize-security-group-ingress --region us-east-1 --group-id <ENDPOINT_SG_ID> \\\n  --protocol tcp --port 443 --source-group <NODE_SG_ID>",
+          "code": "aws ec2 create-security-group --region us-east-1 --vpc-id <VPC_ID> \\\n  --group-name kunion-bedrock-endpoint --description 'Bedrock endpoint for kunion'\naws ec2 authorize-security-group-ingress --region us-east-1 --group-id <ENDPOINT_SG_ID> \\\n  --protocol tcp --port 443 --source-group <NODE_SG_ID>",
           "lang": "shell"
         },
         {
           "title": "Endpoint policy",
-          "text": "Only kubesentry's role, only the inference action and the models. Save it as endpoint-policy.json.",
-          "code": "{\n  \"Version\": \"2012-10-17\",\n  \"Statement\": [\n    {\n      \"Sid\": \"KubesentryInvestigatorBedrockMantle\",\n      \"Effect\": \"Allow\",\n      \"Principal\": {\n        \"AWS\": \"arn:aws:iam::111122223333:role/kubesentry\"\n      },\n      \"Action\": [\n        \"bedrock-mantle:CreateInference\"\n      ],\n      \"Resource\": \"arn:aws:bedrock-mantle:us-east-1:111122223333:project/*\",\n      \"Condition\": {\n        \"StringLike\": {\n          \"bedrock-mantle:Model\": [\n            \"anthropic.claude-opus-5-5\",\n            \"anthropic.claude-opus-5\"\n          ]\n        }\n      }\n    }\n  ]\n}",
+          "text": "Only KUnion's role, only the inference action and the models. Save it as endpoint-policy.json.",
+          "code": "{\n  \"Version\": \"2012-10-17\",\n  \"Statement\": [\n    {\n      \"Sid\": \"KUnionInvestigatorBedrockMantle\",\n      \"Effect\": \"Allow\",\n      \"Principal\": {\n        \"AWS\": \"arn:aws:iam::111122223333:role/kunion\"\n      },\n      \"Action\": [\n        \"bedrock-mantle:CreateInference\"\n      ],\n      \"Resource\": \"arn:aws:bedrock-mantle:us-east-1:111122223333:project/*\",\n      \"Condition\": {\n        \"StringLike\": {\n          \"bedrock-mantle:Model\": [\n            \"anthropic.claude-opus-5-5\",\n            \"anthropic.claude-opus-5\"\n          ]\n        }\n      }\n    }\n  ]\n}",
           "lang": "json"
         },
         {
@@ -105,8 +105,8 @@
         },
         {
           "title": "Role policy",
-          "text": "kubesentry's role needs bedrock-mantle:CreateInference on the account's Mantle projects (Bedrock API: mantle). Save it as investigator-policy.json.",
-          "code": "{\n  \"Version\": \"2012-10-17\",\n  \"Statement\": [\n    {\n      \"Sid\": \"KubesentryInvestigatorBedrockMantle\",\n      \"Effect\": \"Allow\",\n      \"Action\": [\n        \"bedrock-mantle:CreateInference\"\n      ],\n      \"Resource\": \"arn:aws:bedrock-mantle:us-east-1:111122223333:project/*\",\n      \"Condition\": {\n        \"StringLike\": {\n          \"bedrock-mantle:Model\": [\n            \"anthropic.claude-opus-5-5\",\n            \"anthropic.claude-opus-5\"\n          ]\n        }\n      }\n    }\n  ]\n}",
+          "text": "KUnion's role needs bedrock-mantle:CreateInference on the account's Mantle projects (Bedrock API: mantle). Save it as investigator-policy.json.",
+          "code": "{\n  \"Version\": \"2012-10-17\",\n  \"Statement\": [\n    {\n      \"Sid\": \"KUnionInvestigatorBedrockMantle\",\n      \"Effect\": \"Allow\",\n      \"Action\": [\n        \"bedrock-mantle:CreateInference\"\n      ],\n      \"Resource\": \"arn:aws:bedrock-mantle:us-east-1:111122223333:project/*\",\n      \"Condition\": {\n        \"StringLike\": {\n          \"bedrock-mantle:Model\": [\n            \"anthropic.claude-opus-5-5\",\n            \"anthropic.claude-opus-5\"\n          ]\n        }\n      }\n    }\n  ]\n}",
           "lang": "json"
         },
         {
@@ -118,13 +118,13 @@
         {
           "title": "Create the role",
           "text": "Create the role with the trust policy and attach the inference policy.",
-          "code": "aws iam create-role --role-name kubesentry \\\n  --assume-role-policy-document file://trust-pod-identity.json\naws iam put-role-policy --role-name kubesentry --policy-name kubesentry-investigator \\\n  --policy-document file://investigator-policy.json",
+          "code": "aws iam create-role --role-name kunion \\\n  --assume-role-policy-document file://trust-pod-identity.json\naws iam put-role-policy --role-name kunion --policy-name kunion-investigator \\\n  --policy-document file://investigator-policy.json",
           "lang": "shell"
         },
         {
-          "title": "Associate the role with kubesentry's service account",
+          "title": "Associate the role with KUnion's service account",
           "text": "Needs the Amazon EKS Pod Identity Agent add-on (and, in private clusters, the com.amazonaws.us-east-1.eks-auth endpoint). No annotation is needed.",
-          "code": "aws eks create-pod-identity-association --region us-east-1 --cluster-name prod-eks \\\n  --namespace kubesentry --service-account kubesentry \\\n  --role-arn arn:aws:iam::111122223333:role/kubesentry",
+          "code": "aws eks create-pod-identity-association --region us-east-1 --cluster-name prod-eks \\\n  --namespace kunion --service-account kunion \\\n  --role-arn arn:aws:iam::111122223333:role/kunion",
           "lang": "shell"
         },
         {
@@ -135,7 +135,7 @@
         },
         {
           "title": "Test the connection",
-          "text": "Restart kubesentry so its pods pick up the role (kubectl -n kubesentry rollout restart deployment), then press Test connection above: it shows the role kubesentry runs as and sends a one-token request to the model. Turn the investigator on when it passes."
+          "text": "Restart kunion so its pods pick up the role (kubectl -n kunion rollout restart deployment), then press Test connection above: it shows the role KUnion runs as and sends a one-token request to the model. Turn the investigator on when it passes."
         }
       ]
     },
@@ -150,8 +150,8 @@
         },
         {
           "title": "Grant your identity the inference action",
-          "text": "From a laptop kubesentry calls Bedrock as you: add this statement to your IAM Identity Center permission set (or the role your profile assumes).",
-          "code": "{\n  \"Version\": \"2012-10-17\",\n  \"Statement\": [\n    {\n      \"Sid\": \"KubesentryInvestigatorBedrockMantle\",\n      \"Effect\": \"Allow\",\n      \"Action\": [\n        \"bedrock-mantle:CreateInference\"\n      ],\n      \"Resource\": \"arn:aws:bedrock-mantle:us-east-1:111122223333:project/*\",\n      \"Condition\": {\n        \"StringLike\": {\n          \"bedrock-mantle:Model\": [\n            \"anthropic.claude-opus-5-5\",\n            \"anthropic.claude-opus-5\"\n          ]\n        }\n      }\n    }\n  ]\n}",
+          "text": "From a laptop KUnion calls Bedrock as you: add this statement to your IAM Identity Center permission set (or the role your profile assumes).",
+          "code": "{\n  \"Version\": \"2012-10-17\",\n  \"Statement\": [\n    {\n      \"Sid\": \"KUnionInvestigatorBedrockMantle\",\n      \"Effect\": \"Allow\",\n      \"Action\": [\n        \"bedrock-mantle:CreateInference\"\n      ],\n      \"Resource\": \"arn:aws:bedrock-mantle:us-east-1:111122223333:project/*\",\n      \"Condition\": {\n        \"StringLike\": {\n          \"bedrock-mantle:Model\": [\n            \"anthropic.claude-opus-5-5\",\n            \"anthropic.claude-opus-5\"\n          ]\n        }\n      }\n    }\n  ]\n}",
           "lang": "json"
         },
         {
@@ -161,26 +161,26 @@
           "lang": "shell"
         },
         {
-          "title": "Run kubesentry",
+          "title": "Run kunion",
           "text": "Remote mode, with incidents on; then turn the investigator on in Settings, or with flags.",
-          "code": "kubesentry -kube-context <KUBE_CONTEXT> -incidents -aws-region us-east-1 \\\n  -investigator-bedrock-api mantle",
+          "code": "kunion -kube-context <KUBE_CONTEXT> -incidents -aws-region us-east-1 \\\n  -investigator-bedrock-api mantle",
           "lang": "shell"
         },
         {
           "title": "Other clusters: a Kubernetes Secret",
-          "text": "In a cluster outside AWS there is no pod role. Prefer short-lived credentials (IAM Roles Anywhere); otherwise put a dedicated, least-privilege user's keys in a Secret you manage and rotate. kubesentry never stores them: the chart mounts them as environment variables.",
-          "code": "kubectl -n kubesentry create secret generic kubesentry-aws \\\n  --from-literal=AWS_ACCESS_KEY_ID=\"$AWS_ACCESS_KEY_ID\" \\\n  --from-literal=AWS_SECRET_ACCESS_KEY=\"$AWS_SECRET_ACCESS_KEY\"",
+          "text": "In a cluster outside AWS there is no pod role. Prefer short-lived credentials (IAM Roles Anywhere); otherwise put a dedicated, least-privilege user's keys in a Secret you manage and rotate. KUnion never stores them: the chart mounts them as environment variables.",
+          "code": "kubectl -n kunion create secret generic kunion-aws \\\n  --from-literal=AWS_ACCESS_KEY_ID=\"$AWS_ACCESS_KEY_ID\" \\\n  --from-literal=AWS_SECRET_ACCESS_KEY=\"$AWS_SECRET_ACCESS_KEY\"",
           "lang": "shell"
         },
         {
           "title": "Helm values for the Secret",
           "text": "The server reads the keys from its environment.",
-          "code": "extraEnv:\n  - name: AWS_ACCESS_KEY_ID\n    valueFrom:\n      secretKeyRef: {name: kubesentry-aws, key: AWS_ACCESS_KEY_ID}\n  - name: AWS_SECRET_ACCESS_KEY\n    valueFrom:\n      secretKeyRef: {name: kubesentry-aws, key: AWS_SECRET_ACCESS_KEY}\nincidents:\n  enabled: true\n  investigator:\n    provider: bedrock\n    bedrockAPI: mantle\n    region: us-east-1\n    # enabled: true and acknowledgeDataEgress: true here, or turn it on in Settings\n    # settings: locked   # GitOps: Helm is the only source, the Settings page is read-only\n",
+          "code": "extraEnv:\n  - name: AWS_ACCESS_KEY_ID\n    valueFrom:\n      secretKeyRef: {name: kunion-aws, key: AWS_ACCESS_KEY_ID}\n  - name: AWS_SECRET_ACCESS_KEY\n    valueFrom:\n      secretKeyRef: {name: kunion-aws, key: AWS_SECRET_ACCESS_KEY}\nincidents:\n  enabled: true\n  investigator:\n    provider: bedrock\n    bedrockAPI: mantle\n    region: us-east-1\n    # enabled: true and acknowledgeDataEgress: true here, or turn it on in Settings\n    # settings: locked   # GitOps: Helm is the only source, the Settings page is read-only\n",
           "lang": "yaml"
         },
         {
           "title": "Test the connection",
-          "text": "Press Test connection above: it shows the identity kubesentry runs as and sends a one-token request to the model."
+          "text": "Press Test connection above: it shows the identity KUnion runs as and sends a one-token request to the model."
         }
       ]
     },
@@ -191,14 +191,14 @@
       "steps": [
         {
           "title": "Create the Secret",
-          "text": "The key comes only from the ANTHROPIC_API_KEY environment variable, set from a Kubernetes Secret: kubesentry never stores it and the Settings page never takes it. ANTHROPIC_API_KEY is not set in this server's environment yet.",
-          "code": "kubectl -n kubesentry create secret generic kubesentry-anthropic \\\n  --from-literal=api-key=\"$ANTHROPIC_API_KEY\"",
+          "text": "The key comes only from the ANTHROPIC_API_KEY environment variable, set from a Kubernetes Secret: KUnion never stores it and the Settings page never takes it. ANTHROPIC_API_KEY is not set in this server's environment yet.",
+          "code": "kubectl -n kunion create secret generic kunion-anthropic \\\n  --from-literal=api-key=\"$ANTHROPIC_API_KEY\"",
           "lang": "shell"
         },
         {
           "title": "Helm values",
-          "text": "The chart sets ANTHROPIC_API_KEY from the Secret. Restart kubesentry after the first install of the Secret.",
-          "code": "incidents:\n  enabled: true\n  investigator:\n    provider: anthropic\n    existingSecret: kubesentry-anthropic\n    # apiKeyKey: api-key\n",
+          "text": "The chart sets ANTHROPIC_API_KEY from the Secret. Restart kunion after the first install of the Secret.",
+          "code": "incidents:\n  enabled: true\n  investigator:\n    provider: anthropic\n    existingSecret: kunion-anthropic\n    # apiKeyKey: api-key\n",
           "lang": "yaml"
         },
         {

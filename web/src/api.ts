@@ -11,7 +11,7 @@ import {
   type AuthSource,
 } from './auth'
 
-const TOKEN_KEY = 'kubesentry.token'
+const TOKEN_KEY = 'kunion.token'
 
 /**
  * What a 401 means for the screen: `token` shows the token prompt; `reload`
@@ -106,7 +106,7 @@ async function request<T>(method: 'GET' | 'POST' | 'PUT', path: string, body: un
   })
   if (res.type === 'opaqueredirect') {
     if (authSource === 'proxy') throw unauthorized('Your sign-in expired.')
-    throw new ApiError(0, 'The server redirected the request; a proxy in front of kubesentry may need you to sign in.')
+    throw new ApiError(0, 'The server redirected the request; a proxy in front of KUnion may need you to sign in.')
   }
   if (!res.ok) {
     let msg = res.statusText
@@ -140,7 +140,7 @@ export async function apiBlob(path: string, signal?: AbortSignal): Promise<{ blo
   const res = await fetch(path, { method: 'GET', signal, headers, credentials: 'same-origin', redirect: 'manual' })
   if (res.type === 'opaqueredirect') {
     if (authSource === 'proxy') throw unauthorized('Your sign-in expired.')
-    throw new ApiError(0, 'The server redirected the request; a proxy in front of kubesentry may need you to sign in.')
+    throw new ApiError(0, 'The server redirected the request; a proxy in front of KUnion may need you to sign in.')
   }
   if (!res.ok) {
     let msg = res.statusText

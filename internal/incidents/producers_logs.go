@@ -6,7 +6,7 @@ import (
 	"sort"
 	"time"
 
-	"github.com/ByronGary/kubesentry/internal/model"
+	"github.com/ByronGary/kunion/internal/model"
 )
 
 // LogErrors counts error lines in the logs of open incidents and reports

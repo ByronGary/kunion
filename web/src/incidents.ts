@@ -117,7 +117,7 @@ export function typeChips(inc: Pick<Incident, 'types' | 'counts'>): TypeChip[] {
 
 // ---- Tags ----
 
-export const TAG_APP = 'kubesentry.io/app'
+export const TAG_APP = 'kunion.io/app'
 export const TAG_SERVICE = 'service'
 export const TAG_INGRESS = 'ingress'
 

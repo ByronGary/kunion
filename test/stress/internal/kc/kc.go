@@ -20,9 +20,9 @@ import (
 
 // StressLabel marks every object the harness creates so it can be deleted.
 const (
-	StressLabel = "kubesentry.io/stress"
+	StressLabel = "kunion.io/stress"
 	// LoadLabel marks load-generator Jobs and Deployments; the guard deletes them.
-	LoadLabel = "kubesentry.io/stress-load"
+	LoadLabel = "kunion.io/stress-load"
 )
 
 // Flags are the connection flags every subcommand shares.
@@ -36,7 +36,7 @@ type Flags struct {
 // Register adds the connection flags to fs.
 func (f *Flags) Register(fs *flag.FlagSet, qps float64, burst int) {
 	fs.StringVar(&f.Kubeconfig, "kubeconfig", "", "kubeconfig path (default: in-cluster, then $KUBECONFIG, then ~/.kube/config)")
-	fs.StringVar(&f.Context, "context", "kind-kubesentry", "kubeconfig context (ignored in-cluster)")
+	fs.StringVar(&f.Context, "context", "kind-kunion", "kubeconfig context (ignored in-cluster)")
 	fs.Float64Var(&f.QPS, "qps", qps, "client-go QPS")
 	fs.IntVar(&f.Burst, "burst", burst, "client-go burst")
 }
@@ -58,7 +58,7 @@ func (f *Flags) Connect() (*Clients, error) {
 	rest.SetDefaultWarningHandler(rest.NoWarnings{})
 	cfg.QPS = float32(f.QPS)
 	cfg.Burst = f.Burst
-	cfg.UserAgent = "kubesentry-stress"
+	cfg.UserAgent = "kunion-stress"
 	cfg.Timeout = 5 * time.Minute
 	cs, err := kubernetes.NewForConfig(cfg)
 	if err != nil {

@@ -4,7 +4,7 @@
   "description": "The platform signals from examples/monitoring-eks.yaml: alerting pipeline, API server and etcd, nodes, workloads and cert-manager.",
   "tags": [
     "eks",
-    "kubesentry"
+    "kunion"
   ],
   "editable": true,
   "graphTooltip": 1,
@@ -787,7 +787,7 @@
     {
       "type": "timeseries",
       "title": "API Priority and Fairness rejections",
-      "description": "Requests the API server answered 429 because their priority level's queues were full. kubesentry has its own flow schema when its chart sets apf.enabled.",
+      "description": "Requests the API server answered 429 because their priority level's queues were full. KUnion has its own flow schema when its chart sets apf.enabled.",
       "id": 14,
       "datasource": {
         "type": "prometheus",

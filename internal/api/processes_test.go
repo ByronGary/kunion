@@ -8,8 +8,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ByronGary/kubesentry/internal/model"
-	"github.com/ByronGary/kubesentry/internal/procmon"
+	"github.com/ByronGary/kunion/internal/model"
+	"github.com/ByronGary/kunion/internal/procmon"
 )
 
 const cid = "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"

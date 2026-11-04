@@ -7,8 +7,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ByronGary/kubesentry/internal/auth"
-	"github.com/ByronGary/kubesentry/internal/incidents"
+	"github.com/ByronGary/kunion/internal/auth"
+	"github.com/ByronGary/kunion/internal/incidents"
 )
 
 func TestIncidentsList(t *testing.T) {
@@ -257,7 +257,7 @@ func TestIncidentGates(t *testing.T) {
 	rec = getAs(t, h, "alice", "/api/v1/incidents/"+teamA+"/bundle?format=ndjson", nil)
 	lines := strings.Split(strings.TrimSpace(rec.Body.String()), "\n")
 	if rec.Code != 200 || rec.Header().Get("Content-Type") != "application/x-ndjson" || len(lines) < 3 ||
-		!strings.HasPrefix(lines[0], `{"schema":"kubesentry.io/incident-bundle/v1"`) || !strings.HasPrefix(lines[1], `{"kind":"signal"`) ||
+		!strings.HasPrefix(lines[0], `{"schema":"kunion.io/incident-bundle/v1"`) || !strings.HasPrefix(lines[1], `{"kind":"signal"`) ||
 		strings.Contains(rec.Body.String(), "hunter2") || strings.Contains(rec.Body.String(), "s3cr3t") {
 		t.Errorf("ndjson bundle = %d %s", rec.Code, rec.Body.String())
 	}
@@ -274,15 +274,15 @@ func TestIncidentGates(t *testing.T) {
 	h = s3.Handler()
 	var before, after incidentsResponse
 	getAs(t, h, "alice", "/api/v1/incidents", &before)
-	if rec := getAs(t, h, "alice", "/api/v1/incidents", nil); rec.Header().Get("X-Kubesentry-Cache") != "hit" {
+	if rec := getAs(t, h, "alice", "/api/v1/incidents", nil); rec.Header().Get("X-Kunion-Cache") != "hit" {
 		t.Errorf("the list is not cached")
 	}
 	regrant(s3, grant("alice", auth.ViewCloudTrail, ""))
 	h = s3.Handler()
 	rec = getAs(t, h, "alice", "/api/v1/incidents", &after)
-	if rec.Header().Get("X-Kubesentry-Cache") == "hit" || after.Counts.ByType[incidents.TypeCloudTrailChange] != 1 ||
+	if rec.Header().Get("X-Kunion-Cache") == "hit" || after.Counts.ByType[incidents.TypeCloudTrailChange] != 1 ||
 		before.Counts.ByType[incidents.TypeCloudTrailChange] != 0 {
-		t.Errorf("with ViewCloudTrail: cache %q, counts %v (before %v)", rec.Header().Get("X-Kubesentry-Cache"), after.Counts.ByType, before.Counts.ByType)
+		t.Errorf("with ViewCloudTrail: cache %q, counts %v (before %v)", rec.Header().Get("X-Kunion-Cache"), after.Counts.ByType, before.Counts.ByType)
 	}
 }
 

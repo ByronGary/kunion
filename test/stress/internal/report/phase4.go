@@ -6,9 +6,9 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/ByronGary/kubesentry/test/stress/internal/chaos"
-	"github.com/ByronGary/kubesentry/test/stress/internal/out"
-	"github.com/ByronGary/kubesentry/test/stress/internal/verify"
+	"github.com/ByronGary/kunion/test/stress/internal/chaos"
+	"github.com/ByronGary/kunion/test/stress/internal/out"
+	"github.com/ByronGary/kunion/test/stress/internal/verify"
 )
 
 // Extras are the after run's additional results: server-side metrics per
@@ -97,7 +97,7 @@ func AssocLine(a *verify.AssocResult) string {
 
 func (x Extras) markdown(b *strings.Builder) {
 	if len(x.Server) > 0 {
-		b.WriteString("## Server-side metrics (Prometheus)\n\nPer window: SubjectAccessReviews per second, cache hit ratios, kubesentry's own API requests, memory and CPU per replica, snapshot age as scraped every 30s, Postgres and the oauth2-proxy sidecars.\n\n")
+		b.WriteString("## Server-side metrics (Prometheus)\n\nPer window: SubjectAccessReviews per second, cache hit ratios, KUnion's own API requests, memory and CPU per replica, snapshot age as scraped every 30s, Postgres and the oauth2-proxy sidecars.\n\n")
 		for _, n := range sortedKeys(x.Server) {
 			fmt.Fprintf(b, "### %s\n\n%s\n", n, ServerMarkdown(x.Server[n]))
 		}

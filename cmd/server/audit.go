@@ -9,12 +9,12 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/ByronGary/kubesentry/internal/api"
-	"github.com/ByronGary/kubesentry/internal/audit"
-	"github.com/ByronGary/kubesentry/internal/cloudwatch"
-	"github.com/ByronGary/kubesentry/internal/detectors"
-	"github.com/ByronGary/kubesentry/internal/metrics"
-	"github.com/ByronGary/kubesentry/internal/pgstore"
+	"github.com/ByronGary/kunion/internal/api"
+	"github.com/ByronGary/kunion/internal/audit"
+	"github.com/ByronGary/kunion/internal/cloudwatch"
+	"github.com/ByronGary/kunion/internal/detectors"
+	"github.com/ByronGary/kunion/internal/metrics"
+	"github.com/ByronGary/kunion/internal/pgstore"
 )
 
 // setupAudit builds the audit pipeline when any source or the Postgres
@@ -319,7 +319,7 @@ func watchPostgres(ctx context.Context, pg pinger, interval time.Duration) func(
 	}
 }
 
-// lagSeconds is kubesentry_cloudwatch_lag_seconds: how far the reader is
+// lagSeconds is kunion_cloudwatch_lag_seconds: how far the reader is
 // behind, 0 on a replica that is not reading.
 func (c *cwRunner) lagSeconds() float64 {
 	if st, ok := c.status(); ok && !st.WindowEnd.IsZero() {

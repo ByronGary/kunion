@@ -3,7 +3,7 @@ package detectors
 import (
 	"testing"
 
-	"github.com/ByronGary/kubesentry/internal/model"
+	"github.com/ByronGary/kunion/internal/model"
 )
 
 func expr(key, op string, values ...string) *model.LabelSelector {

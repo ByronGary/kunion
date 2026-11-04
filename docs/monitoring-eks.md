@@ -1,9 +1,9 @@
-# Monitoring an EKS cluster and kubesentry
+# Monitoring an EKS cluster and KUnion
 
 This guide is for the team that runs Prometheus and Alertmanager. It covers two things:
 
-- **The platform baseline** (Layer 1 of `docs/proposals/alerting-automation.md`). This is a kube-prometheus-stack values profile for EKS, `examples/monitoring-eks.yaml`, plus `examples/cert-manager-eks.yaml` and a "Cluster health (EKS)" dashboard, `examples/grafana/cluster-health-eks.json`. kubesentry's chart installs none of it. It is an example that you adapt and apply with your own values.
-- **kubesentry's self-monitoring**, which its chart ships: a `PrometheusRule` and the "kubesentry health" dashboard (`metrics.prometheusRule`, `metrics.grafanaDashboards`).
+- **The platform baseline** (Layer 1 of `docs/proposals/alerting-automation.md`). This is a kube-prometheus-stack values profile for EKS, `examples/monitoring-eks.yaml`, plus `examples/cert-manager-eks.yaml` and a "Cluster health (EKS)" dashboard, `examples/grafana/cluster-health-eks.json`. KUnion's chart installs none of it. It is an example that you adapt and apply with your own values.
+- **KUnion's self-monitoring**, which its chart ships: a `PrometheusRule` and the "kunion health" dashboard (`metrics.prometheusRule`, `metrics.grafanaDashboards`).
 
 Every alert from both has a runbook below, and every rule links to it with `runbook_url`.
 
@@ -13,10 +13,10 @@ Every alert from both has a runbook below, and every rule links to it with `runb
 2. [Applying it](#2-applying-it)
 3. [Sizing](#3-sizing)
 4. [Routing by owner](#4-routing-by-owner)
-5. [kubesentry's own alerts and dashboard](#5-kubesentrys-own-alerts-and-dashboard)
+5. [KUnion's own alerts and dashboard](#5-kunions-own-alerts-and-dashboard)
 6. [Validation](#6-validation)
 7. [Runbooks: platform alerts](#7-runbooks-platform-alerts)
-8. [Runbooks: kubesentry alerts](#8-runbooks-kubesentry-alerts)
+8. [Runbooks: KUnion alerts](#8-runbooks-kunion-alerts)
 9. [Metrics proposed for phase B](#9-metrics-proposed-for-phase-b) (shipped)
 
 ## 1. Why the profile looks like this
@@ -36,7 +36,7 @@ The stress runs (`docs/stress-notes.md`, 500 nodes and about 10,000 pods) used a
 | Events were the largest object type at L2 | An event-volume rule (write rate) and an etcd size rule against EKS's 8 GiB limit |
 | `NodeClockNotSynchronising` pending once | The stock clock rules stay on; a critical rule fires before token validation and SigV4 break |
 | `NodeDiskIOSaturation` pending during the Postgres and CloudWatch load | Disk rules with gp3's baselines (3,000 IOPS, 125 MiB/s) replace the generic one |
-| kubesentry's own Postgres and CloudWatch alerts went pending, correctly, but reached nobody | kubesentry's rules go to the platform team (they carry no owner) and gain eight more; see [section 5](#5-kubesentrys-own-alerts-and-dashboard) |
+| KUnion's own Postgres and CloudWatch alerts went pending, correctly, but reached nobody | KUnion's rules go to the platform team (they carry no owner) and gain eight more; see [section 5](#5-kunions-own-alerts-and-dashboard) |
 
 ## 2. Applying it
 
@@ -72,7 +72,7 @@ The stress runs (`docs/stress-notes.md`, 500 nodes and about 10,000 pods) used a
      --reuse-values -f examples/cert-manager-eks.yaml
    ```
 
-4. **Connect kubesentry.** By default the stack selects ServiceMonitors and PrometheusRules labelled `release: kps`, so other namespaces cannot add series or rules by accident. Give kubesentry's objects that label:
+4. **Connect KUnion.** By default the stack selects ServiceMonitors and PrometheusRules labelled `release: kps`, so other namespaces cannot add series or rules by accident. Give KUnion's objects that label:
 
    ```yaml
    metrics:
@@ -84,7 +84,7 @@ The stress runs (`docs/stress-notes.md`, 500 nodes and about 10,000 pods) used a
        labels: {release: kps}
      grafanaDashboards:
        enabled: true
-       annotations: {grafana_folder: kubesentry}
+       annotations: {grafana_folder: kunion}
    ```
 
 5. **Add the cluster dashboard.** The Grafana sidecar loads ConfigMaps labelled `grafana_dashboard: "1"` from every namespace:
@@ -103,7 +103,7 @@ There are two ways to use AMP:
 - **Remote write, keep local alerting.** Uncomment the `remoteWrite` block in the profile and give Prometheus's ServiceAccount a role with `aps:RemoteWrite`. Prometheus, its rules and Alertmanager stay in the cluster as above. AMP holds long-term data for Amazon Managed Grafana, so local retention can drop to a day or two. Memory does not shrink, because it follows the series count, not the retention.
 - **AMP does the alerting.** An AMP managed collector, or a small in-cluster agent, sends samples to AMP. AMP evaluates the rules, and the AMP alert manager routes the alerts. In this case:
 
-  1. **Rules.** Load the rules as rule groups namespaces: kubesentry's (`docs/deploy-eks.md`, "Alerts with AMP"), the profile's extra rules, and the stock kube-prometheus-stack rules you want. To take one entry out of the profile:
+  1. **Rules.** Load the rules as rule groups namespaces: KUnion's (`docs/deploy-eks.md`, "Alerts with AMP"), the profile's extra rules, and the stock kube-prometheus-stack rules you want. To take one entry out of the profile:
 
      ```bash
      yq '.additionalPrometheusRulesMap."cert-manager"' examples/monitoring-eks.yaml > cert-manager-rules.yaml
@@ -125,7 +125,7 @@ There are two ways to use AMP:
          # ... one per receiver; "null" stays empty
      ```
 
-  3. **Dashboards.** Import both dashboards into Amazon Managed Grafana (Dashboards, then Import, or the Grafana HTTP API). Both use a `${datasource}` variable, so pick the AMP data source. A ConfigMap sidecar does not reach Managed Grafana, so leave `metrics.grafanaDashboards` off and import `charts/kubesentry/dashboards/kubesentry-health.json` instead. That file's hidden `authz_qps` and `audit_queue_cap` variables default to 200 and 50,000; edit them if your values differ.
+  3. **Dashboards.** Import both dashboards into Amazon Managed Grafana (Dashboards, then Import, or the Grafana HTTP API). Both use a `${datasource}` variable, so pick the AMP data source. A ConfigMap sidecar does not reach Managed Grafana, so leave `metrics.grafanaDashboards` off and import `charts/kunion/dashboards/kunion-health.json` instead. That file's hidden `authz_qps` and `audit_queue_cap` variables default to 200 and 50,000; edit them if your values differ.
 
 ## 3. Sizing
 
@@ -152,10 +152,10 @@ There are two ways to use AMP:
 
 ## 4. Routing by owner
 
-**How kubesentry's alerts are routed** (`-alerts`, chart value `alerts.enabled`; `docs/alerts.md` has the details and a runbook per alert):
+**How KUnion's alerts are routed** (`-alerts`, chart value `alerts.enabled`; `docs/alerts.md` has the details and a runbook per alert):
 
-1. **Finding.** kubesentry evaluates its findings after each snapshot build. It posts each open finding to Alertmanager (`POST /api/v2/alerts`), or to the AMP workspace's alert manager, with these labels:
-   - `alertname` (`KubesentryWorkloadUnhealthy`, `KubesentryCertificateExpiring`, ...)
+1. **Finding.** KUnion evaluates its findings after each snapshot build. It posts each open finding to Alertmanager (`POST /api/v2/alerts`), or to the AMP workspace's alert manager, with these labels:
+   - `alertname` (`KUnionWorkloadUnhealthy`, `KUnionCertificateExpiring`, ...)
    - `severity` (`warning` or `critical`)
    - `namespace`, absent for cluster-scoped findings
    - `owner`
@@ -164,28 +164,28 @@ There are two ways to use AMP:
    - `check`
    - `node` on pod alerts whose pods all run on one node
    - `cluster` (`-cluster-name`)
-   - a `kubesentry_<x>` routing hint for every other `kubesentry.io/<x>` namespace annotation
-   - `kubesentry_digest="true"` on digests, and `digest` (the kind) on standing digests
+   - a `kunion_<x>` routing hint for every other `kunion.io/<x>` namespace annotation
+   - `kunion_digest="true"` on digests, and `digest` (the kind) on standing digests
 
-   The dedupe key (`check/kind/namespace/name`), a link to the finding (`kubesentry_url`, with `externalURL`) and, once the alert's episode has joined an incident, a link to the incident (`incident_url`, with `externalURL` and incidents on) are annotations.
-2. **Owner.** The owner comes from the annotation `kubesentry.io/owner` on the namespace:
+   The dedupe key (`check/kind/namespace/name`), a link to the finding (`kunion_url`, with `externalURL`) and, once the alert's episode has joined an incident, a link to the incident (`incident_url`, with `externalURL` and incidents on) are annotations.
+2. **Owner.** The owner comes from the annotation `kunion.io/owner` on the namespace:
 
    ```bash
-   kubectl annotate namespace payments kubesentry.io/owner=payments
-   kubectl annotate namespace payments kubesentry.io/slack-channel='#payments-alerts'   # becomes kubesentry_slack_channel
+   kubectl annotate namespace payments kunion.io/owner=payments
+   kubectl annotate namespace payments kunion.io/slack-channel='#payments-alerts'   # becomes kunion_slack_channel
    ```
 
    A finding in a namespace without the annotation, or a cluster-scoped finding such as RBAC drift, gets `alerts.defaultOwner` (`platform`). It then falls through to the platform receivers, unless you give `owner="platform"` a branch of its own. The same annotation on a workload, Service, Ingress, Certificate or RBAC object overrides its namespace's for that object's alerts; the namespace's routing hints then stay off them (`docs/alerts.md`, Owners).
-3. **Production.** The namespace label `environment=production` sets `production="true"`, so a route can page for production only (`matchers: ['production = "true"', 'severity = "critical"']`). Some checks count only production namespaces: exec, port-forward and debug containers, and secret reads by people (`KubesentryAuditActivity`, `alerts.audit.productionOnly`); a workload sharing the host's namespaces is critical there.
-4. **Storms.** When more than `alerts.maxNew` (50) new findings appear at once, as on a first install, or one owner gets more than `alerts.ownerMaxNew` (20) in `alerts.ownerWindow` (15m), kubesentry sends one `KubesentryFindingsDigest` per owner with `kubesentry_digest="true"`, which the digest route below keeps quiet. A digested finding that turns critical fires on its own.
-5. **Standing digests.** With `alerts.digests.at` set (e.g. `"Mon 09:00"`), kubesentry sends one `KubesentryStandingDigest` per owner and kind at that time: RBAC posture, unused volumes with their cost, and certificates more than 14 days from expiry (`docs/alerts.md`, Standing-state digests). They carry `kubesentry_digest="true"` and `severity="info"`, are sent once and end an hour later, so their route groups by `owner` and `digest` and notifies within minutes, never pages. Keep `kubesentry_digest!="true"` on any InfoInhibitor rule, or a cluster-wide info alert mutes them (the profile does).
-6. **Alertmanager** does the rest: grouping, silences, inhibition and paging. kubesentry never writes to the cluster, and there is no ticketing integration. Acknowledging or silencing a finding in kubesentry (`docs/alerts.md`) changes what it posts (an ack adds `acknowledged_by`; a silence ends the alert, which receivers with `send_resolved` report as resolved), but never creates an Alertmanager silence. Duplicate posts (an HA pair, a leader change) are harmless: Alertmanager knows an alert by its label set.
+3. **Production.** The namespace label `environment=production` sets `production="true"`, so a route can page for production only (`matchers: ['production = "true"', 'severity = "critical"']`). Some checks count only production namespaces: exec, port-forward and debug containers, and secret reads by people (`KUnionAuditActivity`, `alerts.audit.productionOnly`); a workload sharing the host's namespaces is critical there.
+4. **Storms.** When more than `alerts.maxNew` (50) new findings appear at once, as on a first install, or one owner gets more than `alerts.ownerMaxNew` (20) in `alerts.ownerWindow` (15m), KUnion sends one `KUnionFindingsDigest` per owner with `kunion_digest="true"`, which the digest route below keeps quiet. A digested finding that turns critical fires on its own.
+5. **Standing digests.** With `alerts.digests.at` set (e.g. `"Mon 09:00"`), KUnion sends one `KUnionStandingDigest` per owner and kind at that time: RBAC posture, unused volumes with their cost, and certificates more than 14 days from expiry (`docs/alerts.md`, Standing-state digests). They carry `kunion_digest="true"` and `severity="info"`, are sent once and end an hour later, so their route groups by `owner` and `digest` and notifies within minutes, never pages. Keep `kunion_digest!="true"` on any InfoInhibitor rule, or a cluster-wide info alert mutes them (the profile does).
+6. **Alertmanager** does the rest: grouping, silences, inhibition and paging. KUnion never writes to the cluster, and there is no ticketing integration. Acknowledging or silencing a finding in KUnion (`docs/alerts.md`) changes what it posts (an ack adds `acknowledged_by`; a silence ends the alert, which receivers with `send_resolved` report as resolved), but never creates an Alertmanager silence. Duplicate posts (an HA pair, a leader change) are harmless: Alertmanager knows an alert by its label set.
 
-**Routing hints.** A receiver can take its destination from a hint instead of needing one branch per team. For example, one Slack receiver for every team that set `kubesentry.io/slack-channel`:
+**Routing hints.** A receiver can take its destination from a hint instead of needing one branch per team. For example, one Slack receiver for every team that set `kunion.io/slack-channel`:
 
 ```yaml
 - receiver: team-slack
-  matchers: ['kubesentry_slack_channel =~ ".+"']
+  matchers: ['kunion_slack_channel =~ ".+"']
   continue: true      # still reach the owner's pager branch below
 # receivers:
 - name: team-slack
@@ -195,11 +195,11 @@ There are two ways to use AMP:
       http_config:
         authorization:
           credentials_file: /etc/alertmanager/secrets/alertmanager-receivers/slack-bot-token
-      channel: '{{ .CommonLabels.kubesentry_slack_channel }}'
+      channel: '{{ .CommonLabels.kunion_slack_channel }}'
       send_resolved: true
 ```
 
-Group such a route by `kubesentry_slack_channel` as well, so that every notification has a single channel.
+Group such a route by `kunion_slack_channel` as well, so that every notification has a single channel.
 
 **The routing tree in the profile**, in order:
 
@@ -207,8 +207,8 @@ Group such a route by `kubesentry_slack_channel` as well, so that every notifica
 |---|---|---|
 | dead man's switch | `alertname="Watchdog"` | `deadmans-switch`: pings a heartbeat service every 5 minutes |
 | helper | `alertname="InfoInhibitor"` | `null` |
-| standing digests | `kubesentry_digest="true"`, `severity="info"` | `digest`, grouped by `owner` and `digest`: each notifies once, within minutes, never a page |
-| digests | `kubesentry_digest="true"` | `digest`: one message per owner per day, never a page |
+| standing digests | `kunion_digest="true"`, `severity="info"` | `digest`, grouped by `owner` and `digest`: each notifies once, within minutes, never a page |
+| digests | `kunion_digest="true"` | `digest`: one message per owner per day, never a page |
 | one branch per team | `owner="payments"`, and within it `severity="critical"` | `team-payments`, `team-payments-pager` |
 | unowned critical | `severity="critical"` | `platform-pager` |
 | everything else | | `platform` |
@@ -225,60 +225,60 @@ Group such a route by `kubesentry_slack_channel` as well, so that every notifica
 
 **Inhibitions:**
 
-- A critical alert mutes the warning or info alert with the same name about the same object. The `equal` list includes kubesentry's `workload` and `object` labels: a label missing from both alerts counts as equal, so without them a critical alert about one workload would mute the warnings about every other workload in its namespace.
-- A NotReady or unreachable node mutes alerts carrying its `node` label. The profile adds `node` to node-exporter series, and kubesentry sets it on pod alerts whose pods all run on one node (pods stuck terminating, evictions). The rule requires `node` to be set on the muted alert; without that, every alert lacking a `node` label would be muted while any node is down.
-- `KubeAPIDown` mutes the client-side errors that follow it, kubesentry's included.
-- `InfoInhibitor` mutes info alerts in namespaces with nothing worse firing, except kubesentry's standing digests (`kubesentry_digest!="true"`): they have no namespace, and would otherwise be muted by any cluster-wide info alert.
+- A critical alert mutes the warning or info alert with the same name about the same object. The `equal` list includes KUnion's `workload` and `object` labels: a label missing from both alerts counts as equal, so without them a critical alert about one workload would mute the warnings about every other workload in its namespace.
+- A NotReady or unreachable node mutes alerts carrying its `node` label. The profile adds `node` to node-exporter series, and KUnion sets it on pod alerts whose pods all run on one node (pods stuck terminating, evictions). The rule requires `node` to be set on the muted alert; without that, every alert lacking a `node` label would be muted while any node is down.
+- `KubeAPIDown` mutes the client-side errors that follow it, KUnion's included.
+- `InfoInhibitor` mutes info alerts in namespaces with nothing worse firing, except KUnion's standing digests (`kunion_digest!="true"`): they have no namespace, and would otherwise be muted by any cluster-wide info alert.
 
-**Prometheus alerts and owners.** Prometheus alerts, unlike kubesentry's, carry no owner, so they all go to the platform team. Two ways to route a team's Prometheus alerts too:
+**Prometheus alerts and owners.** Prometheus alerts, unlike KUnion's, carry no owner, so they all go to the platform team. Two ways to route a team's Prometheus alerts too:
 
 - **Route by namespace.** The profile has a commented branch that sends `namespace=~"payments|payments-.+"` to the team's receivers.
-- **Copy the owner onto an alert in its rule.** The profile exposes the annotation as `kube_namespace_annotations{annotation_kubesentry_io_owner}`, so a rule can join it in:
+- **Copy the owner onto an alert in its rule.** The profile exposes the annotation as `kube_namespace_annotations{annotation_kunion_io_owner}`, so a rule can join it in:
 
   ```promql
   <your alert expression>
     * on (namespace) group_left (owner)
-      label_replace(max by (namespace, annotation_kubesentry_io_owner) (kube_namespace_annotations),
-                    "owner", "$1", "annotation_kubesentry_io_owner", "(.+)")
+      label_replace(max by (namespace, annotation_kunion_io_owner) (kube_namespace_annotations),
+                    "owner", "$1", "annotation_kunion_io_owner", "(.+)")
   ```
 
   A join drops the alert entirely when kube-state-metrics is missing. Use it only on alerts you can afford to lose that way, or prefer the namespace branch.
 
-## 5. kubesentry's own alerts and dashboard
+## 5. KUnion's own alerts and dashboard
 
-`metrics.prometheusRule.enabled` renders kubesentry's rules. They need prometheus-operator's CRDs; for AMP, see `docs/deploy-eks.md`. Each threshold below is a value under `metrics.prometheusRule`:
+`metrics.prometheusRule.enabled` renders KUnion's rules. They need prometheus-operator's CRDs; for AMP, see `docs/deploy-eks.md`. Each threshold below is a value under `metrics.prometheusRule`:
 
 | Alert | Fires when | Value (default) |
 |---|---|---|
-| `KubesentrySnapshotStale` | served view older than the threshold while a cluster change waits for a rebuild, for 5m (a quiet cluster's old view does not count) | `snapshotStaleSeconds` (120) |
-| `KubesentrySnapshotBuildSlow` | p90 view rebuild over 15m above the threshold, for 15m | `snapshotBuildSeconds` (5) |
-| `KubesentryCloudWatchLag` | CloudWatch reader lag above the threshold for 10m (CloudWatch source only) | `cloudwatchLagSeconds` (300) |
-| `KubesentryPostgresErrors` | failed audit store operations for 10m (Postgres only) | |
-| `KubesentryAuditQueueFilling` | write queue above a fraction of its capacity for 10m (Postgres only) | `auditQueueRatio` (0.8), `auditQueueCapacity` (50000) |
-| `KubesentryAuthzReviewErrors` | share of SubjectAccessReviews that fail, for 10m | `authzErrorRatio` (0.05) |
-| `KubesentryAuthzBudgetNearLimit` | reviews per replica above a fraction of `auth.authzQPS` for 15m (proxy mode) | `authzBudgetRatio` (0.8) |
-| `KubesentryCacheHitRateCollapsed` | 30m response-cache hit ratio below a fraction of the day's, with enough traffic, for 30m | `cacheHitCollapseRatio` (0.5), `cacheMinLookupsPerSecond` (0.5) |
-| `KubesentryRateLimited` | a route answers 429 to more than a share of its requests, for 15m | `rejectedRatio` (0.05), `rejectedMinPerSecond` (0.05) |
-| `KubesentryServiceUnavailable` | the same for 503 | same |
-| `KubesentryRequestsRejected` | the per-identity rate limit or the in-flight cap turns away more than a share of API requests, before routing, for 15m | `rejectedRatio`, `rejectedMinPerSecond` |
-| `KubesentryPrometheusUnreachable` | a replica cannot query its Prometheus for 10m | |
-| `KubesentryLeakScanFailing` | no background leak scan succeeded for about an hour while scans fail | |
-| `KubesentryAlertsNotEvaluated` | no replica holds the alerts lock for 10m (`alerts.enabled` only) | |
-| `KubesentryAlertmanagerFailing` | the replica that notifies fails or drops deliveries for 15m (with `alerts.alertmanager.urls`) | |
-| `KubesentryCloudTrailFailing` | a replica cannot read CloudTrail for 15m (`incidents.cloudtrail.mode` lookup or logs) | |
-| `KubesentryIncidentEventsFailing` | Kubernetes events fail to store, the event watch is refused (403), or the events source is in error on the replica running the engine, for 15m (`incidents.enabled`) | |
-| `KubesentryIncidentSourceDown` | an incidents source other than CloudTrail is in error on the replica running the engine for 15m (`incidents.enabled`) | |
-| `KubesentryIncidentLogsFailing` | every incident log read from one source failed over 30m, for 10m (`incidents.enabled`, logs not off) | |
-| `KubesentryAgentNodesDropped` | nodes reporting processes drop by a fraction within an hour, for 10m (agent only) | `agentDropRatio` (0.2) |
-| `KubesentryCrashLooping` | a server, oauth2-proxy or agent container in CrashLoopBackOff, or restarting, for 10m (kube-state-metrics) | `kubeStateMetrics.restarts` (3 in 30m) |
-| `KubesentryOOMKilled` | one of those containers restarted after an OOM kill in the last 30m (kube-state-metrics) | |
+| `KUnionSnapshotStale` | served view older than the threshold while a cluster change waits for a rebuild, for 5m (a quiet cluster's old view does not count) | `snapshotStaleSeconds` (120) |
+| `KUnionSnapshotBuildSlow` | p90 view rebuild over 15m above the threshold, for 15m | `snapshotBuildSeconds` (5) |
+| `KUnionCloudWatchLag` | CloudWatch reader lag above the threshold for 10m (CloudWatch source only) | `cloudwatchLagSeconds` (300) |
+| `KUnionPostgresErrors` | failed audit store operations for 10m (Postgres only) | |
+| `KUnionAuditQueueFilling` | write queue above a fraction of its capacity for 10m (Postgres only) | `auditQueueRatio` (0.8), `auditQueueCapacity` (50000) |
+| `KUnionAuthzReviewErrors` | share of SubjectAccessReviews that fail, for 10m | `authzErrorRatio` (0.05) |
+| `KUnionAuthzBudgetNearLimit` | reviews per replica above a fraction of `auth.authzQPS` for 15m (proxy mode) | `authzBudgetRatio` (0.8) |
+| `KUnionCacheHitRateCollapsed` | 30m response-cache hit ratio below a fraction of the day's, with enough traffic, for 30m | `cacheHitCollapseRatio` (0.5), `cacheMinLookupsPerSecond` (0.5) |
+| `KUnionRateLimited` | a route answers 429 to more than a share of its requests, for 15m | `rejectedRatio` (0.05), `rejectedMinPerSecond` (0.05) |
+| `KUnionServiceUnavailable` | the same for 503 | same |
+| `KUnionRequestsRejected` | the per-identity rate limit or the in-flight cap turns away more than a share of API requests, before routing, for 15m | `rejectedRatio`, `rejectedMinPerSecond` |
+| `KUnionPrometheusUnreachable` | a replica cannot query its Prometheus for 10m | |
+| `KUnionLeakScanFailing` | no background leak scan succeeded for about an hour while scans fail | |
+| `KUnionAlertsNotEvaluated` | no replica holds the alerts lock for 10m (`alerts.enabled` only) | |
+| `KUnionAlertmanagerFailing` | the replica that notifies fails or drops deliveries for 15m (with `alerts.alertmanager.urls`) | |
+| `KUnionCloudTrailFailing` | a replica cannot read CloudTrail for 15m (`incidents.cloudtrail.mode` lookup or logs) | |
+| `KUnionIncidentEventsFailing` | Kubernetes events fail to store, the event watch is refused (403), or the events source is in error on the replica running the engine, for 15m (`incidents.enabled`) | |
+| `KUnionIncidentSourceDown` | an incidents source other than CloudTrail is in error on the replica running the engine for 15m (`incidents.enabled`) | |
+| `KUnionIncidentLogsFailing` | every incident log read from one source failed over 30m, for 10m (`incidents.enabled`, logs not off) | |
+| `KUnionAgentNodesDropped` | nodes reporting processes drop by a fraction within an hour, for 10m (agent only) | `agentDropRatio` (0.2) |
+| `KUnionCrashLooping` | a server, oauth2-proxy or agent container in CrashLoopBackOff, or restarting, for 10m (kube-state-metrics) | `kubeStateMetrics.restarts` (3 in 30m) |
+| `KUnionOOMKilled` | one of those containers restarted after an OOM kill in the last 30m (kube-state-metrics) | |
 
 - **Severity and routing.** All are `warning`. They carry no owner, so they go to the platform team.
-- **Label matchers.** `metrics.prometheusRule.matchers` selects kubesentry's series; it defaults to the release namespace. `kubeStateMetrics.matchers` adds matchers for the kube-state-metrics series, for example `cluster="prod-eks"`.
+- **Label matchers.** `metrics.prometheusRule.matchers` selects KUnion's series; it defaults to the release namespace. `kubeStateMetrics.matchers` adds matchers for the kube-state-metrics series, for example `cluster="prod-eks"`.
 - **Runbooks.** `runbookBaseURL` lets the runbook links point at your own copy of this page.
-- **Target down.** When every kubesentry target is down, kube-prometheus-stack's `TargetDown` fires.
+- **Target down.** When every KUnion target is down, kube-prometheus-stack's `TargetDown` fires.
 
-`metrics.grafanaDashboards.enabled` adds the "kubesentry health" dashboard as a ConfigMap labelled `grafana_dashboard: "1"`; `label` and `labelValue` change that. The dashboard has these rows:
+`metrics.grafanaDashboards.enabled` adds the "kunion health" dashboard as a ConfigMap labelled `grafana_dashboard: "1"`; `label` and `labelValue` change that. The dashboard has these rows:
 
 | Row | Panels |
 |---|---|
@@ -289,7 +289,7 @@ Group such a route by `kubesentry_slack_channel` as well, so that every notifica
 | Authorization | SubjectAccessReviews per replica against the budget (`auth.authzQPS`), review results, Kubernetes API requests by verb and resource |
 | Audit | ingest by source, write queue against its capacity, store errors, CloudWatch lag |
 | Agents and Prometheus | nodes with a fresh report, agent reports by status, Prometheus query latency p95 by kind |
-| Alerts and dependencies | dependencies up (`kubesentry_dependency_up`), requests rejected before routing, open alert findings by check, alerts posted to Alertmanager by result and queued, evaluation time and the leader, leak scans by result |
+| Alerts and dependencies | dependencies up (`kunion_dependency_up`), requests rejected before routing, open alert findings by check, alerts posted to Alertmanager by result and queued, evaluation time and the leader, leak scans by result |
 | Incidents | open incidents by severity, signals per hour by type, Kubernetes events stored and CloudTrail events by result, incident log reads per hour by source and result |
 | Go runtime | heap, heap goal, memory from the OS and GOMEMLIMIT; container working set; goroutines; GC CPU |
 
@@ -305,10 +305,10 @@ The "Cluster health (EKS)" dashboard in `examples/grafana` has these rows:
 
 `hack/check-rules.sh` runs promtool and amtool from PATH, or from `prom/prometheus:v3.15.0` and `prom/alertmanager:v0.34.1` with docker. It checks the following:
 
-- **kubesentry's PrometheusRule,** rendered with every optional rule on:
+- **KUnion's PrometheusRule,** rendered with every optional rule on:
   - `promtool check rules` with warnings fatal
-  - the unit tests in `charts/kubesentry/testdata/prometheusrule.test.yaml`
-  - every `kubesentry_*` and `go_*` name is checked against `internal/metrics`, in the rules and the dashboard
+  - the unit tests in `charts/kunion/testdata/prometheusrule.test.yaml`
+  - every `kunion_*` and `go_*` name is checked against `internal/metrics`, in the rules and the dashboard
 - **The profile's extra rules:** `promtool check rules` and the unit tests in `examples/testdata/monitoring-eks.test.yaml`.
 - **The kube-state-metrics allowlist** contains every `kube_*` metric that a rule or dashboard reads.
 - **The profile's Alertmanager configuration:**
@@ -342,7 +342,7 @@ docker run --rm --cpus=1 -v "$PWD:/w" -w /w --entrypoint amtool prom/alertmanage
      --annotation=summary="routing test, please ignore"
    ```
 
-4. **kubesentry's rules** appear under Status, then Rules, as the group `kubesentry`. The "kubesentry health" dashboard shows data.
+4. **KUnion's rules** appear under Status, then Rules, as the group `kunion`. The "kunion health" dashboard shows data.
 
 ## 7. Runbooks: platform alerts
 
@@ -406,11 +406,11 @@ The rule matches `job="cert-manager"`, the Service's `app.kubernetes.io/name`. A
 - Which flow schema and priority level are named in the alert.
 - `apiserver_flowcontrol_current_inqueue_requests` and `apiserver_flowcontrol_request_concurrency_limit` for that level.
 
-kubesentry has its own FlowSchema and priority level when its chart sets `apf.enabled`. Rejections there mean kubesentry's start-up LIST burst, or its SubjectAccessReviews, exceed its share.
+KUnion has its own FlowSchema and priority level when its chart sets `apf.enabled`. Rejections there mean KUnion's start-up LIST burst, or its SubjectAccessReviews, exceed its share.
 **Fix:**
 - Find and slow down the noisy client.
 - Give a legitimate heavy client its own priority level.
-- For kubesentry, raise `apf.nominalConcurrencyShares`, or lower `auth.authzQPS` (see `KubesentryAuthzBudgetNearLimit`).
+- For KUnion, raise `apf.nominalConcurrencyShares`, or lower `auth.authzQPS` (see `KUnionAuthzBudgetNearLimit`).
 
 ### KubeEtcdDatabaseLarge
 **Meaning:** the etcd database is over 70% (warning) or 85% (critical) of EKS's 8 GiB limit. At the limit, etcd refuses writes: no deployments, no scaling, no leader elections.
@@ -424,7 +424,7 @@ kubesentry has its own FlowSchema and priority level when its chart sets `apf.en
 **Meaning:** events have been written at more than 20 per second for 30 minutes. Events live in etcd for an hour on EKS, so this costs etcd space and API capacity.
 **Check:**
 - `kubectl get events -A --sort-by=.lastTimestamp | tail -50`: which reasons and objects dominate. The usual ones are failing probes (`Unhealthy`), `BackOff`, `FailedScheduling`, and a controller retrying in a loop.
-- kubesentry's findings page lists crash loops and unschedulable pods with their owners.
+- KUnion's findings page lists crash loops and unschedulable pods with their owners.
 
 **Fix:** fix the noisy workload. Raise the threshold only if your cluster's normal rate is higher; measure it on the dashboard first.
 
@@ -446,7 +446,7 @@ kubesentry has its own FlowSchema and priority level when its chart sets `apf.en
 
 **Fix:**
 - Raise the volume's provisioned IOPS (`aws ec2 modify-volume --iops`, online), or change the StorageClass for new volumes.
-- For kubesentry's Postgres, size IOPS to the audit ingest rate. Stress Phase 4 pushed Postgres hard at 600 events/s.
+- For KUnion's Postgres, size IOPS to the audit ingest rate. Stress Phase 4 pushed Postgres hard at 600 events/s.
 
 ### NodeEBSVolumeThroughputNearLimit
 **Meaning:** a volume has moved more than 90% of gp3's 125 MiB/s baseline for 15 minutes.
@@ -462,43 +462,43 @@ kubesentry has its own FlowSchema and priority level when its chart sets `apf.en
 - Raise IOPS or throughput, or move the workload to a larger instance type.
 - Instance-store NVMe devices are far faster than the gp3 numbers. Remove them from the rule's device pattern on instance types that have them.
 
-## 8. Runbooks: kubesentry alerts
+## 8. Runbooks: KUnion alerts
 
-Most checks below start from the "kubesentry health" dashboard and from the ops listener:
+Most checks below start from the "kunion health" dashboard and from the ops listener:
 
 ```bash
-kubectl -n kubesentry port-forward svc/kubesentry-ops 9090
+kubectl -n kunion port-forward svc/kunion-ops 9090
 curl -s localhost:9090/readyz      # degraded dependencies, by name and reason
 ```
 
-### KubesentrySnapshotStale
-**Meaning:** a replica has served a view older than `snapshotStaleSeconds` for 5 minutes while a cluster change waited for a rebuild (`kubesentry_snapshot_last_change_timestamp_seconds` newer than the view). The view rebuilds only when a watched object changes, so in a quiet cluster the age climbs too (stress Phase 4, bug 3). The rule leaves that case out: there, the last change is as old as the view.
+### KUnionSnapshotStale
+**Meaning:** a replica has served a view older than `snapshotStaleSeconds` for 5 minutes while a cluster change waited for a rebuild (`kunion_snapshot_last_change_timestamp_seconds` newer than the view). The view rebuilds only when a watched object changes, so in a quiet cluster the age climbs too (stress Phase 4, bug 3). The rule leaves that case out: there, the last change is as old as the view.
 **Check:**
-- `/readyz` for a `snapshot` or API server problem; `kubesentry_dependency_up{dependency="snapshot"}` is 0 while failed rebuilds keep the last good view.
-- `kubesentry_kube_requests_total{code!~"2.."}` for watch errors.
+- `/readyz` for a `snapshot` or API server problem; `kunion_dependency_up{dependency="snapshot"}` is 0 while failed rebuilds keep the last good view.
+- `kunion_kube_requests_total{code!~"2.."}` for watch errors.
 - The pod's logs.
 
 **Fix:** restore API server reachability or RBAC. A replica stuck after that recovers on restart.
 
-### KubesentrySnapshotBuildSlow
+### KUnionSnapshotBuildSlow
 **Meaning:** the p90 view rebuild time has stayed above `snapshotBuildSeconds` for 15 minutes, so changes reach the UI late and rebuild CPU rises.
 **Check:**
 - Rebuilds per minute against build time, on the dashboard.
 - CPU throttling of the server container.
-- `kubesentry_informer_objects`: did the cluster grow?
+- `kunion_informer_objects`: did the cluster grow?
 
 **Fix:** give the server more CPU and memory (`docs/deploy-eks.md`, Sizing). If rebuilds are too frequent, raise `server.snapshotMinInterval`.
 
-### KubesentryCloudWatchLag
+### KUnionCloudWatchLag
 **Meaning:** audit events from CloudWatch Logs are more than `cloudwatchLagSeconds` behind.
 **Check:**
 - `FilterLogEvents` throttling and IAM errors in the logs.
 - Which replica holds the reader lock (`/readyz`).
 - Postgres health: Phase 4 saw 67–70s of lag and the lock moving under 600 events/s of sustained ingest.
 
-**Fix:** request a higher CloudWatch Logs quota, fix IAM, or relieve Postgres (`KubesentryAuditQueueFilling`).
+**Fix:** request a higher CloudWatch Logs quota, fix IAM, or relieve Postgres (`KUnionAuditQueueFilling`).
 
-### KubesentryPostgresErrors
+### KUnionPostgresErrors
 **Meaning:** audit store operations have failed for 10 minutes. Events queue in memory; once the queue is full the webhook answers 503. CloudWatch events are not lost: the reader resumes from its checkpoint.
 **Check:**
 - `/readyz` (`postgres`) and the server logs.
@@ -506,11 +506,11 @@ curl -s localhost:9090/readyz      # degraded dependencies, by name and reason
 
 **Fix:** restore the database or the network path, or rotate the credentials in the DSN Secret.
 
-### KubesentryAuditQueueFilling
+### KUnionAuditQueueFilling
 **Meaning:** more than `auditQueueRatio` of the 50,000-event write queue has been in use for 10 minutes. When it is full, the webhook answers 503 and the CloudWatch reader slows down; nothing is lost. Phase 4 filled it under 600 events/s sustained, with Postgres at 4–5 cores.
 **Check:**
 - Postgres CPU and IOPS: `NodeEBSVolume*`, or RDS Performance Insights.
-- `kubesentry_audit_store_errors_total`.
+- `kunion_audit_store_errors_total`.
 - The ingest rate on the dashboard.
 
 **Fix:**
@@ -518,16 +518,16 @@ curl -s localhost:9090/readyz      # degraded dependencies, by name and reason
 - Reduce audit volume at the source: the API server audit policy.
 - If the server's queue size ever changes, set `auditQueueCapacity` to match.
 
-### KubesentryAuthzReviewErrors
-**Meaning:** more than `authzErrorRatio` of SubjectAccessReviews have failed for 10 minutes, so users see less than their RBAC allows. kubesentry fails closed.
+### KUnionAuthzReviewErrors
+**Meaning:** more than `authzErrorRatio` of SubjectAccessReviews have failed for 10 minutes, so users see less than their RBAC allows. KUnion fails closed.
 **Check:**
 - API server health.
-- APF rejections for kubesentry's flow (`KubeAPIServerFlowControlRejecting`).
+- APF rejections for KUnion's flow (`KubeAPIServerFlowControlRejecting`).
 - The ServiceAccount's permission to create `subjectaccessreviews`.
 
 **Fix:** follow the API server or APF runbook above.
 
-### KubesentryAuthzBudgetNearLimit
+### KUnionAuthzBudgetNearLimit
 **Meaning:** a replica has sent more than `authzBudgetRatio` of its `auth.authzQPS` budget of SubjectAccessReviews per second for 15 minutes. At the budget, reviews queue and every page slows down while CPU stays low. Stress Phase 4 saturated it first, at 1,000 to 2,000 distinct users (about 400 reviews/s across 2 replicas, 85% of them denials).
 **Check:**
 - The review-results panel: a high share of `denied` means short deny caching.
@@ -542,7 +542,7 @@ curl -s localhost:9090/readyz      # degraded dependencies, by name and reason
 
 The deny-cache TTL (`auth.authzDenyTTL`) is a known lever, and changing it is a separate, scheduled decision.
 
-### KubesentryCacheHitRateCollapsed
+### KUnionCacheHitRateCollapsed
 **Meaning:** the response cache's 30-minute hit ratio fell below `cacheHitCollapseRatio` of its ratio over the last day, while serving at least `cacheMinLookupsPerSecond` lookups. Every miss runs the handler and its authorization lookups. Normal ratios are low (5–30% under load in the stress runs), so the rule compares with the day rather than a fixed number.
 **Check:**
 - Rebuilds per minute: entries are keyed by the view version, so constant churn invalidates them.
@@ -550,21 +550,21 @@ The deny-cache TTL (`auth.authzDenyTTL`) is a known lever, and changing it is a 
 - A change in how many distinct scopes users have.
 
 **Fix:**
-- Find and calm the churning workload (kubesentry's findings, `KubeEventVolumeHigh`).
+- Find and calm the churning workload (KUnion's findings, `KubeEventVolumeHigh`).
 - Raise `server.snapshotMinInterval` to rebuild less often.
 
-### KubesentryRateLimited
-**Meaning:** a route has answered 429 to more than `rejectedRatio` of its requests for 15 minutes. This counts the per-identity cap on the expensive routes (`server.maxInflightPerIdentity`: `/oom`, pod diagnostics, the audit summary). `auth_recheck` is excluded, because users cause its 429s by pressing the button. The per-identity rate limit (`server.rateLimit`) and the global in-flight cap answer before a route is known, so they are not counted here; `KubesentryRequestsRejected` covers them.
+### KUnionRateLimited
+**Meaning:** a route has answered 429 to more than `rejectedRatio` of its requests for 15 minutes. This counts the per-identity cap on the expensive routes (`server.maxInflightPerIdentity`: `/oom`, pod diagnostics, the audit summary). `auth_recheck` is excluded, because users cause its 429s by pressing the button. The per-identity rate limit (`server.rateLimit`) and the global in-flight cap answer before a route is known, so they are not counted here; `KUnionRequestsRejected` covers them.
 **Check:**
 - The route's p95 latency: slow Prometheus or Postgres keeps slots busy.
-- `kubesentry_prometheus_query_seconds`.
+- `kunion_prometheus_query_seconds`.
 - Which users poll hardest (the access log).
 
 **Fix:**
 - Fix the slow backend.
 - Raise `server.maxInflightPerIdentity` only if the backend has headroom.
 
-### KubesentryServiceUnavailable
+### KUnionServiceUnavailable
 **Meaning:** a route has answered 503 to more than `rejectedRatio` of its requests for 15 minutes. The causes are:
 - route timeouts (30s, or 60s for the long routes)
 - an overloaded audit store (`audit_events`, `audit_summary`)
@@ -575,12 +575,12 @@ The deny-cache TTL (`auth.authzDenyTTL`) is a known lever, and changing it is a 
 **Check:**
 - `/readyz`.
 - The route in the alert, against the list above.
-- `KubesentryAuditQueueFilling` and `KubesentryPostgresErrors`.
+- `KUnionAuditQueueFilling` and `KUnionPostgresErrors`.
 
 **Fix:** follow the matching runbook. For an ingest route, set its token (`tokens.audit` or `tokens.agent`).
 
-### KubesentryRequestsRejected
-**Meaning:** for 15 minutes, more than `rejectedRatio` of API requests were turned away before routing (`kubesentry_http_rejected_total`):
+### KUnionRequestsRejected
+**Meaning:** for 15 minutes, more than `rejectedRatio` of API requests were turned away before routing (`kunion_http_rejected_total`):
 - `rate_limit` (429): one identity exceeded `server.rateLimit` and `server.rateBurst`
 - `max_inflight` (503): more requests were in flight at once than `server.maxInflight` allows
 
@@ -591,26 +591,26 @@ Requests without credentials (`unauthenticated`) are counted but not alerted on:
 
 **Fix:** give scripts their own identity and a sensible polling interval. Raise `server.rateLimit` only if the replica has headroom, and `server.maxInflight` only together with CPU and memory.
 
-### KubesentryPrometheusUnreachable
-**Meaning:** a replica has failed to query its Prometheus for 10 minutes (`kubesentry_dependency_up{dependency="prometheus"}`, the same judgement as `/readyz`). Memory charts, `/oom` and the background leak scan have no data, so `KubesentryMemoryLeak` alerts cannot fire. A replica that has no Prometheus configured or discovered reports 1, not 0.
+### KUnionPrometheusUnreachable
+**Meaning:** a replica has failed to query its Prometheus for 10 minutes (`kunion_dependency_up{dependency="prometheus"}`, the same judgement as `/readyz`). Memory charts, `/oom` and the background leak scan have no data, so `KUnionMemoryLeak` alerts cannot fire. A replica that has no Prometheus configured or discovered reports 1, not 0.
 **Check:** the reason in `/info` (`unavailable.prometheus`) or the ops `/readyz`: an HTTP status (401 or 403 for credentials or SigV4, 5xx for an overloaded Prometheus) or a network error.
 **Fix:** fix the Prometheus, the network policy (`networkPolicy.egress.prometheus`), or the credentials (`PROMETHEUS_TOKEN`, or the IAM role for AMP: `aps:QueryMetrics`).
 
-### KubesentryLeakScanFailing
-**Meaning:** a replica's background leak scans keep failing and none succeeded for about an hour (`kubesentry_leak_scan_runs_total`). `/oom` and the leak alerts keep the last good findings, so new leaks go unnoticed.
+### KUnionLeakScanFailing
+**Meaning:** a replica's background leak scans keep failing and none succeeded for about an hour (`kunion_leak_scan_runs_total`). `/oom` and the leak alerts keep the last good findings, so new leaks go unnoticed.
 **Check:** `/api/v1/oom` returns the scan's errors in `warnings`, and the server log has them too. A failing candidate query often means a Prometheus that is too slow for the window: `-leak-scan-window` over many containers.
-**Fix:** fix Prometheus (`KubesentryPrometheusUnreachable`), or shorten `prometheus.leakScan.window`.
+**Fix:** fix Prometheus (`KUnionPrometheusUnreachable`), or shorten `prometheus.leakScan.window`.
 
-### KubesentryAlertsNotEvaluated
-**Meaning:** for 10 minutes no replica has held the `alerts` lock, so kubesentry's findings are neither evaluated nor sent (`kubesentry_alerts_leader` is 0 everywhere).
+### KUnionAlertsNotEvaluated
+**Meaning:** for 10 minutes no replica has held the `alerts` lock, so KUnion's findings are neither evaluated nor sent (`kunion_alerts_leader` is 0 everywhere).
 **Check:**
 - The server log for `alerts: could not try for the lock` (Postgres unreachable) or `alerts: leadership ended`.
-- `kubesentry_dependency_up{dependency="postgres"}`.
+- `kunion_dependency_up{dependency="postgres"}`.
 
-**Fix:** restore Postgres (`KubesentryPostgresErrors`). A replica retries for the lock every 30 seconds and takes over by itself.
+**Fix:** restore Postgres (`KUnionPostgresErrors`). A replica retries for the lock every 30 seconds and takes over by itself.
 
-### KubesentryAlertmanagerFailing
-**Meaning:** the replica that sends kubesentry's alerts has failed or dropped deliveries for 15 minutes (`kubesentry_alerts_sent_total{result=~"failed|dropped"}`), so findings are not reaching anyone. If Alertmanager itself is down, this alert cannot reach you through it either: watch the dead man's switch.
+### KUnionAlertmanagerFailing
+**Meaning:** the replica that sends KUnion's alerts has failed or dropped deliveries for 15 minutes (`kunion_alerts_sent_total{result=~"failed|dropped"}`), so findings are not reaching anyone. If Alertmanager itself is down, this alert cannot reach you through it either: watch the dead man's switch.
 **Check:** `/info` `alerts.lastError` names the Alertmanager by position (`alertmanager 2 of 2: ...`) and the error:
 - `HTTP 401` or `403`: the token, basic auth, or for AMP the IAM role (`aps:CreateAlertManagerAlerts`)
 - `HTTP 400`: Alertmanager refused the payload; its message is in the server log
@@ -619,68 +619,68 @@ Requests without credentials (`unauthenticated`) are counted but not alerted on:
 `dropped` means the queue was full, because Alertmanager is too slow or down.
 **Fix:** fix the credentials, the network path or Alertmanager. Nothing is lost for long: every open alert is posted again each minute.
 
-### KubesentryCloudTrailFailing
-**Meaning:** a replica has failed to read CloudTrail for 15 minutes (`kubesentry_dependency_up{dependency="cloudtrail"}` is 0). AWS changes (security groups, target groups, node groups, IRSA roles) stop attaching to incidents. Incidents still open and close; they just lack that context. Every replica probes CloudTrail every 10 minutes, and the one running the incidents engine also polls it every 2 minutes.
+### KUnionCloudTrailFailing
+**Meaning:** a replica has failed to read CloudTrail for 15 minutes (`kunion_dependency_up{dependency="cloudtrail"}` is 0). AWS changes (security groups, target groups, node groups, IRSA roles) stop attaching to incidents. Incidents still open and close; they just lack that context. Every replica probes CloudTrail every 10 minutes, and the one running the incidents engine also polls it every 2 minutes.
 **Check:** `/api/v1/info`, `incidents.sources.cloudtrail` (as a CloudTrail viewer; others see just `error`), and the server log:
 - An access denial: the role lacks `cloudtrail:LookupEvents` (lookup) or `logs:FilterLogEvents` on the trail's group (logs). See `docs/deploy-eks.md`, section 3.
-- Throttling: `LookupEvents` allows about 2 calls per second per account and region, shared with every other tool. `kubesentry_cloudtrail_events_total{result="throttled"}` rises.
+- Throttling: `LookupEvents` allows about 2 calls per second per account and region, shared with every other tool. `kunion_cloudtrail_events_total{result="throttled"}` rises.
 - `log group not found` (logs mode): `incidents.cloudtrail.logGroup` names no group in `cloudtrail.region`.
 - A network error: egress on 443 to `cloudtrail.<region>.amazonaws.com` or `logs.<region>.amazonaws.com`, or their VPC endpoints.
 
 **Fix:** grant the action, lower `incidents.cloudtrail.qps` or find the other heavy caller, or read a trail from CloudWatch Logs instead (`cloudtrail.mode: logs`). After a fix the next poll resumes from its checkpoint, reading back at most 24 hours.
 
-### KubesentryIncidentEventsFailing
-**Meaning:** for 15 minutes the replica running the incidents engine has failed to store Kubernetes events (`kubesentry_k8s_events_total{result="error"}`), the API server has refused its event list or watch (`kubesentry_kube_requests_total{resource="events",code="403"}`), or its events source has been in error (`kubesentry_incident_source_up{source="events"}` is 0 where `kubesentry_incidents_leader` is 1). Repeated `BackOff`, `Unhealthy` and `FailedScheduling` events no longer open incidents, and incident pages miss their events.
+### KUnionIncidentEventsFailing
+**Meaning:** for 15 minutes the replica running the incidents engine has failed to store Kubernetes events (`kunion_k8s_events_total{result="error"}`), the API server has refused its event list or watch (`kunion_kube_requests_total{resource="events",code="403"}`), or its events source has been in error (`kunion_incident_source_up{source="events"}` is 0 where `kunion_incidents_leader` is 1). Repeated `BackOff`, `Unhealthy` and `FailedScheduling` events no longer open incidents, and incident pages miss their events.
 **Check:**
-- A store error: `KubesentryPostgresErrors` and `kubesentry_dependency_up{dependency="postgres"}`; the log line `incidents: storing events failed`.
-- A 403: kubesentry's ClusterRole must allow `list` and `watch` on `events` (the chart adds it with `incidents.enabled`). `kubectl auth can-i watch events --all-namespaces --as=system:serviceaccount:kubesentry:kubesentry`.
+- A store error: `KUnionPostgresErrors` and `kunion_dependency_up{dependency="postgres"}`; the log line `incidents: storing events failed`.
+- A 403: KUnion's ClusterRole must allow `list` and `watch` on `events` (the chart adds it with `incidents.enabled`). `kubectl auth can-i watch events --all-namespaces --as=system:serviceaccount:kunion:kunion`.
 - A denied permission check: the watch is not attempted and no request is counted, but the events source is in error. `/api/v1/info` shows `incidents.sources.events` and `unavailable["incidents:events"]` as `error: … forbidden: cannot list events …`.
 - A watch that keeps failing for another reason (the API server unreachable, say): the log line `incidents: the event watch stopped; restarting` with the error. The watch is retried after 10 seconds, then twice as long after each quick failure, up to every 5 minutes.
 
 **Fix:** restore Postgres, or the RBAC rule. The source returns to `ok` once the watch delivers events or stays up 30 seconds; on the other replicas, at the next permission probe (every 10 minutes). Events missed meanwhile are not recovered once they expire (an hour by default): the next watch lists only the ones still there.
 
-### KubesentryIncidentSourceDown
-**Meaning:** for 15 minutes one source the incidents engine reads (the `source` label) has been in error on the replica running the engine: `kubesentry_incident_source_up{source}` is 0 where `kubesentry_incidents_leader` is 1. Incidents miss what that source reads. CloudTrail is left out: `KubesentryCloudTrailFailing` covers it. An `absent` source (not configured, or without data, such as `requests:nginx` without ingress-nginx metrics) has no sample and never fires this.
+### KUnionIncidentSourceDown
+**Meaning:** for 15 minutes one source the incidents engine reads (the `source` label) has been in error on the replica running the engine: `kunion_incident_source_up{source}` is 0 where `kunion_incidents_leader` is 1. Incidents miss what that source reads. CloudTrail is left out: `KUnionCloudTrailFailing` covers it. An `absent` source (not configured, or without data, such as `requests:nginx` without ingress-nginx metrics) has no sample and never fires this.
 **Check:** `/api/v1/info`, `incidents.sources.<source>` and `unavailable["incidents:<source>"]`, and the server log. By source:
-- `requests:<profile>`, `memory`: Prometheus (`KubesentryPrometheusUnreachable`), or a request profile whose query fails. For `requests:alb`, CloudWatch `GetMetricData` (IAM `cloudwatch:GetMetricData`).
-- `events`: see `KubesentryIncidentEventsFailing`.
-- `audit`: the audit store (`KubesentryPostgresErrors`).
-- `logs:kubernetes`: kubesentry lacks `get pods/log`. `logs:cloudwatch`: `logs:FilterLogEvents` on the application log group, or throttling.
+- `requests:<profile>`, `memory`: Prometheus (`KUnionPrometheusUnreachable`), or a request profile whose query fails. For `requests:alb`, CloudWatch `GetMetricData` (IAM `cloudwatch:GetMetricData`).
+- `events`: see `KUnionIncidentEventsFailing`.
+- `audit`: the audit store (`KUnionPostgresErrors`).
+- `logs:kubernetes`: KUnion lacks `get pods/log`. `logs:cloudwatch`: `logs:FilterLogEvents` on the application log group, or throttling.
 
 **Fix:** follow the source's own alert or permission above. Request, event, log and CloudTrail sources are probed every 10 minutes on every replica; the engine's replica also updates them from its scans and polls, so a fixed source turns `ok` within minutes.
 
-### KubesentryIncidentLogsFailing
-**Meaning:** in the last 30 minutes every read of incident logs from one source (`kubernetes` or `cloudwatch`, the `source` label) failed, and none succeeded (`kubesentry_incident_log_fetches_total`). People opening incidents and downloading bundles see no logs. Reads happen only when someone views logs or downloads a bundle, so the alert can only fire then.
+### KUnionIncidentLogsFailing
+**Meaning:** in the last 30 minutes every read of incident logs from one source (`kubernetes` or `cloudwatch`, the `source` label) failed, and none succeeded (`kunion_incident_log_fetches_total`). People opening incidents and downloading bundles see no logs. Reads happen only when someone views logs or downloads a bundle, so the alert can only fire then.
 **Check:** the warning in the incident page's log panel, or the server log:
-- `kubernetes`: `pod logs: … forbidden`: kubesentry lacks `get pods/log` (the chart adds it with `incidents.logs.mode` `auto` or `kubernetes`).
+- `kubernetes`: `pod logs: … forbidden`: KUnion lacks `get pods/log` (the chart adds it with `incidents.logs.mode` `auto` or `kubernetes`).
 - `cloudwatch`: `cloudwatch: access denied: logs:FilterLogEvents on <group>`, or `cloudwatch: log group not found: <group>`. With `logs.mode: cloudwatch` the group defaults to `/aws/containerinsights/<clusterName>/application`, which exists only with Container Insights.
-- Throttling shows as slow reads first; `KubesentryCloudWatchLag` may fire too, since the audit reader shares the pacer.
+- Throttling shows as slow reads first; `KUnionCloudWatchLag` may fire too, since the audit reader shares the pacer.
 
 **Fix:** grant the permission, point `incidents.logs.group` at the group your log shipper writes, or switch `incidents.logs.mode`. A user missing `get pods/log` gets 403 from the logs route, which is not counted here.
 
-### KubesentryAgentNodesDropped
+### KUnionAgentNodesDropped
 **Meaning:** nodes reporting processes dropped by more than `agentDropRatio` within an hour.
 **Check:**
 - The agent DaemonSet's ready count against the non-Fargate Linux nodes.
 - Agent logs for 401 (token) or 413 (report too large).
-- `kubesentry_agent_reports_total` by code.
+- `kunion_agent_reports_total` by code.
 
 A cluster that scaled down also drops the count.
 **Fix:** fix the failing agents, or raise their memory limit on nodes with many processes.
 
-### KubesentryCrashLooping
+### KUnionCrashLooping
 **Meaning:** a server, oauth2-proxy or agent container of this release is in CrashLoopBackOff, or restarted `kubeStateMetrics.restarts` times in 30 minutes. A restarting server rebuilds its caches. With the memory audit store it also loses its audit history, as in the baseline run's 31 OOM kills.
 **Check:**
 - `kubectl -n <namespace> describe pod <pod>` and `kubectl logs --previous`: OOMKilled, failed probes, configuration errors.
 - `/readyz` on a replica that did start.
 
-**Fix:** follow `KubesentryOOMKilled` for OOMs, and correct the values for configuration errors.
+**Fix:** follow `KUnionOOMKilled` for OOMs, and correct the values for configuration errors.
 
-### KubesentryOOMKilled
+### KUnionOOMKilled
 **Meaning:** a container of this release restarted after an OOM kill in the last 30 minutes.
 **Check:**
 - Working set against the limit, and the Go heap against GOMEMLIMIT, on the dashboard.
-- Cluster growth (`kubesentry_informer_objects`).
+- Cluster growth (`kunion_informer_objects`).
 - An agent surge after a DaemonSet rollout.
 
 Memory rose slowly over long runs in Phase 4 (bug 4). Heap profiles from `/debug/pprof/heap` (`server.pprof`) help find out why.
@@ -692,15 +692,15 @@ Some rules here could not be expressed with the metrics phase A had, or had to h
 
 | Proposed metric | Why |
 |---|---|
-| `kubesentry_http_rejected_total{reason}`, reason `rate_limit`, `max_inflight` or `unauthenticated` (**shipped**: `KubesentryRequestsRejected`) | The per-identity rate limit and the global in-flight cap answer 429 and 503 before a route is known, so `KubesentryRateLimited` and `KubesentryServiceUnavailable` cannot see them |
-| `kubesentry_audit_queue_capacity` (gauge) | The queue rule and dashboard would read the real capacity instead of `auditQueueCapacity` |
-| `kubesentry_authz_qps_limit` (gauge, the effective `-authz-qps`) | The budget rule and panel would not depend on the values matching the server |
-| `kubesentry_authz_review_duration_seconds` (histogram) and `kubesentry_authz_throttled_seconds_total` (time spent waiting for the client-side limiter) | Review latency, and a direct measure of budget saturation rather than a rate near a threshold |
-| `kubesentry_dependency_up{dependency}` for `prometheus`, `postgres`, `cloudwatch` and `snapshot`, from the logic behind `/readyz` (**shipped**, plus `alertmanager`: `KubesentryPrometheusUnreachable`) | The "Prometheus disconnected" alert from the proposal; until then only `/readyz` and `/info` showed it |
-| `kubesentry_leak_scan_runs_total{result}` (**shipped**, results `ok`, `partial`, `failed`: `KubesentryLeakScanFailing`) and `kubesentry_leak_scan_last_success_timestamp_seconds` | Alert when the background leak scanner fails or stops (the proposal's "leak scan failures") |
-| `kubesentry_snapshot_last_change_timestamp_seconds` (**shipped**: `KubesentrySnapshotStale` now needs a change waiting) and `kubesentry_snapshot_build_failures_total` | Tell a quiet cluster from a stuck view (bug 3), so `KubesentrySnapshotStale` stops firing falsely |
-| `kubesentry_cloudwatch_reader_leader` (1 on the lock holder) | The lag gauge may be stale on a replica that lost the lock; the lag rule would read only the leader |
-| `kubesentry_findings{check, severity}` (**shipped**, without `namespace` and `owner` to keep it small; reported by the replica that evaluates) | Finding counts for teams' own rules |
-| `kubesentry_k8s_events_total{result="forbidden"}`, or `kubesentry_dependency_up{dependency="events"}` (**shipped** as `kubesentry_incident_source_up{source="events"}`, with every other incidents source: `KubesentryIncidentEventsFailing`, `KubesentryIncidentSourceDown`) | A denied event permission check was visible only in `/info` and the log; `KubesentryIncidentEventsFailing` caught refused watches, not a refused check |
+| `kunion_http_rejected_total{reason}`, reason `rate_limit`, `max_inflight` or `unauthenticated` (**shipped**: `KUnionRequestsRejected`) | The per-identity rate limit and the global in-flight cap answer 429 and 503 before a route is known, so `KUnionRateLimited` and `KUnionServiceUnavailable` cannot see them |
+| `kunion_audit_queue_capacity` (gauge) | The queue rule and dashboard would read the real capacity instead of `auditQueueCapacity` |
+| `kunion_authz_qps_limit` (gauge, the effective `-authz-qps`) | The budget rule and panel would not depend on the values matching the server |
+| `kunion_authz_review_duration_seconds` (histogram) and `kunion_authz_throttled_seconds_total` (time spent waiting for the client-side limiter) | Review latency, and a direct measure of budget saturation rather than a rate near a threshold |
+| `kunion_dependency_up{dependency}` for `prometheus`, `postgres`, `cloudwatch` and `snapshot`, from the logic behind `/readyz` (**shipped**, plus `alertmanager`: `KUnionPrometheusUnreachable`) | The "Prometheus disconnected" alert from the proposal; until then only `/readyz` and `/info` showed it |
+| `kunion_leak_scan_runs_total{result}` (**shipped**, results `ok`, `partial`, `failed`: `KUnionLeakScanFailing`) and `kunion_leak_scan_last_success_timestamp_seconds` | Alert when the background leak scanner fails or stops (the proposal's "leak scan failures") |
+| `kunion_snapshot_last_change_timestamp_seconds` (**shipped**: `KUnionSnapshotStale` now needs a change waiting) and `kunion_snapshot_build_failures_total` | Tell a quiet cluster from a stuck view (bug 3), so `KUnionSnapshotStale` stops firing falsely |
+| `kunion_cloudwatch_reader_leader` (1 on the lock holder) | The lag gauge may be stale on a replica that lost the lock; the lag rule would read only the leader |
+| `kunion_findings{check, severity}` (**shipped**, without `namespace` and `owner` to keep it small; reported by the replica that evaluates) | Finding counts for teams' own rules |
+| `kunion_k8s_events_total{result="forbidden"}`, or `kunion_dependency_up{dependency="events"}` (**shipped** as `kunion_incident_source_up{source="events"}`, with every other incidents source: `KUnionIncidentEventsFailing`, `KUnionIncidentSourceDown`) | A denied event permission check was visible only in `/info` and the log; `KUnionIncidentEventsFailing` caught refused watches, not a refused check |
 
-One more phase B change concerned labels rather than metrics: kubesentry's pod alerts carry a `node` label when their pods all run on one node, so the profile's node-down inhibition mutes them (shipped).
+One more phase B change concerned labels rather than metrics: KUnion's pod alerts carry a `node` label when their pods all run on one node, so the profile's node-down inhibition mutes them (shipped).

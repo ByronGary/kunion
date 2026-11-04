@@ -8,7 +8,7 @@ import (
 	"testing"
 )
 
-const module = "github.com/ByronGary/kubesentry"
+const module = "github.com/ByronGary/kunion"
 
 // rule: a module whose packages only the allowed packages (or their
 // subtrees, for an entry ending in "/...") may import.

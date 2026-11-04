@@ -25,7 +25,7 @@ func unixSocketPath(addr string) (string, bool) {
 func validSocketPath(path string) error {
 	switch {
 	case path == "" || !filepath.IsAbs(path):
-		return fmt.Errorf("unix socket path %q must be absolute, as in unix:///var/run/kubesentry/web.sock", path)
+		return fmt.Errorf("unix socket path %q must be absolute, as in unix:///var/run/kunion/web.sock", path)
 	case len(path) > 100:
 		return fmt.Errorf("unix socket path %q is too long (at most 100 bytes)", path)
 	}

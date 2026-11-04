@@ -16,7 +16,7 @@ import (
 	"k8s.io/client-go/kubernetes"
 	"k8s.io/client-go/tools/cache"
 
-	"github.com/ByronGary/kubesentry/internal/model"
+	"github.com/ByronGary/kunion/internal/model"
 )
 
 // Defaults for EventWatcherOptions.
@@ -79,7 +79,7 @@ func NewEventWatcher(c *Clients, o EventWatcherOptions) *EventWatcher {
 // eventsAccess is what the watcher needs: list and watch events everywhere.
 var eventsAccess = access{resource: "events"}
 
-// Probe reports whether kubesentry may list and watch events: "ok", or the
+// Probe reports whether KUnion may list and watch events: "ok", or the
 // reason it may not ("forbidden: cannot watch events (...)").
 func (w *EventWatcher) Probe(ctx context.Context) string {
 	if ok, reason := permitted(ctx, w.cs, eventsAccess, "list", "watch"); !ok {
@@ -88,7 +88,7 @@ func (w *EventWatcher) Probe(ctx context.Context) string {
 	return "ok"
 }
 
-// ErrEventsForbidden is returned by Run when kubesentry may not list and
+// ErrEventsForbidden is returned by Run when KUnion may not list and
 // watch events.
 var ErrEventsForbidden = errors.New("kube: events are forbidden")
 
