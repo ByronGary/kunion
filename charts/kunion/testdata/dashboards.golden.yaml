@@ -6,10 +6,10 @@ metadata:
   name: kunion-agent
   namespace: kunion
   labels:
-    helm.sh/chart: kunion-0.1.0
+    helm.sh/chart: kunion-0.2.0
     app.kubernetes.io/name: kunion
     app.kubernetes.io/instance: kunion
-    app.kubernetes.io/version: "0.1.0"
+    app.kubernetes.io/version: "0.2.0"
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/part-of: kunion
     app.kubernetes.io/component: agent
@@ -27,10 +27,10 @@ metadata:
   name: kunion
   namespace: kunion
   labels:
-    helm.sh/chart: kunion-0.1.0
+    helm.sh/chart: kunion-0.2.0
     app.kubernetes.io/name: kunion
     app.kubernetes.io/instance: kunion
-    app.kubernetes.io/version: "0.1.0"
+    app.kubernetes.io/version: "0.2.0"
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/part-of: kunion
     app.kubernetes.io/component: server
@@ -45,10 +45,10 @@ metadata:
   name: kunion-api
   namespace: kunion
   labels:
-    helm.sh/chart: kunion-0.1.0
+    helm.sh/chart: kunion-0.2.0
     app.kubernetes.io/name: kunion
     app.kubernetes.io/instance: kunion
-    app.kubernetes.io/version: "0.1.0"
+    app.kubernetes.io/version: "0.2.0"
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/part-of: kunion
 type: Opaque
@@ -64,10 +64,10 @@ metadata:
   name: kunion-agent
   namespace: kunion
   labels:
-    helm.sh/chart: kunion-0.1.0
+    helm.sh/chart: kunion-0.2.0
     app.kubernetes.io/name: kunion
     app.kubernetes.io/instance: kunion
-    app.kubernetes.io/version: "0.1.0"
+    app.kubernetes.io/version: "0.2.0"
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/part-of: kunion
 type: Opaque
@@ -82,10 +82,10 @@ metadata:
   name: kunion-grafana-health
   namespace: kunion
   labels:
-    helm.sh/chart: kunion-0.1.0
+    helm.sh/chart: kunion-0.2.0
     app.kubernetes.io/name: kunion
     app.kubernetes.io/instance: kunion
-    app.kubernetes.io/version: "0.1.0"
+    app.kubernetes.io/version: "0.2.0"
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/part-of: kunion
     app.kubernetes.io/component: dashboards
@@ -3089,10 +3089,10 @@ kind: ClusterRole
 metadata:
   name: kunion
   labels:
-    helm.sh/chart: kunion-0.1.0
+    helm.sh/chart: kunion-0.2.0
     app.kubernetes.io/name: kunion
     app.kubernetes.io/instance: kunion
-    app.kubernetes.io/version: "0.1.0"
+    app.kubernetes.io/version: "0.2.0"
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/part-of: kunion
     app.kubernetes.io/component: server
@@ -3146,10 +3146,10 @@ kind: ClusterRole
 metadata:
   name: kunion-audit-viewer
   labels:
-    helm.sh/chart: kunion-0.1.0
+    helm.sh/chart: kunion-0.2.0
     app.kubernetes.io/name: kunion
     app.kubernetes.io/instance: kunion
-    app.kubernetes.io/version: "0.1.0"
+    app.kubernetes.io/version: "0.2.0"
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/part-of: kunion
 rules:
@@ -3165,10 +3165,10 @@ kind: ClusterRole
 metadata:
   name: kunion-process-viewer
   labels:
-    helm.sh/chart: kunion-0.1.0
+    helm.sh/chart: kunion-0.2.0
     app.kubernetes.io/name: kunion
     app.kubernetes.io/instance: kunion
-    app.kubernetes.io/version: "0.1.0"
+    app.kubernetes.io/version: "0.2.0"
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/part-of: kunion
 rules:
@@ -3184,10 +3184,10 @@ kind: ClusterRole
 metadata:
   name: kunion-agents-viewer
   labels:
-    helm.sh/chart: kunion-0.1.0
+    helm.sh/chart: kunion-0.2.0
     app.kubernetes.io/name: kunion
     app.kubernetes.io/instance: kunion
-    app.kubernetes.io/version: "0.1.0"
+    app.kubernetes.io/version: "0.2.0"
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/part-of: kunion
 rules:
@@ -3203,10 +3203,10 @@ kind: ClusterRole
 metadata:
   name: kunion-cloudtrail-viewer
   labels:
-    helm.sh/chart: kunion-0.1.0
+    helm.sh/chart: kunion-0.2.0
     app.kubernetes.io/name: kunion
     app.kubernetes.io/instance: kunion
-    app.kubernetes.io/version: "0.1.0"
+    app.kubernetes.io/version: "0.2.0"
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/part-of: kunion
 rules:
@@ -3222,10 +3222,10 @@ kind: ClusterRole
 metadata:
   name: kunion-alerts-responder
   labels:
-    helm.sh/chart: kunion-0.1.0
+    helm.sh/chart: kunion-0.2.0
     app.kubernetes.io/name: kunion
     app.kubernetes.io/instance: kunion
-    app.kubernetes.io/version: "0.1.0"
+    app.kubernetes.io/version: "0.2.0"
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/part-of: kunion
 rules:
@@ -3241,10 +3241,10 @@ kind: ClusterRole
 metadata:
   name: kunion-investigator
   labels:
-    helm.sh/chart: kunion-0.1.0
+    helm.sh/chart: kunion-0.2.0
     app.kubernetes.io/name: kunion
     app.kubernetes.io/instance: kunion
-    app.kubernetes.io/version: "0.1.0"
+    app.kubernetes.io/version: "0.2.0"
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/part-of: kunion
 rules:
@@ -3260,10 +3260,10 @@ kind: ClusterRole
 metadata:
   name: kunion-settings-admin
   labels:
-    helm.sh/chart: kunion-0.1.0
+    helm.sh/chart: kunion-0.2.0
     app.kubernetes.io/name: kunion
     app.kubernetes.io/instance: kunion
-    app.kubernetes.io/version: "0.1.0"
+    app.kubernetes.io/version: "0.2.0"
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/part-of: kunion
 rules:
@@ -3281,10 +3281,10 @@ kind: ClusterRole
 metadata:
   name: kunion-logs-viewer
   labels:
-    helm.sh/chart: kunion-0.1.0
+    helm.sh/chart: kunion-0.2.0
     app.kubernetes.io/name: kunion
     app.kubernetes.io/instance: kunion
-    app.kubernetes.io/version: "0.1.0"
+    app.kubernetes.io/version: "0.2.0"
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/part-of: kunion
 rules:
@@ -3299,10 +3299,10 @@ kind: ClusterRoleBinding
 metadata:
   name: kunion
   labels:
-    helm.sh/chart: kunion-0.1.0
+    helm.sh/chart: kunion-0.2.0
     app.kubernetes.io/name: kunion
     app.kubernetes.io/instance: kunion
-    app.kubernetes.io/version: "0.1.0"
+    app.kubernetes.io/version: "0.2.0"
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/part-of: kunion
     app.kubernetes.io/component: server
@@ -3324,10 +3324,10 @@ metadata:
   name: kunion
   namespace: kunion
   labels:
-    helm.sh/chart: kunion-0.1.0
+    helm.sh/chart: kunion-0.2.0
     app.kubernetes.io/name: kunion
     app.kubernetes.io/instance: kunion
-    app.kubernetes.io/version: "0.1.0"
+    app.kubernetes.io/version: "0.2.0"
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/part-of: kunion
     app.kubernetes.io/component: server
@@ -3353,10 +3353,10 @@ metadata:
   name: kunion-ingest
   namespace: kunion
   labels:
-    helm.sh/chart: kunion-0.1.0
+    helm.sh/chart: kunion-0.2.0
     app.kubernetes.io/name: kunion
     app.kubernetes.io/instance: kunion
-    app.kubernetes.io/version: "0.1.0"
+    app.kubernetes.io/version: "0.2.0"
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/part-of: kunion
     app.kubernetes.io/component: server
@@ -3383,10 +3383,10 @@ metadata:
   name: kunion-ingest-headless
   namespace: kunion
   labels:
-    helm.sh/chart: kunion-0.1.0
+    helm.sh/chart: kunion-0.2.0
     app.kubernetes.io/name: kunion
     app.kubernetes.io/instance: kunion
-    app.kubernetes.io/version: "0.1.0"
+    app.kubernetes.io/version: "0.2.0"
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/part-of: kunion
     app.kubernetes.io/component: server
@@ -3413,10 +3413,10 @@ metadata:
   name: kunion-ops
   namespace: kunion
   labels:
-    helm.sh/chart: kunion-0.1.0
+    helm.sh/chart: kunion-0.2.0
     app.kubernetes.io/name: kunion
     app.kubernetes.io/instance: kunion
-    app.kubernetes.io/version: "0.1.0"
+    app.kubernetes.io/version: "0.2.0"
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/part-of: kunion
     app.kubernetes.io/component: server
@@ -3446,10 +3446,10 @@ metadata:
   name: kunion-agent
   namespace: kunion
   labels:
-    helm.sh/chart: kunion-0.1.0
+    helm.sh/chart: kunion-0.2.0
     app.kubernetes.io/name: kunion
     app.kubernetes.io/instance: kunion
-    app.kubernetes.io/version: "0.1.0"
+    app.kubernetes.io/version: "0.2.0"
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/part-of: kunion
     app.kubernetes.io/component: agent
@@ -3470,7 +3470,7 @@ spec:
         app.kubernetes.io/name: kunion
         app.kubernetes.io/instance: kunion
         app.kubernetes.io/component: agent
-        app.kubernetes.io/version: "0.1.0"
+        app.kubernetes.io/version: "0.2.0"
     spec:
       serviceAccountName: kunion-agent
       automountServiceAccountToken: false
@@ -3493,7 +3493,7 @@ spec:
         - operator: Exists
       containers:
         - name: agent
-          image: ghcr.io/byrongary/kunion-agent:0.1.0
+          image: ghcr.io/byrongary/kunion-agent:0.2.0
           imagePullPolicy: IfNotPresent
           args:
             - -server=http://kunion-ingest.kunion.svc:8081
@@ -3535,10 +3535,10 @@ metadata:
   name: kunion
   namespace: kunion
   labels:
-    helm.sh/chart: kunion-0.1.0
+    helm.sh/chart: kunion-0.2.0
     app.kubernetes.io/name: kunion
     app.kubernetes.io/instance: kunion
-    app.kubernetes.io/version: "0.1.0"
+    app.kubernetes.io/version: "0.2.0"
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/part-of: kunion
     app.kubernetes.io/component: server
@@ -3561,7 +3561,7 @@ spec:
         app.kubernetes.io/name: kunion
         app.kubernetes.io/instance: kunion
         app.kubernetes.io/component: server
-        app.kubernetes.io/version: "0.1.0"
+        app.kubernetes.io/version: "0.2.0"
       annotations:
         kubectl.kubernetes.io/default-container: server
     spec:
@@ -3599,7 +3599,7 @@ spec:
             - pod-template-hash
       containers:
         - name: server
-          image: ghcr.io/byrongary/kunion:0.1.0
+          image: ghcr.io/byrongary/kunion:0.2.0
           imagePullPolicy: IfNotPresent
           args:
             - -addr=:8080
