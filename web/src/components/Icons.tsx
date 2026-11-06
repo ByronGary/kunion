@@ -62,6 +62,7 @@ const PATHS: Record<IconName, ReactNode> = {
     </>
   ),
   activity: <path d="M2.5 10H6l2-5 4 10 2-5h3.5" />,
+  costs: <path d="M5 2.5h10v15l-2-1.3-1.5 1.3-1.5-1.3-1.5 1.3-1.5-1.3-2 1.3ZM7.5 6.5h5M7.5 9.5h5M7.5 12.5h3" />,
   settings: (
     <>
       <circle cx="10" cy="10" r="2.6" />

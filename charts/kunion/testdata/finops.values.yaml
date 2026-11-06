@@ -1,0 +1,18 @@
+# Cost reports of the whole AWS account, with their history in Postgres.
+audit:
+  store: postgres
+  postgres:
+    existingSecret: kunion-pg
+finops:
+  enabled: true
+  refresh: 12h
+  maxRequestsPerDay: 60
+  historyMonths: 14
+  endpoint: https://vpce-0123456789abcdef0-abcdefgh.ce.us-east-1.vpce.amazonaws.com
+rbac:
+  viewerRoles:
+    costsViewer:
+      aggregateTo: [admin]
+serviceAccount:
+  annotations:
+    eks.amazonaws.com/role-arn: arn:aws:iam::111122223333:role/kunion-costs

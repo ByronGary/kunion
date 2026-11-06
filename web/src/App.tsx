@@ -9,6 +9,7 @@ import { Activity } from './pages/Activity'
 import { Agents } from './pages/Agents'
 import { Alerts } from './pages/Alerts'
 import { Certificates } from './pages/Certificates'
+import { Costs } from './pages/Costs'
 import { Findings } from './pages/Findings'
 import { IncidentDetail } from './pages/IncidentDetail'
 import { Incidents } from './pages/Incidents'
@@ -27,10 +28,10 @@ import { prometheusOutage } from './sources'
 import type { Capability, Info, OverviewResponse } from './types'
 import { useApi, usePolled, type ApiState } from './useApi'
 
-type Flag = 'inventory' | 'certs' | 'incidents' | 'alerts' | 'settings'
+type Flag = 'inventory' | 'certs' | 'incidents' | 'alerts' | 'settings' | 'finops'
 
 /** Pages built around wide tables (and the Overview's tiles) get more room; the map and node pages get the most. */
-const TABLE_PAGES = new Set<PageKey>(['overview', 'alerts', 'pods', 'workloads', 'storage', 'activity', 'agents', 'incidents', 'incident'])
+const TABLE_PAGES = new Set<PageKey>(['overview', 'alerts', 'pods', 'workloads', 'storage', 'activity', 'agents', 'incidents', 'incident', 'costs'])
 const WIDE_PAGES = new Set<PageKey>(['map', 'nodes'])
 
 /** Pages that read metrics: the Prometheus notice above them replaces the generic banner's line. */
@@ -63,6 +64,8 @@ function Gate({ state, title, needs, cap, children }: { state: ApiState<Info>; t
                 ? 'This KUnion server does not evaluate alerts: it is older than alerting, or runs without -alerts.'
                 : needs === 'settings'
                   ? 'This KUnion server has no Settings page: it is older than the page.'
+                : needs === 'finops'
+                  ? 'This KUnion server does not read cloud costs: it runs without -finops (finops.enabled in the chart).'
                 : 'This KUnion server does not list workloads, services and nodes, so this page has nothing to show.'}
         </Empty>
       </>
@@ -159,6 +162,9 @@ export function App() {
           {(i) => <IncidentDetail key={parts[1]} id={parts[1]} route={route} info={i} />}
         </Gate>
       )
+      break
+    case 'costs':
+      page = <Gate state={infoState} title="Reports" needs="finops" cap="costs">{() => <Costs route={route} />}</Gate>
       break
     case 'settings':
       page = <Gate state={infoState} title="Settings" needs="settings" cap="settings">{(i) => <Settings info={i} />}</Gate>

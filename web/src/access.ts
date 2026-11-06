@@ -18,7 +18,7 @@ export function isScoped(info: Pick<Info, 'capabilities'> | undefined): boolean 
   return info?.capabilities !== undefined
 }
 
-export type Flag = 'inventory' | 'certs' | 'processes' | 'audit' | 'incidents' | 'alerts' | 'settings'
+export type Flag = 'inventory' | 'certs' | 'processes' | 'audit' | 'incidents' | 'alerts' | 'settings' | 'finops'
 
 /**
  * Whether the server offers a feature. Incidents and alerts count only when
@@ -30,6 +30,7 @@ export function hasFeature(info: Info | undefined, flag: Flag): boolean {
   if (flag === 'incidents') return info.incidents?.enabled === true
   if (flag === 'alerts') return info.alerts?.enabled === true
   if (flag === 'settings') return info.settings?.investigator === true
+  if (flag === 'finops') return info.finops !== undefined
   return info[flag] === true
 }
 
@@ -66,6 +67,7 @@ const NOUN: Record<Capability, string> = {
   alertsUpdate: 'alert actions (ack and silence)',
   investigate: 'AI investigations',
   settings: 'the Settings page',
+  costs: 'the cost reports',
 }
 
 /** Inline note where the server degrades a source to names only. */
@@ -88,6 +90,7 @@ const HIDDEN: Record<Capability, string> = {
   alertsUpdate: 'Ack and silence are unavailable: they need the KUnion alerts responder role.',
   investigate: 'Investigate is unavailable: it needs the KUnion investigator role.',
   settings: 'Settings are hidden: they need the KUnion settings admin role (update settings.kunion.io, cluster-wide).',
+  costs: 'Cost reports are hidden: they need the KUnion costs viewer role (get costs.kunion.io, cluster-wide).',
 }
 
 /** Note for a section hidden because the user lacks a capability. */

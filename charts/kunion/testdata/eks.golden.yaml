@@ -467,6 +467,25 @@ rules:
 
 ---
 # Source: kunion/templates/rbac.yaml
+# Virtual resource kunion.io/costs: read the cost reports of the whole AWS account (finops); needs a ClusterRoleBinding.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: kunion-costs-viewer
+  labels:
+    helm.sh/chart: kunion-0.2.0
+    app.kubernetes.io/name: kunion
+    app.kubernetes.io/instance: kunion
+    app.kubernetes.io/version: "0.2.0"
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/part-of: kunion
+rules:
+  - apiGroups: ["kunion.io"]
+    resources: ["costs"]
+    verbs: ["get"]
+
+---
+# Source: kunion/templates/rbac.yaml
 # An incident's container logs, per namespace: the permission kubectl logs
 # needs, which KUnion checks for each user. The built-in view role already
 # grants it; this role is for users who have narrower roles.

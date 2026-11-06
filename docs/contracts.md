@@ -597,3 +597,70 @@ CREATE INDEX IF NOT EXISTS settings_audit_name ON settings_audit (name, id DESC)
 The `investigator` row's value is `{values: Investigator, fields: {<field>: {by, at}}}` (the overridden fields). Written through the pool by any replica. With the memory store the settings live on one replica and are lost on restart. Parity: `TestPGSettingsMatchMemory`, `TestPGSettingsReplicas`.
 
 **Demo:** `cmd/demo` serves the page (`-investigator-settings=ui|locked`) as if in EKS with IRSA (cluster `demo-eks`, `us-east-1`, role `arn:aws:iam::111122223333:role/kunion-investigator`); the toggle reconfigures the scripted investigator live; the test is canned: Bedrock in `us-east-1` passes, another region answers `model_access`, the Anthropic API `auth`.
+
+## FinOps Reports (2026-11)
+
+Cost reports of the whole cloud account (`docs/finops.md`). Go types in `internal/finops` (reports) and `internal/api/finops.go` (responses) are mirrored in `web/src/types.ts` (`FinOps*`); change them together. Report logic in the browser (periods, money, changes, column geometry) lives in `web/src/finops.ts`.
+
+**Packages:**
+- `internal/finops`: stdlib only. Holds the types, category table, calendar periods, refresh plan, `Collector`, `MemoryStore` and the report functions (`Summarize`, `Breakdown`, `Trend`, `Daily`, `BudgetReport`).
+- `internal/aws/costexplorer`: the AWS `finops.Source`, signed JSON 1.1 calls to Cost Explorer and Budgets plus a query-protocol STS call. No service SDK modules.
+- `internal/pgstore/finops.go`: `finops.Store` on Postgres.
+
+**Storage (`0008_finops.sql`):**
+- `finops_accounts(source, version, updated_at)`: every write bumps `version`; followers reload when it changes.
+- `finops_costs(source, cube, granularity, start_date, dim1, dim2, currency, amount numeric)`: a refresh replaces a cube's rows over the range it read, in one transaction.
+- `finops_docs(source, key, value jsonb)`: `state`, `forecast` and `budgets`.
+
+`source` is `aws:<account id>`.
+
+**Cubes:**
+
+| Cube | Granularity | Dimensions | Credits and refunds |
+|---|---|---|---|
+| `service_usage` | month | SERVICE × USAGE_TYPE | excluded |
+| `service_region` | month | SERVICE × REGION | excluded |
+| `record_type` | month and day | RECORD_TYPE | included (the total) |
+| `service_category` | day | SERVICE × category, folded at read time | excluded |
+
+Daily rows are kept for 13 months.
+
+**Refresh plan (`planRefresh`, pure):**
+- **Window.** The current month, plus the previous month until the 10th, plus every month after the last final one (catching up after downtime), within the daily retention.
+- **Monthly reads.** One query per monthly cube from the earliest month due: the first read (up to `-finops-history-months`, retried at 14 on `ErrHistoryLimit`), a longer history every 30 days, the window, and once a month after the 10th the last three months.
+- **Daily reads.** One query per daily cube over the window.
+- **Forecast.** One monthly forecast from today to next 1 January.
+- **Budgets.** Read every refresh (free).
+- **Cap.** Requests are counted per UTC day against `-finops-ce-max-requests`.
+
+**Routes** (all `GET`, all need `get costs.kunion.io` cluster-wide (`auth.ViewCosts`, UI capability `costs`), 403 otherwise; 503 with `Retry-After` before the first load). Each report carries `meta {provider, account, lastRefresh, from, through, otherCurrencies}`:
+
+| Route | Parameters | Answers |
+|---|---|---|
+| `/api/v1/finops/summary` | `period=month\|quarter\|year`, `at` (`2026-10`, `2026-Q4`, `2026`; default the current one), `compare=previous\|year` | `finops.Summary` |
+| `/api/v1/finops/breakdown` | the same, and `by=category\|service\|region` | `finops.BreakdownReport` |
+| `/api/v1/finops/trend` | `from`, `to` (`2026-10`; default the 13 months to this one; at most 60), `by=category\|service` | `finops.TrendReport` |
+| `/api/v1/finops/daily` | `month` (`2026-10`), `by=category\|service` | `finops.DailyReport` |
+| `/api/v1/finops/budgets` | | `finops.BudgetsReport` |
+| `/api/v1/finops/categories` | | `{version, categories, usageRules}` |
+| `/api/v1/finops/sources` | | `finops.Status` and `meta` (identity, state, next refresh, request counts and cost) |
+
+`/api/v1/info` gains `finops {provider, ready}` when `-finops` is on.
+
+**Comparison rules:**
+- A period that is still running is compared with the comparison period's first N days, with `compareToDate` and `days` set. Whole months come from monthly rows and the partial month from daily rows; usage types are then not compared.
+- Region breakdowns of a running period, and comparison periods read only in part, answer `noCompare` with the reason.
+- Periods before the history are `noData`: their amounts are unknown, not zero.
+
+**Flags** (Helm `finops{…}`): `-finops`, `-finops-refresh` (8h), `-finops-ce-max-requests` (100), `-finops-history-months` (38), `-finops-region` (`us-east-1`), `-finops-endpoint`. `-finops` needs `-audit-store=postgres`; the chart refuses it otherwise.
+
+**Chart RBAC:** the `kunion-costs-viewer` ClusterRole (`get costs.kunion.io`; `rbac.viewerRoles.costsViewer.aggregateTo`).
+
+**Metrics:**
+- `kunion_finops_ce_requests_total`
+- `kunion_finops_refreshes_total{result}`
+- `kunion_finops_leader`
+- `kunion_finops_last_refresh_timestamp_seconds`
+- `kunion_dependency_up{dependency="cost-explorer"}`
+
+**Demo:** `cmd/demo` serves a synthetic account (111122223333) through the real collector and a synthetic Cost Explorer. It has 26 months of a growing EKS business with startup credits, a refund, a data-transfer spike, Bedrock spend and four budgets. To give it daily history, the demo replays refreshes on the 12th of each of the last 13 months.

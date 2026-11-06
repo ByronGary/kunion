@@ -279,7 +279,7 @@ func TestUnrestrictedSkipsReviews(t *testing.T) {
 		t.Fatal("not allowed")
 	}
 	caps := a.Capabilities(ctx, id)
-	if len(caps) != len(uiCapabilities) || len(caps) != 14 {
+	if len(caps) != len(uiCapabilities) || len(caps) != 15 {
 		t.Fatalf("caps %v", caps)
 	}
 	for k, v := range caps {
@@ -519,15 +519,20 @@ func TestCapabilities(t *testing.T) {
 	rv.grant("alice", "auditevents", "b") // not a candidate: the UI flag needs a candidate
 	rv.grant("alice", "pods/log", "a")
 	rv.grant("viewers", "cloudtrail", "")
+	rv.grant("finance", "costs", "")
 	a, _ := newAuthz(rv, fakeCandidates{"alice": {"a"}})
 	got := a.Capabilities(ctx, user("alice", "viewers"))
 	want := map[string]bool{
 		"nodes": true, "pvs": false, "storageClasses": false, "clusterRBAC": false, "clusterIssuers": false,
 		"agents": false, "clusterAudit": false, "processes": true, "audit": false, "podLogs": true, "cloudtrail": true, "alertsUpdate": false,
-		"investigate": false, "settings": false,
+		"investigate": false, "settings": false, "costs": false,
 	}
 	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("got %v\nwant %v", got, want)
+	}
+	// Cost reports cover the account: granted cluster-wide only.
+	if caps := a.Capabilities(ctx, user("bob", "finance")); !caps["costs"] || caps["nodes"] {
+		t.Errorf("finance: %v", caps)
 	}
 }
 

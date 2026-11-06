@@ -108,6 +108,7 @@ lint dashboards --set metrics.grafanaDashboards.enabled=true
 lint alerts -f "$TESTDATA/alerts.values.yaml"
 lint incidents -f "$TESTDATA/incidents.values.yaml"
 lint investigator -f "$TESTDATA/investigator.values.yaml"
+lint finops -f "$TESTDATA/finops.values.yaml"
 # Bedrock is the default provider.
 lint investigator-bedrock -f "$TESTDATA/incidents.values.yaml" --set incidents.investigator.enabled=true \
   --set incidents.investigator.acknowledgeDataEgress=true
@@ -138,6 +139,8 @@ golden investigator-settings -f "$TESTDATA/incidents.values.yaml" --set incident
   --set incidents.investigator.provider=anthropic --set incidents.investigator.existingSecret=kunion-anthropic \
   --set incidents.investigator.acknowledgeDataEgress=true --set incidents.investigator.model=claude-opus-5-5 \
   --set incidents.investigator.effort=max --set 'rbac.viewerRoles.settingsAdmin.aggregateTo={admin}'
+# Cost reports: the flags, and the costs viewer role aggregated for admins.
+golden finops -f "$TESTDATA/finops.values.yaml"
 
 echo "== refused configurations"
 # Two replicas would each keep a partial, different audit history.
@@ -185,6 +188,9 @@ refuses guardrail-investigator-secret --set incidents.enabled=true --set inciden
   --set incidents.investigator.provider=anthropic --set incidents.investigator.acknowledgeDataEgress=true
 refuses schema-investigator-provider --set incidents.investigator.provider=openai
 refuses schema-investigator-settings --set incidents.investigator.settings=open
+# Cost reports keep their history in Postgres.
+refuses guardrail-finops-postgres --set finops.enabled=true
+refuses schema-finops-history --set finops.enabled=true --set finops.historyMonths=60
 
 if [ "$failed" -ne 0 ]; then
   echo "helm tests FAILED"

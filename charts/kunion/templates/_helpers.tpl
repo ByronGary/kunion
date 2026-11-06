@@ -234,6 +234,9 @@ Scalar for a flag value. Helm reads YAML numbers as float64, which print as
 {{- end -}}
 {{- $inc := $v.incidents -}}
 {{- $ctMode := include "kunion.cloudtrailMode" . -}}
+{{- if and $v.finops.enabled (ne $v.audit.store "postgres") -}}
+{{- fail "kunion: finops.enabled keeps the account's cost history in Postgres: set audit.store=postgres with audit.postgres.existingSecret." -}}
+{{- end -}}
 {{- if $inc.enabled -}}
 {{- if and (kindIs "bool" $v.server.cache) (not $v.server.cache) -}}
 {{- fail "kunion: incidents.enabled follows the informer cache's views of the cluster: it needs server.cache (true, or null for the default)." -}}
@@ -529,6 +532,15 @@ Scalar for a flag value. Helm reads YAML numbers as float64, which print as
 {{- $val := index $ivr.limits $key -}}
 {{- if not (kindIs "invalid" $val) }}{{ $a = append $a (printf "-%s=%s" $flag (include "kunion.scalar" $val)) }}{{ end -}}
 {{- end -}}
+{{- end -}}
+{{- $fo := $v.finops -}}
+{{- if $fo.enabled -}}
+{{- $a = append $a "-finops=true" -}}
+{{- range $flag, $val := dict "finops-refresh" $fo.refresh "finops-ce-max-requests" $fo.maxRequestsPerDay "finops-history-months" $fo.historyMonths -}}
+{{- if not (kindIs "invalid" $val) }}{{ $a = append $a (printf "-%s=%s" $flag (include "kunion.scalar" $val)) }}{{ end -}}
+{{- end -}}
+{{- with $fo.region }}{{ $a = append $a (printf "-finops-region=%s" .) }}{{ end -}}
+{{- with $fo.endpoint }}{{ $a = append $a (printf "-finops-endpoint=%s" .) }}{{ end -}}
 {{- end -}}
 {{- range $v.extraArgs }}{{ $a = append $a . }}{{ end -}}
 {{- toYaml $a -}}

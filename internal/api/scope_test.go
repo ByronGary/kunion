@@ -272,6 +272,18 @@ func TestNoAuthorizationLeaks(t *testing.T) {
 			}
 		}
 	}
+	// The cost reports cover the whole cloud account: nobody here has
+	// ViewCosts, so every route is 403 and names no account.
+	s.FinOps = testCosts()
+	h = s.Handler()
+	for _, user := range []string{"alice", "bob", "carol"} {
+		for _, path := range []string{"/api/v1/finops/summary", "/api/v1/finops/breakdown", "/api/v1/finops/trend", "/api/v1/finops/daily",
+			"/api/v1/finops/budgets", "/api/v1/finops/categories", "/api/v1/finops/sources"} {
+			if rec := getAs(t, h, user, path, nil); rec.Code != 403 || strings.Contains(rec.Body.String(), "111122223333") {
+				t.Errorf("%s as %s = %d, want 403", path, user, rec.Code)
+			}
+		}
+	}
 	routes := []string{
 		"/api/v1/pods", "/api/v1/workloads", "/api/v1/storage", "/api/v1/security", "/api/v1/security?view=summary",
 		"/api/v1/map", "/api/v1/map?namespace=team-a", "/api/v1/certificates", "/api/v1/pvcs/unused", "/api/v1/audit/events",

@@ -43,6 +43,12 @@ export interface Info {
     /** The longest silence an action may ask for (-alerts-max-silence), in seconds; absent on older servers (then 7 days). */
     maxSilenceSeconds?: number
   }
+  /** Cost reports (/api/v1/finops/*); absent when the server runs without -finops. */
+  finops?: {
+    provider?: string
+    /** Cost data has been read. */
+    ready: boolean
+  }
   /** The Settings page (/api/v1/settings/investigator); absent on older servers. */
   settings?: {
     investigator: boolean
@@ -80,6 +86,8 @@ export type Capability = 'nodes' | 'pvs' | 'storageClasses' | 'clusterRBAC' | 'c
   | 'investigate'
   /** `update settings.kunion.io` cluster-wide: may read and change the Settings page. */
   | 'settings'
+  /** `get costs.kunion.io` cluster-wide: may read the cloud account's cost reports. */
+  | 'costs'
 
 /** Optional paging on list responses: pass `continue` back to get the next page. */
 export interface Paged {
@@ -1176,4 +1184,210 @@ export interface ConnectionTestResult {
     action?: string
     status?: number
   }
+}
+
+// ---- FinOps Reports (/api/v1/finops/*): mirrors internal/finops and internal/api/finops.go ----
+
+export type PeriodKind = 'month' | 'quarter' | 'year'
+export type CompareHow = 'previous' | 'year'
+export type CostGroup = 'category' | 'service' | 'region'
+export type BudgetState = 'under' | 'forecast-over' | 'over'
+
+/** A calendar month, quarter or year, and how much of it was read. */
+export interface FinOpsPeriod {
+  kind: PeriodKind
+  /** "2026-10", "2026-Q4" or "2026". */
+  at: string
+  label: string
+  start: string
+  end: string
+  /** Still running: amounts are to date. */
+  current: boolean
+  covered: boolean
+  partial?: boolean
+  /** Nothing of it was read: amounts are unknown, not zero. */
+  noData?: boolean
+}
+
+export interface FinOpsMeta {
+  provider: string
+  account: string
+  lastRefresh?: string
+  from?: string
+  through?: string
+  otherCurrencies?: string[]
+}
+
+export interface FinOpsLines {
+  charges: number
+  credits: number
+  refunds: number
+  tax: number
+}
+
+export interface FinOpsForecast {
+  total: number
+  low: number
+  high: number
+  remaining: number
+  asOf: string
+}
+
+export interface FinOpsBudgetStatus {
+  name: string
+  timeUnit: string
+  limit: number
+  actual: number
+  forecast?: number
+  used: number
+  state: BudgetState
+  filtered?: boolean
+}
+
+export interface FinOpsSummary {
+  currency: string
+  period: FinOpsPeriod
+  compare: FinOpsPeriod
+  compareHow: CompareHow
+  total: number
+  lines: FinOpsLines
+  compareTotal?: number
+  change?: number
+  changePct?: number
+  compareToDate?: number
+  changeToDate?: number
+  changeToDatePct?: number
+  days?: number
+  forecast?: FinOpsForecast
+  budgets: FinOpsBudgetStatus[]
+  meta: FinOpsMeta
+}
+
+export interface FinOpsItem {
+  key: string
+  label: string
+  category?: string
+  amount: number
+  compare?: number
+  change?: number
+  changePct?: number
+  share: number
+  children?: FinOpsItem[]
+}
+
+export interface FinOpsBreakdown {
+  currency: string
+  period: FinOpsPeriod
+  compare: FinOpsPeriod
+  compareHow: CompareHow
+  by: CostGroup
+  rows: FinOpsItem[]
+  gross: number
+  credits: number
+  refunds: number
+  total: number
+  compareCredits?: number
+  compareRefunds?: number
+  compareTotal?: number
+  /** A running period is compared with the first `days` days of the other one; usage types are then not compared. */
+  compareToDate?: boolean
+  days?: number
+  /** Why there is no comparison although the other period was read. */
+  noCompare?: string
+  movers: { up: FinOpsItem[]; down: FinOpsItem[] }
+  meta: FinOpsMeta
+}
+
+export interface FinOpsSeries {
+  key: string
+  label: string
+  values: number[]
+  total: number
+}
+
+export interface FinOpsTrend {
+  currency: string
+  by: 'category' | 'service'
+  months: string[]
+  series: FinOpsSeries[]
+  /** Net total per month; null where the month was not read. */
+  net: (number | null)[]
+  credits: number[]
+  /** Forecast still to come (current and later months). */
+  forecast: (number | null)[]
+  budget: (number | null)[]
+  budgetName?: string
+  folded?: string[]
+  meta: FinOpsMeta
+}
+
+export interface FinOpsDaily {
+  currency: string
+  month: FinOpsPeriod
+  by: 'category' | 'service'
+  days: string[]
+  series: FinOpsSeries[]
+  net: (number | null)[]
+  /** First day kept at daily granularity; months before have monthly totals only. */
+  dailyFrom?: string
+  folded?: string[]
+  meta: FinOpsMeta
+}
+
+export interface FinOpsBudgetPeriod {
+  start: string
+  end: string
+  budgeted: number
+  actual: number
+}
+
+export interface FinOpsBudget {
+  name: string
+  type: string
+  timeUnit: string
+  limit: number
+  currency: string
+  actual: number
+  forecast: number
+  hasForecast: boolean
+  filtered?: boolean
+  history?: FinOpsBudgetPeriod[]
+  state: BudgetState
+  used: number
+  breaches: number
+}
+
+export interface FinOpsBudgets {
+  currency: string
+  asOf?: string
+  budgets: FinOpsBudget[]
+  meta: FinOpsMeta
+}
+
+export interface FinOpsCategories {
+  version: number
+  categories: { key: string; label: string; services: string[] | null; contains?: string[] }[]
+  usageRules: { service: string; match: string[]; category: string; note: string }[]
+}
+
+export interface FinOpsSources {
+  identity?: { provider: string; account: string; arn?: string; root?: boolean }
+  identityError?: string
+  leader: boolean
+  state: {
+    from?: string
+    through?: string
+    dailyFrom?: string
+    historyMonths?: number
+    lastAttempt?: string
+    lastRefresh?: string
+    lastError?: string
+  }
+  nextRefresh?: string
+  refresh: string
+  requestsToday: number
+  requestsMonth: number
+  maxRequestsPerDay: number
+  requestCostMonth: number
+  meta?: FinOpsMeta
 }

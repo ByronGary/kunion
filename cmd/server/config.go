@@ -102,6 +102,7 @@ type config struct {
 	alerts       alertsConfig       // alerts.go: -alerts, -alertmanager-*, -alerts-*, -external-url
 	incidents    incidentsConfig    // incidents.go: -incidents, -incident-*, -cloudtrail*
 	investigator investigatorConfig // investigator.go: -investigator*
+	finops       finopsConfig       // finops.go: -finops*
 }
 
 // parseFlags reads the server's flags from args.
@@ -233,6 +234,7 @@ func parseFlags(args []string, out io.Writer) (*config, error) {
 	c.alerts.register(fs, dur)
 	c.incidents.register(fs, dur)
 	c.investigator.register(fs, dur)
+	c.finops.register(fs, dur)
 
 	if err := fs.Parse(args); err != nil {
 		return nil, err
@@ -326,7 +328,10 @@ func (c *config) validate() error {
 	if err := c.incidents.validate(c); err != nil {
 		return err
 	}
-	return c.investigator.validate(c)
+	if err := c.investigator.validate(c); err != nil {
+		return err
+	}
+	return c.finops.validate(c)
 }
 
 // policy builds the detectors' policy from the flags. The server's own

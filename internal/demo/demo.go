@@ -90,6 +90,10 @@ func NewServerWith(ctx context.Context, ui http.Handler, o Options) (*api.Server
 	if err != nil {
 		return nil, err
 	}
+	costs, err := NewFinOps(ctx, now)
+	if err != nil {
+		return nil, err
+	}
 
 	return &api.Server{
 		History:        hist,
@@ -105,6 +109,7 @@ func NewServerWith(ctx context.Context, ui http.Handler, o Options) (*api.Server
 		Alerts:         demoAlerts{al},
 		Investigations: investigator,
 		Settings:       st,
+		FinOps:         costs,
 		UI:             ui,
 		Demo:           true,
 		PVCOptions:     detectors.PVCOptions{MinAge: 24 * time.Hour},

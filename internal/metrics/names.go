@@ -146,6 +146,17 @@ var (
 	// Labels: provider, code (HTTP status, or "error" without one). Counted
 	// by internal/llm.
 	LLMRequests = NewCounterVec("kunion_llm_requests_total", "Requests to the model provider by status code.", "provider", "code")
+
+	// FinOpsRequests counts Cost Explorer requests (each one is billed).
+	FinOpsRequests = NewCounter("kunion_finops_ce_requests_total", "AWS Cost Explorer requests made for cost reports (each is billed).")
+	// FinOpsRefreshes counts cost refreshes. Label: result (ok, error,
+	// capped: stopped at -finops-ce-max-requests).
+	FinOpsRefreshes = NewCounterVec("kunion_finops_refreshes_total", "Cost report refreshes by result.", "result")
+	// FinOpsLeader is 1 on the replica that reads the account's costs.
+	FinOpsLeader = NewGauge("kunion_finops_leader", "1 on the replica that reads the cloud account's costs.")
+	// FinOpsLastRefresh is when the last refresh succeeded (Unix seconds;
+	// 0 before the first).
+	FinOpsLastRefresh = NewGauge("kunion_finops_last_refresh_timestamp_seconds", "When cost data was last refreshed successfully.")
 )
 
 func init() { Default.RegisterRuntime() }

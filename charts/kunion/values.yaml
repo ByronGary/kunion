@@ -169,6 +169,10 @@ rbac:
     # the page needs it too: it shows role ARNs and the settings audit.
     settingsAdmin:
       aggregateTo: []
+    # get costs.kunion.io (cluster-wide): the cost reports (finops), which
+    # cover the whole AWS account, so the default aggregates it into no role.
+    costsViewer:
+      aggregateTo: []
 
 # -- Server listener and tuning flags beyond the ones grouped elsewhere.
 server:
@@ -787,6 +791,30 @@ incidents:
 
 # -- Node agent DaemonSet: reports the processes inside pods. Needs hostPID,
 # which the Pod Security baseline and restricted levels reject.
+# -- FinOps Reports (docs/finops.md): cost reports of the whole AWS account
+# by month, quarter and year, from Cost Explorer and Budgets, in the UI with
+# a PDF export. Off by default. Needs audit.store=postgres (the history
+# outlives Cost Explorer's 14 months) and an IAM role with read-only cost
+# access (docs/finops.md, "IAM policy"). Each Cost Explorer request costs
+# $0.01; a refresh makes about 6. The replica holding the finops lock reads.
+# Viewing needs get on costs.kunion.io (rbac.viewerRoles.costsViewer).
+finops:
+  enabled: false
+  # -- Time between refreshes (-finops-refresh, at least 1h); null: 8h.
+  refresh: null
+  # -- Most Cost Explorer requests per UTC day (-finops-ce-max-requests);
+  # null: 100.
+  maxRequestsPerDay: null
+  # -- How far back the first read reaches, 14 to 38 months
+  # (-finops-history-months); null: 38, falling back to 14 when the account
+  # has no multi-year data.
+  historyMonths: null
+  # -- Region that signs and addresses Cost Explorer and Budgets: us-east-1
+  # (default), or cn-northwest-1 in the China partition.
+  region: ""
+  # -- Cost Explorer endpoint override, e.g. an interface VPC endpoint.
+  endpoint: ""
+
 agent:
   enabled: true
   # -- Namespace for the agent; empty uses the release namespace. A separate

@@ -25,6 +25,7 @@ Each user sees only what their Kubernetes RBAC allows.
 | **Processes** | Per-pod processes from an optional node agent. |
 | **AI investigator** | Investigates an incident on request and writes a report: likely root cause with confidence, timeline and read-only checks, every claim citing evidence you can jump to. Runs Claude on Amazon Bedrock in your AWS account (VPC endpoint) or the Anthropic API; off by default, turned on live from the Settings page (or locked to Helm). |
 | **Alerts** | Findings sent to Alertmanager (or the AMP alert manager), routed by owning team, with an Alerts page to acknowledge and silence them. Opt-in. |
+| **Cost reports** | The whole AWS account's cost by month, quarter and year: trend by category (compute, database, storage, networking …), breakdown by service and region, biggest changes, forecast and budgets, with a PDF export. From Cost Explorer and AWS Budgets, read-only. Opt-in ([docs/finops.md](docs/finops.md)). |
 
 **Built for enterprise clusters:**
 - SSO through oauth2-proxy, with per-user scope by SubjectAccessReview.

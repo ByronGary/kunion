@@ -203,7 +203,8 @@
             "logsViewer": { "$ref": "#/definitions/viewerRole" },
             "alertsResponder": { "$ref": "#/definitions/viewerRole" },
             "investigator": { "$ref": "#/definitions/viewerRole" },
-            "settingsAdmin": { "$ref": "#/definitions/viewerRole" }
+            "settingsAdmin": { "$ref": "#/definitions/viewerRole" },
+            "costsViewer": { "$ref": "#/definitions/viewerRole" }
           }
         }
       }
@@ -735,6 +736,18 @@
             "apiKeyKey": { "type": "string", "minLength": 1 }
           }
         }
+      }
+    },
+    "finops": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "enabled": { "type": "boolean" },
+        "refresh": { "type": ["string", "null"], "pattern": "^([0-9]+(\\.[0-9]+)?(h|m|d))+$" },
+        "maxRequestsPerDay": { "type": ["integer", "null"], "minimum": 10, "maximum": 10000 },
+        "historyMonths": { "type": ["integer", "null"], "minimum": 14, "maximum": 38 },
+        "region": { "type": "string" },
+        "endpoint": { "type": "string" }
       }
     },
     "agent": {

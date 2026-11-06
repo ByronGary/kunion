@@ -1,6 +1,6 @@
 # Scope: FinOps reports for KUnion
 
-Status: approved 2026-11-04 (see Decisions) · scoping document, not yet implemented.
+Status: approved 2026-11-04 (see Decisions) · phase 1 (Reports) built 2026-11-05: `docs/finops.md`, contracts in `docs/contracts.md` "FinOps Reports". Later phases not started.
 
 ## Why
 
@@ -166,7 +166,7 @@ All routes are scoped like every other, and cached per refresh.
 | Route | Answers |
 |---|---|
 | `GET /api/v1/finops/summary?period=month\|quarter\|year&at=2026-10&compare=previous\|year` | totals, comparison, forecast, budget status |
-| `GET /api/v1/finops/series?granularity=month\|day&from=&to=&groupBy=category\|service\|account\|region\|tag:<key>` | the series behind the trend and daily charts |
+| `GET /api/v1/finops/trend?from=&to=&by=category\|service` and `GET /api/v1/finops/daily?month=&by=` | the series behind the trend and daily charts (as built: two routes; account and tag groupings come with Organizations and tag hygiene in phase 2) |
 | `GET /api/v1/finops/breakdown?period=&at=&groupBy=&compare=` | breakdown, category drill-down and movers rows |
 | `GET /api/v1/finops/budgets` | budgets with monthly actual, forecast and breaches |
 | `GET /api/v1/finops/categories` | the category table: categories, their services and usage-type rules |

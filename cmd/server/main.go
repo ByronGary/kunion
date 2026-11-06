@@ -273,6 +273,13 @@ func run(cfg *config) error {
 		})
 	}
 
+	// Cost reports of the whole cloud account (Postgres keeps the history).
+	if cfg.finops.enabled {
+		if err := startFinOps(ctx, cfg, pg, srv); err != nil {
+			return fmt.Errorf("finops: %w", err)
+		}
+	}
+
 	srv.Checks = append(srv.Checks, api.HealthCheck{Name: "snapshot", Check: func(context.Context) error {
 		if v := current(); v != nil && v.Stale {
 			return fmt.Errorf("serving the last good view: %s", v.Err)

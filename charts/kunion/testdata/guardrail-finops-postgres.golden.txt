@@ -1,0 +1,3 @@
+Error: execution error at (kunion/templates/deployment.yaml:1:4): kunion: finops.enabled keeps the account's cost history in Postgres: set audit.store=postgres with audit.postgres.existingSecret.
+
+Use --debug flag to render out invalid YAML

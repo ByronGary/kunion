@@ -20,10 +20,11 @@ export type NavKey =
   | 'security'
   | 'certificates'
   | 'activity'
+  | 'costs'
   | 'settings'
 
 /** `top` and `bottom` have no heading and never fold. */
-export type SectionKey = 'top' | 'cluster' | 'health' | 'security' | 'bottom'
+export type SectionKey = 'top' | 'cluster' | 'health' | 'security' | 'costs' | 'bottom'
 
 export interface NavEntry extends NavItem {
   key: NavKey
@@ -35,6 +36,7 @@ export const SECTIONS: { key: SectionKey; label: string }[] = [
   { key: 'cluster', label: 'Cluster' },
   { key: 'health', label: 'Health' },
   { key: 'security', label: 'Security' },
+  { key: 'costs', label: 'Costs' },
   { key: 'bottom', label: '' },
 ]
 
@@ -54,6 +56,7 @@ export const NAV: NavEntry[] = [
   { key: 'security', section: 'security', href: '/security', label: 'Security', needs: 'inventory' },
   { key: 'certificates', section: 'security', href: '/certificates', label: 'Certificates', needs: 'certs' },
   { key: 'activity', section: 'security', href: '/activity', label: 'Activity', cap: 'audit' },
+  { key: 'costs', section: 'costs', href: '/costs', label: 'Reports', needs: 'finops', cap: 'costs' },
   { key: 'settings', section: 'bottom', href: '/settings', label: 'Settings', needs: 'settings', cap: 'settings' },
 ]
 
@@ -187,6 +190,7 @@ const PAGES = new Set<string>([
   'security',
   'certificates',
   'activity',
+  'costs',
   'settings',
 ])
 
@@ -295,7 +299,7 @@ export function navReducer(s: NavState, a: NavAction): NavState {
 
 export const NAV_PREFS_KEY = 'kunion.sidebar'
 
-const FOLDABLE = new Set<string>(['cluster', 'health', 'security'])
+const FOLDABLE = new Set<string>(['cluster', 'health', 'security', 'costs'])
 
 /** The remembered sidebar state from localStorage; anything unreadable is ignored. */
 export function readNavPrefs(raw: string | undefined): NavState {

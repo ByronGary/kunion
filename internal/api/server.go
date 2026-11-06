@@ -165,6 +165,9 @@ type Server struct {
 	// Settings, if set, serves the Settings page's routes under
 	// /api/v1/settings/investigator and /info's settings.
 	Settings SettingsService
+	// FinOps, if set, serves the cost reports under /api/v1/finops and
+	// /info's finops.
+	FinOps FinOpsService
 
 	settingsTests testLimiter
 	cacheOnce     sync.Once
@@ -416,6 +419,9 @@ func (s *Server) apiRoutes() http.Handler {
 	}
 	if s.Settings != nil {
 		s.settingsRoutes(mux, t, long)
+	}
+	if s.FinOps != nil {
+		s.finopsRoutes(mux, t)
 	}
 	return withAuthzMemo(mux)
 }

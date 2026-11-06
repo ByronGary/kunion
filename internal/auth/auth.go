@@ -83,6 +83,9 @@ var (
 	// settings (the Settings page: the AI investigator), cluster-wide.
 	// Reading needs it too: the page shows role ARNs and the settings audit.
 	EditSettings = Capability{Verb: "update", Group: "kunion.io", Resource: "settings"}
+	// ViewCosts lets a caller read the cloud account's cost reports
+	// (FinOps Reports), cluster-wide: they cover the whole account.
+	ViewCosts = Capability{Verb: "get", Group: "kunion.io", Resource: "costs"}
 )
 
 // Scope is the set of namespaces a capability is granted in.

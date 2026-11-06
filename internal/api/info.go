@@ -42,6 +42,8 @@ type infoResponse struct {
 	Investigator *infoInvestigator `json:"investigator,omitempty"`
 	// Settings is left out when the server has no Settings page.
 	Settings *infoSettings `json:"settings,omitempty"`
+	// FinOps is left out when cost reports are off.
+	FinOps *infoFinOps `json:"finops,omitempty"`
 }
 
 type infoIdentity struct {
@@ -167,6 +169,7 @@ func (s *Server) info(w http.ResponseWriter, r *http.Request) {
 	resp.Incidents = s.infoIncidents(resp.Capabilities)
 	resp.Investigator = s.infoInvestigator()
 	resp.Settings = s.infoSettings()
+	resp.FinOps = s.infoFinOps()
 
 	var fromView map[string]string
 	if v != nil {
