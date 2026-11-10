@@ -629,8 +629,9 @@ Daily rows are kept for 13 months.
 - **Window.** The current month, plus the previous month until the 10th, plus every month after the last final one (catching up after downtime), within the daily retention.
 - **Monthly reads.** One query per monthly cube from the earliest month due: the first read (up to `-finops-history-months`, retried at 14 on `ErrHistoryLimit`), a longer history every 30 days, the window, and once a month after the 10th the last three months.
 - **Daily reads.** One query per daily cube over the window.
-- **Forecast.** One monthly forecast from today to next 1 January.
-- **Budgets.** Read every refresh (free).
+- **Forecast.** One monthly forecast from today to next 1 January. Cost Explorer answers the current month with its total, spend to date included (`ForecastMonth.IncludesActual`); the reports subtract the month's spend to get what is still to come.
+- **Budgets.** Read every refresh (free), with up to 12 months of history (AWS Budgets' limit).
+- **Failures.** A failed forecast or budgets read is a warning (`state.warnings`): the cost data stays whole, the previous forecast or budgets are kept, and nothing is retried before the next refresh. A failed cost read retries after 1 hour, doubling with each failure in a row (`state.failures`) up to the refresh interval.
 - **Cap.** Requests are counted per UTC day against `-finops-ce-max-requests`.
 
 **Routes** (all `GET`, all need `get costs.kunion.io` cluster-wide (`auth.ViewCosts`, UI capability `costs`), 403 otherwise; 503 with `Retry-After` before the first load). Each report carries `meta {provider, account, lastRefresh, from, through, otherCurrencies}`:

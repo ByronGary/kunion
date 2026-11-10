@@ -385,7 +385,10 @@ func (s *Source) Forecast(ctx context.Context, start, end time.Time) ([]finops.F
 		if r.PredictionIntervalUpperBound == "" {
 			high = mean
 		}
-		months = append(months, finops.ForecastMonth{Start: finops.MonthStart(st), Mean: mean, Low: low, High: high, Currency: out.Total.Unit})
+		// The month the forecast starts in comes back as its whole total,
+		// spend to date included (it matches AWS Budgets' month-end forecast).
+		includes := r.TimePeriod.Start == in.TimePeriod.Start && st.Day() != 1
+		months = append(months, finops.ForecastMonth{Start: finops.MonthStart(st), Mean: mean, Low: low, High: high, Currency: out.Total.Unit, IncludesActual: includes})
 	}
 	return months, n, nil
 }
@@ -439,8 +442,9 @@ type performanceOutput struct {
 	NextToken string `json:"NextToken"`
 }
 
-// budgetHistory is how far back a budget's performance is read.
-const budgetHistory = 13
+// budgetHistory is how far back a budget's performance is read: AWS
+// Budgets answers only within the last 12 months.
+const budgetHistory = 12
 
 // Budgets lists the account's budgets (free), with each cost budget's
 // performance over the last 13 periods.
@@ -504,20 +508,34 @@ func (s *Source) Budgets(ctx context.Context) ([]finops.Budget, error) {
 // history reads a budget's budgeted and actual amounts per period.
 func (s *Source) history(ctx context.Context, name, unit string) ([]finops.BudgetPeriod, error) {
 	now := s.now().UTC()
-	from := finops.MonthStart(now).AddDate(0, -budgetHistory, 0)
+	earliest := finops.MonthStart(now).AddDate(0, -budgetHistory, 0)
+	// From the first period of the budget's length that starts inside the
+	// window, up to the current one (whose spend Describe already gave).
+	var from, to time.Time
 	switch unit {
+	case "MONTHLY":
+		from, to = earliest, finops.MonthStart(now)
 	case "QUARTERLY":
-		from = finops.PeriodOf(finops.KindQuarter, now).Start.AddDate(0, -3*budgetHistory, 0)
+		from, to = finops.PeriodOf(finops.KindQuarter, earliest).Start, finops.PeriodOf(finops.KindQuarter, now).Start
+		if from.Before(earliest) {
+			from = from.AddDate(0, 3, 0)
+		}
 	case "ANNUALLY":
-		from = finops.PeriodOf(finops.KindYear, now).Start.AddDate(-5, 0, 0)
-	case "DAILY":
+		from, to = finops.PeriodOf(finops.KindYear, earliest).Start, finops.PeriodOf(finops.KindYear, now).Start
+		if from.Before(earliest) {
+			from = from.AddDate(1, 0, 0)
+		}
+	default:
+		return nil, nil
+	}
+	if !from.Before(to) {
 		return nil, nil
 	}
 	var out []finops.BudgetPeriod
 	token := ""
 	for page := 0; page < 10; page++ {
 		in := map[string]any{"AccountId": s.account, "BudgetName": name, "MaxResults": 100,
-			"TimePeriod": epochInterval{Start: awsjson.At(from), End: awsjson.At(finops.MonthStart(now))}}
+			"TimePeriod": epochInterval{Start: awsjson.At(from), End: awsjson.At(to)}}
 		if token != "" {
 			in["NextToken"] = token
 		}

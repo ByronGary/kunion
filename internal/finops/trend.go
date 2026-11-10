@@ -104,7 +104,8 @@ func Trend(d *Dataset, from, to time.Time, by string, now time.Time) TrendReport
 	if !d.ForecastAt.IsZero() {
 		for _, f := range d.Forecast {
 			if i, ok := idx[MonthStart(f.Start)]; ok && (f.Currency == "" || f.Currency == d.Currency) && !MonthStart(f.Start).Before(MonthStart(now)) {
-				v := round2(f.Mean)
+				mean, _, _ := d.toCome(f)
+				v := round2(mean)
 				r.Forecast[i] = &v
 			}
 		}

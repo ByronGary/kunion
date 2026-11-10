@@ -28,6 +28,9 @@ type fakeAWS struct {
 	pages    []string // GetCostAndUsage answers in order
 	errFirst string   // error body (with code) for the first CE call
 	errCode  int
+	// histWindows are the [start, end) epoch seconds of each budget history
+	// request.
+	histWindows [][2]float64
 }
 
 func (f *fakeAWS) ServeHTTP(w http.ResponseWriter, r *http.Request) {
@@ -80,6 +83,11 @@ func (f *fakeAWS) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 				{"BudgetName":"Lab","BudgetType":"COST","TimeUnit":"MONTHLY","BudgetLimit":{"Amount":"10","Unit":"USD"},"CostFilters":{"TagKeyValue":["user:Project$lab"]}},
 				{"BudgetName":"Hours","BudgetType":"USAGE","TimeUnit":"MONTHLY","BudgetLimit":{"Amount":"700","Unit":"Hrs"}}]}`)
 		case "DescribeBudgetPerformanceHistory":
+			var in struct {
+				TimePeriod struct{ Start, End float64 }
+			}
+			_ = json.Unmarshal(body, &in)
+			f.histWindows = append(f.histWindows, [2]float64{in.TimePeriod.Start, in.TimePeriod.End})
 			_, _ = io.WriteString(w, `{"BudgetPerformanceHistory":{"BudgetedAndActualAmountsList":[
 				{"BudgetedAmount":{"Amount":"90","Unit":"USD"},"ActualAmount":{"Amount":"128.6","Unit":"USD"},"TimePeriod":{"Start":1788220800,"End":1790812800}}]}}`)
 		}
@@ -199,10 +207,10 @@ func TestForecast(t *testing.T) {
 	if err != nil || n != 1 || len(months) != 2 {
 		t.Fatalf("%v %d %+v", err, n, months)
 	}
-	if months[0].Mean != 60.5 || months[0].Low != 50 || months[0].High != 70 || !months[0].Start.Equal(time.Date(2026, 11, 1, 0, 0, 0, 0, time.UTC)) {
+	if months[0].Mean != 60.5 || months[0].Low != 50 || months[0].High != 70 || !months[0].Start.Equal(time.Date(2026, 11, 1, 0, 0, 0, 0, time.UTC)) || !months[0].IncludesActual {
 		t.Errorf("November %+v", months[0])
 	}
-	if months[1].Low != 39.5 || months[1].High != 39.5 || months[1].Currency != "USD" {
+	if months[1].Low != 39.5 || months[1].High != 39.5 || months[1].Currency != "USD" || months[1].IncludesActual {
 		t.Errorf("December %+v", months[1])
 	}
 	f := &fakeAWS{errCode: 400, errFirst: `{"__type":"DataUnavailableException","message":"Insufficient amount of historical data"}`}
@@ -230,5 +238,33 @@ func TestBudgets(t *testing.T) {
 	}
 	if !bs[1].Filtered || bs[0].Type != "USAGE" || bs[0].History != nil {
 		t.Errorf("Lab %+v, Hours %+v", bs[1], bs[0])
+	}
+}
+
+func TestBudgetHistoryWindow(t *testing.T) {
+	f := &fakeAWS{arn: "arn:aws:iam::111122223333:root"}
+	s := newTest(t, f) // now: 5 November 2026
+	if _, err := s.Identity(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	epoch := func(y int, m time.Month) float64 { return float64(time.Date(y, m, 1, 0, 0, 0, 0, time.UTC).Unix()) }
+	// AWS Budgets answers within the last 12 months only.
+	cases := []struct {
+		unit string
+		want [][2]float64
+	}{
+		{"MONTHLY", [][2]float64{{epoch(2025, 11), epoch(2026, 11)}}},
+		{"QUARTERLY", [][2]float64{{epoch(2026, 1), epoch(2026, 10)}}},
+		{"ANNUALLY", nil}, // no whole year starts inside the window
+		{"DAILY", nil},
+	}
+	for _, c := range cases {
+		f.histWindows = nil
+		if _, err := s.history(context.Background(), "b", c.unit); err != nil {
+			t.Fatal(err)
+		}
+		if len(f.histWindows) != len(c.want) || (len(c.want) == 1 && f.histWindows[0] != c.want[0]) {
+			t.Errorf("%s: windows %v, want %v", c.unit, f.histWindows, c.want)
+		}
 	}
 }

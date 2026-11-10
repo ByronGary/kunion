@@ -113,14 +113,20 @@ type Identity struct {
 // Key names the account in the store: "aws:123456789012".
 func (id Identity) Key() string { return id.Provider + ":" + id.Account }
 
-// ForecastMonth is the provider's forecast for one month's remaining spend
-// (the current month: from today; later months: whole).
+// ForecastMonth is the provider's forecast for one month: what is still to
+// come, or (IncludesActual) the month's whole spend with what it has cost so
+// far.
 type ForecastMonth struct {
 	Start    time.Time `json:"start"`
 	Mean     float64   `json:"mean"`
 	Low      float64   `json:"low"`
 	High     float64   `json:"high"`
 	Currency string    `json:"currency"`
+	// IncludesActual: Mean, Low and High are the month's total, spend to
+	// date included. Cost Explorer's forecast for the current month is (it
+	// matches AWS Budgets' month-end forecast); the reports subtract the
+	// month's spend to get what is still to come.
+	IncludesActual bool `json:"includesActual,omitempty"`
 }
 
 // Budget is one of the account's budgets, as the provider tracks it.

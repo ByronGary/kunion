@@ -272,7 +272,12 @@ func (c *Collector) due() time.Time {
 		return c.now()
 	}
 	if d.State.LastError != "" {
-		return d.State.LastAttempt.Add(min(ErrorRetry, c.Refresh))
+		// ErrorRetry, doubling with each failure in a row, at most Refresh.
+		wait := min(ErrorRetry, c.Refresh)
+		for i := 1; i < d.State.Failures && wait < c.Refresh; i++ {
+			wait *= 2
+		}
+		return d.State.LastAttempt.Add(min(wait, c.Refresh))
 	}
 	return d.State.LastRefresh.Add(c.Refresh)
 }
@@ -378,16 +383,21 @@ func (c *Collector) RefreshNow(ctx context.Context) error {
 	result := ResultOK
 	switch {
 	case err == nil:
-		st.LastError, st.LastRefresh = "", c.now()
+		st.LastError, st.LastRefresh, st.Failures = "", c.now(), 0
 	case errors.Is(err, ErrRequestCap):
 		result = ResultCapped
 		st.LastError = fmt.Sprintf("stopped at the daily request cap (%d requests); the rest is read tomorrow", c.MaxRequestsPerDay)
+		st.Failures++
 	default:
 		result = ResultError
 		st.LastError = err.Error()
+		st.Failures++
 	}
 	if c.OnRefresh != nil && ctx.Err() == nil {
 		c.OnRefresh(result)
+	}
+	for _, w := range st.Warnings {
+		c.Logger.Warn("finops: refresh incomplete", "warning", w)
 	}
 	if perr := c.putDoc(context.WithoutCancel(ctx), key, DocState, st); perr != nil && err == nil {
 		err = perr
@@ -472,6 +482,9 @@ func (c *Collector) refresh(ctx context.Context, key string, st *State, now time
 	st.FinalThrough = p.finalThrough
 
 	// The forecast to the year's end (one request), then the budgets (free).
+	// Neither failing spoils the cost data: each is a warning, the previous
+	// one is kept, and nothing is retried before the next refresh.
+	st.Warnings = nil
 	if st.requestsOn(now) >= c.MaxRequestsPerDay {
 		return ErrRequestCap
 	}
@@ -482,16 +495,26 @@ func (c *Collector) refresh(ctx context.Context, key string, st *State, now time
 	}
 	switch {
 	case errors.Is(err, ErrNoForecast):
-		months = nil
+		if err := c.putDoc(ctx, key, DocForecast, forecastDoc{At: now}); err != nil {
+			return err
+		}
 	case err != nil:
-		return fmt.Errorf("forecast: %w", err)
-	}
-	if err := c.putDoc(ctx, key, DocForecast, forecastDoc{At: now, Months: months}); err != nil {
-		return err
+		if ctx.Err() != nil {
+			return ctx.Err()
+		}
+		st.Warnings = append(st.Warnings, "forecast: "+err.Error())
+	default:
+		if err := c.putDoc(ctx, key, DocForecast, forecastDoc{At: now, Months: months}); err != nil {
+			return err
+		}
 	}
 	budgets, err := c.Source.Budgets(ctx)
 	if err != nil {
-		return fmt.Errorf("budgets: %w", err)
+		if ctx.Err() != nil {
+			return ctx.Err()
+		}
+		st.Warnings = append(st.Warnings, "budgets: "+err.Error())
+		return nil
 	}
 	return c.putDoc(ctx, key, DocBudgets, budgetsDoc{At: now, Budgets: budgets})
 }

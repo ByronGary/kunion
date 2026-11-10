@@ -1382,6 +1382,10 @@ export interface FinOpsSources {
     lastAttempt?: string
     lastRefresh?: string
     lastError?: string
+    /** Failed refreshes in a row; the retry backs off with them. */
+    failures?: number
+    /** The budgets or the forecast could not be read; the cost data is whole and the previous ones are kept. */
+    warnings?: string[]
   }
   nextRefresh?: string
   refresh: string

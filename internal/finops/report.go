@@ -257,9 +257,10 @@ func (d *Dataset) forecast(p Period, actual float64) *Forecast {
 		if !p.Contains(m.Start) || m.Currency != "" && m.Currency != d.Currency {
 			continue
 		}
-		f.Remaining += m.Mean
-		f.Low += m.Low
-		f.High += m.High
+		mean, low, high := d.toCome(m)
+		f.Remaining += mean
+		f.Low += low
+		f.High += high
 		n++
 	}
 	if n == 0 {
@@ -267,6 +268,18 @@ func (d *Dataset) forecast(p Period, actual float64) *Forecast {
 	}
 	f.Total, f.Low, f.High, f.Remaining = round2(actual+f.Remaining), round2(actual+f.Low), round2(actual+f.High), round2(f.Remaining)
 	return &f
+}
+
+// toCome is what a forecast month still expects: the forecast itself, or,
+// when it is the month's total (IncludesActual), the total less what the
+// month has cost so far (never below zero).
+func (d *Dataset) toCome(m ForecastMonth) (mean, low, high float64) {
+	if !m.IncludesActual {
+		return m.Mean, m.Low, m.High
+	}
+	ms := MonthStart(m.Start)
+	spent := linesOf(d.Rows(CubeRecordType, Month, ms, ms.AddDate(0, 1, 0))).Total()
+	return max(0, m.Mean-spent), max(0, m.Low-spent), max(0, m.High-spent)
 }
 
 // timeUnit is the budget time unit matching a period kind.

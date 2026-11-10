@@ -27,6 +27,7 @@ type fakeSource struct {
 	budgets      []Budget
 	forecastErr  error
 	costsErr     error
+	budgetsErr   error
 }
 
 func (f *fakeSource) Identity(context.Context) (Identity, error) { return f.id, nil }
@@ -116,12 +117,23 @@ func (f *fakeSource) Forecast(_ context.Context, start, end time.Time) ([]Foreca
 				}
 			}
 		}
-		out = append(out, ForecastMonth{Start: m, Mean: v, Low: v * 0.9, High: v * 1.1, Currency: "USD"})
+		fm := ForecastMonth{Start: m, Mean: v, Low: v * 0.9, High: v * 1.1, Currency: "USD"}
+		if start.After(m) {
+			// Like Cost Explorer: the current month's forecast is its total.
+			spent := f.truth(m, start, nil)
+			fm.Mean, fm.Low, fm.High, fm.IncludesActual = v+spent, v*0.9+spent, v*1.1+spent, true
+		}
+		out = append(out, fm)
 	}
 	return out, 1, nil
 }
 
-func (f *fakeSource) Budgets(context.Context) ([]Budget, error) { return f.budgets, nil }
+func (f *fakeSource) Budgets(context.Context) ([]Budget, error) {
+	if f.budgetsErr != nil {
+		return nil, f.budgetsErr
+	}
+	return f.budgets, nil
+}
 
 // truth sums the meters over [from, to) as a report should: record types
 // matching keep (nil keeps all).

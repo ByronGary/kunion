@@ -29,9 +29,16 @@ type State struct {
 	// CategoryVersion is the category table daily rows were folded with.
 	CategoryVersion int `json:"categoryVersion,omitempty"`
 	// The last refresh: when it started and finished, and its error.
+	// Failures counts the refreshes that failed in a row: the retry backs
+	// off with them, so a lasting problem does not keep paying for requests.
 	LastAttempt time.Time `json:"lastAttempt,omitzero"`
 	LastRefresh time.Time `json:"lastRefresh,omitzero"`
 	LastError   string    `json:"lastError,omitempty"`
+	Failures    int       `json:"failures,omitempty"`
+	// Warnings are problems of the last refresh that left the cost data
+	// whole: the budgets or the forecast could not be read (the previous
+	// ones are kept). They do not trigger a retry.
+	Warnings []string `json:"warnings,omitempty"`
 	// Requests counts provider requests by UTC day ("2026-11-05"), for the
 	// daily cap and the month's request cost; RequestDays days are kept.
 	Requests map[string]int `json:"requests,omitempty"`

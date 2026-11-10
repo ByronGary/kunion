@@ -228,8 +228,10 @@ func TestCollectorEndToEnd(t *testing.T) {
 	if s.CompareToDate == nil || !near(*s.CompareToDate, src.truth(d("2026-10-01"), d("2026-10-06"), nil)) {
 		t.Errorf("compare to date %v", s.CompareToDate)
 	}
-	rest := src.truth(d("2026-11-05"), d("2026-12-01"), func(m meter) bool { return true })
-	if s.Forecast == nil || !near(s.Forecast.Remaining, rest) || !near(s.Forecast.Total, mtd+rest) {
+	// Cost Explorer forecasts the current month as its total (spend to date
+	// included): still to come is that less what was read, today included.
+	rest := src.truth(d("2026-11-06"), d("2026-12-01"), nil)
+	if s.Forecast == nil || !near(s.Forecast.Remaining, rest) || !near(s.Forecast.Total, src.truth(d("2026-11-01"), d("2026-12-01"), nil)) {
 		t.Errorf("forecast %+v, want remaining %v", s.Forecast, rest)
 	}
 	if len(s.Budgets) != 1 || s.Budgets[0].Actual != 12 || s.Budgets[0].Forecast == nil {
@@ -499,5 +501,47 @@ func TestBreakdownRunningPeriod(t *testing.T) {
 	// The summary agrees.
 	if s := Summarize(ds, nov, ComparePrevious, now); s.CompareToDate == nil || !near(*s.CompareToDate, want) {
 		t.Errorf("summary to date %v", s.CompareToDate)
+	}
+}
+
+func TestWarningsAndBackoff(t *testing.T) {
+	ctx := context.Background()
+	now := d("2026-11-05").Add(15 * time.Hour)
+	src := demoAccount()
+	c, _ := newTestCollector(src, now)
+	if err := c.RefreshNow(ctx); err != nil {
+		t.Fatal(err)
+	}
+	// Budgets and the forecast failing leave the refresh good: warnings,
+	// the previous budgets kept, the next refresh on the usual schedule.
+	src.budgetsErr = errors.New("AccessDeniedException: budgets:ViewBudget")
+	src.forecastErr = errors.New("ServiceUnavailable")
+	c.Now = func() time.Time { return now.Add(9 * time.Hour) }
+	if err := c.RefreshNow(ctx); err != nil {
+		t.Fatalf("budgets and forecast failing must not fail the refresh: %v", err)
+	}
+	ds := c.Dataset()
+	if ds.State.LastError != "" || len(ds.State.Warnings) != 2 || len(ds.Budgets) != 1 || len(ds.Forecast) == 0 {
+		t.Errorf("state %+v, budgets %d, forecast %d", ds.State, len(ds.Budgets), len(ds.Forecast))
+	}
+	if due := c.due(); !due.Equal(ds.State.LastRefresh.Add(c.Refresh)) {
+		t.Errorf("due %v", due)
+	}
+	// Cost data failing backs off: 1h, 2h, 4h, … up to the refresh interval.
+	src.budgetsErr, src.forecastErr = nil, nil
+	src.costsErr = errors.New("AccessDeniedException: ce:GetCostAndUsage")
+	for i, want := range []time.Duration{time.Hour, 2 * time.Hour, 4 * time.Hour, 8 * time.Hour, 8 * time.Hour} {
+		at := now.Add(time.Duration(10+i) * time.Hour)
+		c.Now = func() time.Time { return at }
+		if err := c.RefreshNow(ctx); err == nil {
+			t.Fatal("want an error")
+		}
+		if got := c.due().Sub(at); got != want {
+			t.Errorf("failure %d: retry in %v, want %v", i+1, got, want)
+		}
+	}
+	src.costsErr = nil
+	if err := c.RefreshNow(ctx); err != nil || c.Dataset().State.Failures != 0 || len(c.Dataset().State.Warnings) != 0 {
+		t.Errorf("recovered: %v %+v", err, c.Dataset().State)
 	}
 }

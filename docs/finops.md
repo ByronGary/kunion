@@ -107,7 +107,7 @@ Read-only. `sts:GetCallerIdentity`, which KUnion uses to name the account, needs
 }
 ```
 
-Without `budgets:ViewBudget` the refresh stops at the budgets step with an access-denied error. The cost data read before that is kept.
+Without `budgets:ViewBudget` the cost reports still work. The Budgets section says why it is empty, and nothing is read again before the next refresh. The forecast is treated the same way.
 
 ## 5. Who can see the reports
 
@@ -152,6 +152,9 @@ Run Reports on **one** KUnion instance per account. Two instances reading the sa
   - Cost Explorer updates at least once a day. KUnion reads the current month every 8 hours (`-finops-refresh`).
   - The previous month is read again until the 10th of the next month, for late charges.
   - Once a month the last three months are read again, for credits and refunds.
+- **Forecast.** Cost Explorer forecasts the current month as its total, spend to date included. That figure matches AWS Budgets' month-end forecast.
+  - The page shows that total, and "still to come" as the total less what the month has cost so far.
+  - A quarter or year adds the forecasts of its later months.
 - **Running periods.** A month, quarter or year still in progress is compared with the same number of days of the other period, never with all of it:
   - whole months come from monthly data;
   - a partial month comes from daily data, which is kept for 13 months;
@@ -173,6 +176,8 @@ Run Reports on **one** KUnion instance per account. Two instances reading the sa
 | Empty tag breakdown or untagged spend | Tag breakdowns are not in this version. Cost allocation tags must be activated in the Billing console before Cost Explorer reports them. |
 | Today's amounts look low | Providers add usage over the next day; daily detail says so for the current month. |
 | "Stopped at the daily request cap" | Raise `-finops-ce-max-requests`, or wait for the next UTC day. |
+| A refresh keeps failing | It is retried after 1 hour, then 2, 4 and so on up to the refresh interval, so a lasting problem (a missing permission) does not keep paying for requests. |
+| "Could not read the budgets" | The role lacks `budgets:ViewBudget`, or AWS Budgets refused. The cost reports are unaffected. |
 
 ## 9. Flags and Helm values
 

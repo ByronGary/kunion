@@ -147,7 +147,7 @@ export function Costs({ route }: { route: Route }) {
           <section className="report-section" aria-labelledby="cost-budgets">
             <h2 id="cost-budgets">Budgets</h2>
             <Async state={budgets} what="the budgets">
-              {(b) => <Budgets b={b} />}
+              {(b) => <Budgets b={b} warning={sources.data?.state.warnings?.find((w) => w.startsWith('budgets:'))} />}
             </Async>
           </section>
           <section className="report-section" aria-labelledby="cost-daily">
@@ -343,7 +343,7 @@ function BudgetTile({ b, currency, more }: { b: FinOpsBudgetStatus; currency: st
         {moneyShort(b.actual, currency)} of {moneyShort(b.limit, currency)} ({percentText(b.used)})
       </span>
       <Meter used={b.used} />
-      {b.forecast !== undefined && <span className="muted small">Forecast {moneyShort(b.forecast, currency)}</span>}
+      {b.forecast !== undefined && <span className="muted small">AWS Budgets forecasts {moneyShort(b.forecast, currency)}</span>}
       {more > 0 && (
         <a className="small" href="#cost-budgets">
           {more} more {more === 1 ? 'budget' : 'budgets'}
@@ -575,12 +575,18 @@ function Movers({ b }: { b: FinOpsBreakdown }) {
   )
 }
 
-function Budgets({ b }: { b: FinOpsBudgets }) {
+function Budgets({ b, warning }: { b: FinOpsBudgets; warning?: string }) {
+  const note = warning && (
+    <div className="notice warn" role="status">
+      The last refresh could not read the budgets{b.asOf ? '; these are from before' : ''}: {warning.replace(/^budgets:\s*/, '')}
+    </div>
+  )
   if (b.budgets.length === 0) {
-    return <p className="muted">This account has no budgets. Budgets are set in AWS Budgets; KUnion only reads them.</p>
+    return note || <p className="muted">This account has no budgets. Budgets are set in AWS Budgets; KUnion only reads them.</p>
   }
   return (
     <div className="table-wrap">
+      {note}
       <table className="cost-table">
         <caption className="sr-only">Budgets in AWS Budgets</caption>
         <thead>
@@ -596,9 +602,9 @@ function Budgets({ b }: { b: FinOpsBudgets }) {
             </th>
             <th scope="col">Used</th>
             <th scope="col" className="num">
-              Forecast
+              <abbr title="The forecast AWS Budgets keeps for the budget, which can differ from Cost Explorer's forecast in the tiles above">Budgets forecast</abbr>
             </th>
-            <th scope="col">Last 13 periods</th>
+            <th scope="col">Recent periods</th>
           </tr>
         </thead>
         <tbody>
@@ -687,9 +693,17 @@ function SourceNote({ sources }: { sources: ApiState<FinOpsSources> }) {
       )}
       {s.state.lastError && (
         <div className="notice warn" role="status">
-          The last refresh {s.state.lastAttempt ? ago(s.state.lastAttempt) : ''} did not finish: {s.state.lastError}. The reports show what was read before.
+          The last refresh {s.state.lastAttempt ? ago(s.state.lastAttempt) : ''} did not finish: {s.state.lastError}. The reports show what was read before
+          {s.nextRefresh ? `; the next try is ${untilText(s.nextRefresh)}` : ''}.
         </div>
       )}
+      {s.state.warnings
+        ?.filter((w) => !w.startsWith('budgets:'))
+        .map((w) => (
+          <div key={w} className="notice warn" role="status">
+            The last refresh read the costs but not the {w.replace(/:.*$/, '')}: {w.replace(/^[^:]*:\s*/, '')}
+          </div>
+        ))}
       {s.meta?.otherCurrencies && s.meta.otherCurrencies.length > 0 && (
         <div className="notice warn" role="status">
           Some costs are billed in {s.meta.otherCurrencies.join(', ')}; the reports leave them out rather than mix currencies.
