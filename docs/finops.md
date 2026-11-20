@@ -69,19 +69,27 @@ Reports appears under **Costs** in the sidebar once the first refresh has read t
 
 ## 3. Run it from a laptop
 
-Remote mode works the same way. KUnion uses the normal AWS credential chain, so a profile signed in with `aws login` (or SSO, or keys) is enough. You need a Postgres for the history, and a throwaway one is fine:
+Remote mode works the same way. KUnion uses the normal AWS credential chain, so any profile with the [policy below](#4-iam-policy) is enough: an IAM user's keys, SSO, or a role.
+
+`hack/finops-local.sh` runs it from a checkout:
+- a Postgres in Docker, whose named volume keeps the cost history across restarts;
+- KUnion in remote mode on <http://127.0.0.1:8080/#/costs>.
 
 ```bash
-docker run -d --name kunion-pg -e POSTGRES_PASSWORD=kunion -p 5432:5432 postgres:17
-aws login --profile my-account
-AWS_PROFILE=my-account kunion -kube-context my-cluster -auth-mode none \
-  -audit-store=postgres -pg-dsn='postgres://postgres:kunion@127.0.0.1:5432/postgres?sslmode=disable' \
-  -finops
+AWS_PROFILE=my-costs hack/finops-local.sh start   # build, start Postgres and KUnion
+hack/finops-local.sh status                       # last refresh, requests this month, errors
+hack/finops-local.sh stop                         # the volume stays
 ```
 
-Open <http://127.0.0.1:8080/#/costs>.
+`KUBE_CONTEXT` picks the cluster for the other pages (default: the current context). The cost reports work without a reachable cluster.
 
-If the credentials are the account's **root user**, KUnion works but warns on the page and in its log. Create a role or user with the policy below instead.
+Don't run it as the account's **root user**. KUnion works but warns on the page and in its log, and the root user cannot assume roles. On an account you sign in to as root, create an IAM user with only the policy below and use its access key:
+
+```bash
+aws iam create-user --user-name kunion-costs
+aws iam put-user-policy --user-name kunion-costs --policy-name kunion-costs-read --policy-document file://kunion-costs.json
+aws iam create-access-key --user-name kunion-costs   # store it as a profile, e.g. with aws configure --profile my-costs
+```
 
 ## 4. IAM policy
 

@@ -67,7 +67,7 @@ func (f *fakeAWS) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			f.pages = f.pages[1:]
 		case "GetCostForecast":
 			_, _ = io.WriteString(w, `{"Total":{"Amount":"100","Unit":"USD"},"ForecastResultsByTime":[
-				{"TimePeriod":{"Start":"2026-11-05","End":"2026-12-01"},"MeanValue":"60.5","PredictionIntervalLowerBound":"50","PredictionIntervalUpperBound":"70"},
+				{"TimePeriod":{"Start":"2026-11-01","End":"2026-12-01"},"MeanValue":"60.5","PredictionIntervalLowerBound":"50","PredictionIntervalUpperBound":"70"},
 				{"TimePeriod":{"Start":"2026-12-01","End":"2027-01-01"},"MeanValue":"39.5"}]}`)
 		}
 	case strings.HasPrefix(target, BudgetsTarget+"."):
@@ -212,6 +212,14 @@ func TestForecast(t *testing.T) {
 	}
 	if months[1].Low != 39.5 || months[1].High != 39.5 || months[1].Currency != "USD" || months[1].IncludesActual {
 		t.Errorf("December %+v", months[1])
+	}
+	// Cost Explorer gives the first period from the month's first day, as the fake does.
+	if months, _, err := s.Forecast(context.Background(), time.Date(2026, 11, 20, 0, 0, 0, 0, time.UTC), time.Date(2027, 1, 1, 0, 0, 0, 0, time.UTC)); err != nil || !months[0].IncludesActual || months[1].IncludesActual {
+		t.Errorf("month-aligned answer: %v %+v", err, months)
+	}
+	// Asked from the 1st, the month holds no spend yet: a plain forecast.
+	if months, _, _ := s.Forecast(context.Background(), time.Date(2026, 11, 1, 0, 0, 0, 0, time.UTC), time.Date(2027, 1, 1, 0, 0, 0, 0, time.UTC)); months[0].IncludesActual {
+		t.Errorf("from the 1st: %+v", months[0])
 	}
 	f := &fakeAWS{errCode: 400, errFirst: `{"__type":"DataUnavailableException","message":"Insufficient amount of historical data"}`}
 	s = newTest(t, f)

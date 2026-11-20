@@ -387,7 +387,9 @@ func (s *Source) Forecast(ctx context.Context, start, end time.Time) ([]finops.F
 		}
 		// The month the forecast starts in comes back as its whole total,
 		// spend to date included (it matches AWS Budgets' month-end forecast).
-		includes := r.TimePeriod.Start == in.TimePeriod.Start && st.Day() != 1
+		// Its period may be given from the request's start or from the
+		// month's first day, so the month is matched, not the date.
+		includes := finops.MonthStart(st).Equal(finops.MonthStart(start)) && start.UTC().Day() != 1
 		months = append(months, finops.ForecastMonth{Start: finops.MonthStart(st), Mean: mean, Low: low, High: high, Currency: out.Total.Unit, IncludesActual: includes})
 	}
 	return months, n, nil
